@@ -105,3 +105,11 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Added atomic single-flight lease, bounded/exact-count Data API reads, per-stage cleanup error handling and lease release in `finally`.
 - Lease state test: acquire true, competing acquire false, release true, zero remaining locks; audit record count remains two.
 - The end-to-end two-identity real-Auth probe remains **not run**. No temporary Auth users, memberships or sentinels have been created by this test.
+
+
+## Final source and production checks — 5 December 2026
+- Static-verification logic: **19/19 assertions passed** in an isolated V8 harness against exact current GitHub source copies. The native Node CLI script itself was not run from a local checkout during this session.
+- Production Render URL returned HTTP 200 and serves the current read-only dashboard, corrected founder-membership/AAL2 gate and mobile layout.
+- Dashboard query projections: all ten table/column selections match the generated Supabase database type contract; no missing fields were found.
+- Final residue check: zero temporary tenant-probe users, memberships, exceptions, lock rows or tasks; two persistent audit records; audit chain valid.
+- Current safety controls unchanged: global pause ON, integrations paused, AI execution OFF, governance MFA required, test mode ON, R0 incremental budget.

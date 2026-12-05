@@ -21,6 +21,7 @@
 | G17 Security/legal assurance | BLOCKED | Leaked-password protection warning; private-schema exposure check, independent security review and workflow-specific legal review outstanding |
 | G18 Operational release | HOLD | Founder release approval after all applicable gates pass |
 | G19 Future public object privileges | PASS — DEFAULT ACL HARDENED | `postgres`-owned future `public` tables, sequences and functions no longer inherit privileges for PUBLIC/anon/authenticated; current EHOS client DML remains zero |
+| G20 Static frontend assurance | PASS — ISOLATED V8 HARNESS | 19 source-level assertions passed; exact GitHub files tested; native Node CLI and paid CI remain unrun by design in this session |
 
 ## Active fail-closed controls
 
@@ -93,3 +94,8 @@ Post-migration evidence: no anon/authenticated/PUBLIC default ACL entries remain
 ## Real-auth tenant probe v3
 
 The temporary `ehos-tenant-isolation-tests` function is deployed with JWT verification, checks the founder's identity, AAL2 claim and active Exodus founder membership, and creates two synthetic AION/PHUNGA Auth identities without email delivery. Version 3 adds a service-role-only database lease, rejects concurrent runs, bounds Data API result sets, verifies exact Content-Range totals to prevent truncation, catches cleanup errors stage-by-stage and releases the lease in `finally`. The lease expires after at most 15 minutes. The probe has not yet been invoked; keep G11 PARTIAL until it returns `ok=true`, audit count unchanged and zero residue is independently verified. Retire the endpoint and remove its UI button after proof.
+
+
+## Current production frontend verification
+
+The latest Render deployment for `306295719401f82585f5d4c10844012bec5e3bd3` is live. A fresh production HTML scrape returned HTTP 200 and confirmed the Founder Gateway, corrected command-dashboard notice, active Exodus membership/AAL2 gate, mobile responsive CSS and no direct dashboard mutation methods. The 19 static assertions passed in an isolated V8 harness using the exact GitHub sources; native Node CLI execution remains unclaimed.
