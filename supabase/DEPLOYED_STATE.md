@@ -65,7 +65,7 @@ These are source snapshots from the deployed configuration. Compare deployed ver
 
 - Supabase security advisor reports leaked-password protection disabled. It remains a configuration action.
 - Authenticated two-user tenant-isolation testing has not been performed.
-- The PostgREST exposed-schema configuration for the internal `private` schema has not been independently verified through the connected management interface.
+- PostgREST schema boundary tested directly: `Content-Profile: private` returned HTTP 406 `PGRST106`; the API error states that only `public` and `graphql_public` are exposed. The internal `private` schema is not exposed through the Data API.
 - No clean-database migration replay, backup/restore drill, watchdog recovery proof or independent penetration test is recorded.
 
 ## Frontend
@@ -78,3 +78,8 @@ These are source snapshots from the deployed configuration. Compare deployed ver
 ## Limitations
 
 A valid migration history and exact source recovery do not prove a clean rebuild. A deployed Edge Function snapshot is not proof of a reproducible build. A diagnostic PASS is not a penetration test or production certification.
+
+
+## Formal release-gate register state
+
+The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all `PENDING`. GitHub's engineering assurance report records separate evidence-backed commissioning results. No database gate status has been changed by inference; a named verifier, timestamp and evidence reference must be recorded through an approved governance workflow before a DB row is promoted to PASS or WAIVED.
