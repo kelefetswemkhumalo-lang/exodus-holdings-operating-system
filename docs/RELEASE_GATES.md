@@ -2,7 +2,7 @@
 
 | Gate | State | Evidence required |
 |---|---|---|
-| G01 Source control and migration archive | PASS — SOURCE RECOVERED | Deployed Edge Function snapshots captured; all 16 applied migration files recovered and compared byte-for-byte with the production ledger |
+| G01 Source control and migration archive | PASS — SOURCE RECOVERED | All six active deployed Edge Functions match committed GitHub source; all 16 applied migration files recovered and compared byte-for-byte with the production ledger |
 | G02 Static hosting | PASS — INITIAL DEPLOY | Render static site live; public HTTPS smoke tests HTTP 200 |
 | G03 Database foundation | PASS — DIAGNOSTIC | 31 EHOS tables; all report RLS enabled and forced; 31 SELECT policies; direct client DML denied |
 | G04 RPC and default privilege boundary | PASS — CHECKED | Anonymous EXECUTE removed from private helper RPCs not requiring it; authenticated grants preserved; future `public` object defaults for postgres no longer grant client privileges |
