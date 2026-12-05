@@ -6,7 +6,7 @@ This is a point-in-time production inventory. It must be kept aligned with the l
 
 ## Applied migration history and source recovery
 
-All 16 applied migration SQL payloads have been recovered from `supabase_migrations.schema_migrations.statements[1]`, committed to `supabase/migrations/`, then fetched back from GitHub and compared byte-for-byte.
+All 17 applied migration SQL payloads have been recovered from `supabase_migrations.schema_migrations.statements[1]`, committed to `supabase/migrations/`, then fetched back from GitHub and compared byte-for-byte.
 
 | Version | Migration | SQL characters | Source file |
 |---|---|---:|---|
@@ -26,7 +26,7 @@ All 16 applied migration SQL payloads have been recovered from `supabase_migrati
 | 20261205144036 | `ehos_private_helper_anon_execute_restriction_v1` | 1,006 | [20261205144036_ehos_private_helper_anon_execute_restriction_v1.sql](migrations/20261205144036_ehos_private_helper_anon_execute_restriction_v1.sql) |
 | 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 | [20261205195332_ehos_default_privilege_hardening_v1.sql](migrations/20261205195332_ehos_default_privilege_hardening_v1.sql) |
 | 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | [20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql](migrations/20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql) |
-| **Total** | **16 migrations** | **143,971** | **16/16 exact matches** |
+| 20261205204732 | `ehos_tenant_probe_service_role_minimum_grants_v1` | 676 | [20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1.sql](migrations/20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1.sql) |\n| **Total** | **17 migrations** | **144,647** | **17/17 exact matches** |
 
 **Verification method:** the original applied SQL text was selected directly from the Supabase migration ledger. Each committed file was retrieved from GitHub and compared with the ledger string; all 16 comparisons returned exact equality.
 
@@ -131,7 +131,7 @@ A rollback-only transaction-local RLS simulation used two synthetic operator sub
 
 ## Temporary controlled test endpoint
 
-- `ehos-tenant-isolation-tests` — current version 5; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and performs automatic cleanup in a `finally` block.
+- `ehos-tenant-isolation-tests` — current version 6; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and performs automatic cleanup in a `finally` block.
 - Endpoint negative checks: allowed origin preflight 204; hostile origin 403; anonymous POST 401.
 - **Not yet executed with a genuine founder browser JWT.** Database inspection currently shows zero temporary users, memberships or sentinel exceptions. Retire the endpoint and remove the UI control immediately after the successful real-session test and cleanup verification.
 
@@ -157,13 +157,13 @@ The public functions disclose only bounded commissioning diagnostics. They do no
 Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` applied. service_role now has SELECT on `ehos_companies`, `ehos_audit_events`, `ehos_agents`, `ehos_release_gates`, plus SELECT/INSERT/DELETE on `ehos_memberships` and `ehos_exceptions`. It has no UPDATE grant on those fixture tables. Anon and authenticated permissions were not expanded; zero client DML/TRUNCATE grants remain across EHOS tables. The actual two-session tenant probe still awaits rerun.
 
 
-## Tenant probe v5 and browser retry controls — 5 December 2026
+## Tenant probe v6 retry and cleanup controls — 5 December 2026
 
-- Live tenant probe Edge Function version 5; `verify_jwt=true`; committed source synchronised with deployed source.
+- Live tenant probe Edge Function version 6; `verify_jwt=true`; committed source synchronised with deployed source.
 - Transient lookup failures before fixture creation return safe diagnostic code, upstream status, stage, `retryable=true`, and `fixtures_created=false`. A missing/inactive entity and missing founder membership remain non-retryable. The response does not contain SQL text or secrets.
 - Founder Gateway protected buttons require both AAL2 and a positively verified active Exodus founder membership. Only server-declared pre-fixture errors permit an in-page retry.
 - The service-role minimum table grant migration is committed. RLS/client grants are unchanged; service_role has no UPDATE privilege on temporary fixture tables.
-- Real two-tenant Auth probe remains pending founder browser invocation.
+- Exception cleanup now uses unique run-scoped descriptions and verifies zero remaining sentinel exceptions and memberships.\n- Real two-tenant Auth probe remains pending founder browser invocation.
 
 
 ## Tenant probe v6 cleanup contract
