@@ -344,3 +344,8 @@ A live PostgREST negative test explicitly requested the `private` schema using `
 The live `ehos_release_gates` table contains 10 records, all `PENDING`. GitHub's engineering evidence register contains documented commissioning PASS results. These are two distinct records and are not automatically synchronised. No database gate status has been changed without a governed verifier/evidence workflow. The new command dashboard calls out this distinction rather than presenting documentary PASS results as persisted database approvals.
 
 The Supabase Auth security advisor continues to report `auth_leaked_password_protection` disabled. This is an open platform configuration warning; it does not affect passwordless magic-link authentication, but must be addressed before enabling password-based sign-in.
+
+
+### 11.7 Portfolio master-data gap — AURA not provisioned
+
+The live `ehos_companies` register returns four records: Exodus Holdings (GROUP_PARENT), AION (OPERATING_VENTURE), PHUNGA (OPERATING_VENTURE), and Future Ventures (TEMPLATE). There is no `aura` slug. The dashboard now surfaces this as a portfolio exception and explicitly prevents inference that AURA is provisioned under another company. No row or financial data was inserted. Provisioning AURA requires a founder-confirmed legal/operating classification and ownership/control model, followed by its own workspace/membership/permission setup and migration evidence.
