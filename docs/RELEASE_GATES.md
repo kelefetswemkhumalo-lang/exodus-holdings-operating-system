@@ -12,7 +12,7 @@
 | G08 Protected HTTP acceptance | PASS — GENUINE FOUNDER SESSION | Founder Android browser JWT passed Edge Function verification; database RPC and Edge Function both HTTP 200; 11 assertions true; rollback-only |
 | G09 CORS / unauthenticated boundary | PASS — NEGATIVE TESTS | Approved origin preflight 204; untrusted origin 403; anonymous protected POST 401 |
 | G10 Anonymous data boundary | PASS — NEGATIVE TEST | Anonymous SELECT on company table denied |
-| G11 Tenant isolation | PARTIAL | Founder-vs-anonymous boundary tested; two independent authenticated users and cross-tenant access remain untested |
+| G11 Tenant isolation | PASS — DATABASE RLS SIMULATION; REAL-SESSION TEST PENDING | Transaction-local AION and PHUNGA operator contexts under `authenticated` role saw only their own company, membership and sentinel exception; cross-company visibility and founder-only gates denied; full rollback clean. Two independent browser-issued Auth JWTs through the real Data API remain untested |
 | G12 Founder Command Dashboard | PASS — READ-ONLY FIRST RELEASE | Overview, Portfolio, Workforce, Governance and Operations; RLS-scoped SELECT queries; no direct table mutation controls |
 | G13 Full command workflows | BLOCKED | Task creation, evidence submission, approval actions and controlled workflow execution are not exposed in the command dashboard |
 | G14 AI runtime | OFF | No commissioned runtime; strict schemas, R0 quotas, idempotency, approvals and kill-switch tests required |
@@ -67,3 +67,8 @@ The live project currently has no `pg_cron` or `pg_net` extension and no `cron.j
 ## Backup and recovery evidence boundary
 
 A no-cost manual logical backup script and runbook are now committed (`scripts/backup-db.sh`, `docs/BACKUP_AND_RESTORE.md`). They have not yet been executed. No backup artifact exists in the evidence pack, and no isolated restore drill has passed. The backup/restore gate therefore remains BLOCKED. The script exports application schema/data/roles through the Supabase CLI; it does not by itself back up Supabase-managed Auth/Storage schemas, Storage object bytes, project secrets or active MFA sessions.
+
+
+## Tenant-isolation simulation evidence
+
+A transaction-local test created temporary AION and PHUNGA operator identities and sentinel records, switched into the actual `authenticated` database role with each subject's JWT claim context, and evaluated RLS on companies, memberships, exceptions and release gates. Each operator saw only its own company, own membership and own exception; neither saw the other's records or founder-only gates. Both saw the 14 group-wide agent definitions as intended. The transaction rolled back; zero test users, memberships, sentinel exceptions or tasks remained. The two-browser-Auth-JWT test is still open.
