@@ -125,7 +125,7 @@ The performance advisor reported 41 unused indexes. Given the small commissionin
 9. Long-running audit-chain concurrency and tamper tests.
 10. Independent application-security review / penetration test.
 11. Legal and regulatory review for each business workflow and data category.
-12. Complete, reproducible migration baseline in Git.
+12. Complete, reproducible migration baseline in Git.\n13. Confirm Supabase Data API exposed-schema configuration excludes the internal `private` schema.\n14. Establish automated CI checks and pin Edge Function dependency versions; the inspected acceptance function imports `@supabase/supabase-js@2` by major version rather than an exact tested version.
 
 ## 4. Risk register and required treatment
 
@@ -190,3 +190,10 @@ This review uses the following public frameworks as engineering reference points
 - **Supabase Auth password security guidance** — leaked-password protection: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 
 The review's central release principle is evidence-based assurance: controls must be demonstrated by tests and operational records, not inferred from architecture diagrams, code presence or vendor status labels.
+
+
+### Additional source and API-boundary observations
+
+The repository did not contain a package manifest, dependency lockfile or GitHub Actions CI workflow at the time of review. A package manifest is not required for the current plain static HTML gateway, but Edge Function dependencies still need explicit version pinning and automated validation before the runtime is expanded.
+
+The database grants `USAGE` on the `private` schema to anon and authenticated roles. Anonymous EXECUTE was removed from the sensitive helper functions, but the project's PostgREST exposed-schema configuration was not available through the connected management tools. Confirm that `private` is not in the Data API exposed-schema list. Schema usage grants alone do not prove that PostgREST exposes the schema, but this boundary must be verified rather than assumed.
