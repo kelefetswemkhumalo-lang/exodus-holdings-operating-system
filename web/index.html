@@ -19,6 +19,40 @@ button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;backg
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{border:1px solid var(--line);border-radius:10px;padding:12px}.metric strong{display:block;font-size:20px}.metric span{font-size:12px;color:var(--muted)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;border-radius:9px;font-size:12px;color:#c7d5e8;max-height:320px;overflow:auto}.hidden{display:none!important}.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}.status{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.05em}.ok{color:var(--green);border-color:#24604d}.warn{color:var(--amber);border-color:#725b29}
 @media(min-width:620px){main{padding-top:48px}}
+
+/* Founder command dashboard */
+.dash-shell{margin-top:16px}
+.dash-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dash-kicker{font-size:11px;letter-spacing:.16em;color:var(--gold);font-weight:850}
+.dash-title{font-size:24px;margin:5px 0 3px}
+.dash-sub{color:var(--muted);font-size:12px}
+.dash-nav{display:flex;gap:7px;overflow:auto;padding:10px 0 4px;margin:4px 0 12px}
+.dash-nav button{width:auto;white-space:nowrap;padding:9px 13px;margin:0;background:#18283e;border:1px solid var(--line);color:var(--muted);font-size:12px}
+.dash-nav button.active{background:#d9b66f;color:#151923;border-color:#d9b66f}
+.dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dash-stat{background:#0b1728;border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}
+.dash-stat strong{display:block;font-size:25px;line-height:1.2}
+.dash-stat span{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.dash-stat small{display:block;color:var(--muted);font-size:10px;margin-top:6px}
+.dash-card{background:#0b1728;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;min-width:0}
+.dash-card h3{font-size:14px;margin:0 0 10px}
+.dash-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid #23344b}
+.dash-row:last-child{border-bottom:0;padding-bottom:0}
+.dash-row:first-child{padding-top:0}
+.dash-row-main{min-width:0;flex:1}
+.dash-row-title{font-size:13px;font-weight:750;overflow-wrap:anywhere}
+.dash-row-meta{font-size:11px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.dash-pill{flex-shrink:0;border:1px solid #435570;border-radius:999px;padding:3px 7px;font-size:10px;font-weight:850;color:var(--muted);text-transform:uppercase}
+.dash-pill.good{color:var(--green);border-color:#24604d}
+.dash-pill.warn{color:var(--amber);border-color:#725b29}
+.dash-pill.bad{color:var(--red);border-color:#70353a}
+.dash-empty{padding:14px;border:1px dashed #40536d;border-radius:10px;color:var(--muted);font-size:12px}
+.dash-callout{border-left:3px solid var(--gold);padding:8px 0 8px 12px;color:var(--muted);font-size:12px;margin:10px 0}
+.dash-foot{font-size:10px;color:var(--muted);margin-top:12px}
+.dash-view.hidden{display:none!important}
+.dash-refresh{width:auto;padding:9px 12px;margin:0;font-size:11px}
+.dash-section-title{font-size:16px;margin:6px 0 10px}
+@media(min-width:620px){.dash-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dash-title{font-size:28px}}
 </style>
 </head>
 <body><main>
@@ -77,6 +111,84 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 <button id="signOut" class="secondary">Sign out on this device</button>
 <div id="testOutput" class="hidden"><h2 style="margin-top:18px">Acceptance suite result</h2><pre id="testJson"></pre></div>
 </section>
+<section class="panel hidden dash-shell" id="workspacePanel">
+  <div class="dash-head">
+    <div>
+      <div class="dash-kicker">EXODUS HOLDINGS OPERATING SYSTEM</div>
+      <div class="dash-title">Chief of Staff · Command</div>
+      <div class="dash-sub" id="dashIdentity">Authenticated founder workspace</div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+      <span class="status ok">READ ONLY</span>
+      <button id="dashRefresh" class="secondary dash-refresh">Refresh data</button>
+    </div>
+  </div>
+  <div class="dash-callout">This command view reads only records permitted by your authenticated session and row-level security. It cannot create tasks, approve work, change controls, contact customers, initiate payments or execute AI.</div>
+  <nav class="dash-nav" aria-label="Command dashboard sections">
+    <button class="active" data-dash-view="overview">Overview</button>
+    <button data-dash-view="portfolio">Portfolio</button>
+    <button data-dash-view="workforce">Workforce</button>
+    <button data-dash-view="governance">Governance</button>
+    <button data-dash-view="operations">Operations</button>
+  </nav>
+
+  <div id="dash-overview" class="dash-view">
+    <div class="dash-grid">
+      <div class="dash-stat"><strong id="statCompanies">—</strong><span>Visible company records</span><small>RLS-scoped</small></div>
+      <div class="dash-stat"><strong id="statAgents">—</strong><span>Configured specialist roles</span><small>Definitions, not live workers</small></div>
+      <div class="dash-stat"><strong id="statTasks">—</strong><span>Visible tasks</span><small>Current database records</small></div>
+      <div class="dash-stat"><strong id="statApprovals">—</strong><span>Pending approvals</span><small>Current database records</small></div>
+    </div>
+    <div class="dash-grid" style="margin-top:10px">
+      <div class="dash-stat"><strong id="statExceptions">—</strong><span>Open exceptions</span></div>
+      <div class="dash-stat"><strong id="statGates">—</strong><span>Release gates passed</span><small>Founder gate register</small></div>
+      <div class="dash-stat"><strong id="statAgentRuns">—</strong><span>Recorded agent runs</span><small>Not an execution toggle</small></div>
+      <div class="dash-stat"><strong id="statAudit">—</strong><span>Visible audit events</span><small>Latest records returned</small></div>
+    </div>
+    <div class="dash-card">
+      <h3>Execution posture</h3>
+      <div id="dashControls"><div class="dash-empty">Loading system controls…</div></div>
+    </div>
+    <div class="dash-card">
+      <h3>Group entities visible to this session</h3>
+      <div id="dashCompanyPreview"><div class="dash-empty">Loading company records…</div></div>
+    </div>
+    <div class="dash-card">
+      <h3>Latest audit activity</h3>
+      <div id="dashAuditPreview"><div class="dash-empty">Loading audit events…</div></div>
+    </div>
+  </div>
+
+  <div id="dash-portfolio" class="dash-view hidden">
+    <h2 class="dash-section-title">Portfolio & entity register</h2>
+    <div class="dash-callout">Only company records returned by the founder's current RLS permissions are displayed. Absence from this list does not prove that an entity does not exist outside the session's permitted scope.</div>
+    <div id="dashCompanies"><div class="dash-empty">Loading permitted company records…</div></div>
+  </div>
+
+  <div id="dash-workforce" class="dash-view hidden">
+    <h2 class="dash-section-title">Specialist workforce registry</h2>
+    <div class="dash-callout">The registry describes the 14 configured roles. It does not claim these roles are running AI agents. Runtime execution remains disabled globally.</div>
+    <div id="dashAgents"><div class="dash-empty">Loading agent definitions…</div></div>
+    <div id="dashAgentRuns"><div class="dash-empty">Loading execution history…</div></div>
+  </div>
+
+  <div id="dash-governance" class="dash-view hidden">
+    <h2 class="dash-section-title">Governance & release control</h2>
+    <div id="dashGateSummary"></div>
+    <div id="dashGates"><div class="dash-empty">Loading release gates…</div></div>
+    <div class="dash-card"><h3>Feature flags</h3><div id="dashFlags"><div class="dash-empty">Loading feature flags…</div></div></div>
+    <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
+  </div>
+
+  <div id="dash-operations" class="dash-view hidden">
+    <h2 class="dash-section-title">Operational queues</h2>
+    <div class="dash-card"><h3>Tasks</h3><div id="dashTasks"><div class="dash-empty">Loading task records…</div></div></div>
+    <div class="dash-card"><h3>Approval requests</h3><div id="dashApprovals"><div class="dash-empty">Loading approval records…</div></div></div>
+    <div class="dash-card"><h3>Exceptions</h3><div id="dashExceptions"><div class="dash-empty">Loading exception records…</div></div></div>
+  </div>
+  <div class="dash-foot" id="dashLastRefresh">Data not yet refreshed.</div>
+</section>
+
 
 <section class="panel">
 <h2>Commissioning controls</h2>
@@ -140,6 +252,154 @@ function decodeAal(accessToken) {
     return JSON.parse(atob(payload.padEnd(payload.length + (4 - payload.length % 4) % 4, "="))).aal || "unknown";
   } catch (_) { return "unknown"; }
 }
+
+function dashEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[char]));
+}
+function dashPill(value) {
+  const text = String(value ?? "UNKNOWN");
+  const lower = text.toLowerCase();
+  const cls = /pass|approved|verified|active|complete|on|enabled/.test(lower) ? "good" :
+    /fail|reject|critical|blocked|paused|off|disabled/.test(lower) ? "bad" :
+    /pending|review|open|hold|warning/.test(lower) ? "warn" : "";
+  return '<span class="dash-pill '+cls+'">'+dashEscape(text.replace(/_/g," "))+'</span>';
+}
+function dashRows(containerId, rows, titleFn, metaFn, statusFn, emptyText) {
+  const node = $(containerId);
+  if (!node) return;
+  if (!rows || rows.length === 0) {
+    node.innerHTML = '<div class="dash-empty">'+dashEscape(emptyText || "No records are visible in this permitted scope.")+'</div>';
+    return;
+  }
+  node.innerHTML = rows.map((row) =>
+    '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(titleFn(row))+
+    '</div><div class="dash-row-meta">'+dashEscape(metaFn ? metaFn(row) : "")+
+    '</div></div>'+ (statusFn ? dashPill(statusFn(row)) : "") + '</div>'
+  ).join("");
+}
+function dashCount(id, value, unavailable = false) {
+  const node = $(id);
+  if (node) node.textContent = unavailable ? "—" : String(value ?? 0);
+}
+function dashDate(value) {
+  if (!value) return "Date not recorded";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"});
+}
+function dashResult(rows, error) {
+  return error ? {rows:null,error:error.message || "Query unavailable"} : {rows:Array.isArray(rows)?rows:[],error:null};
+}
+async function dashRead(table, select, orderColumn = null, ascending = false, limit = 100) {
+  let query = supabase.from(table).select(select);
+  if (orderColumn) query = query.order(orderColumn,{ascending});
+  if (limit) query = query.limit(limit);
+  const {data,error} = await query;
+  return dashResult(data,error);
+}
+function dashUnavailable(containerId, error) {
+  const node=$(containerId);
+  if(node) node.innerHTML='<div class="dash-empty">Not available to this session: '+dashEscape(error || "Read permission or query unavailable")+'</div>';
+}
+let dashRefreshing = false;
+async function refreshDashboard() {
+  if (!supabase || dashRefreshing) return;
+  dashRefreshing = true;
+  $("dashRefresh").disabled = true;
+  $("dashLastRefresh").textContent = "Refreshing permitted records…";
+  try {
+    const specs = [
+      ["companies","ehos_companies","id,slug,name,entity_type,is_active,is_paused,created_at","name",false,100],
+      ["agents","ehos_agents","agent_number,code,name,purpose,is_enabled,is_paused","agent_number",true,100],
+      ["tasks","ehos_tasks","id,company_id,title,priority,status,created_at,updated_at","created_at",false,100],
+      ["approvals","ehos_approval_requests","id,company_id,proposal_summary,why_required,unresolved_risks,status,created_at","created_at",false,100],
+      ["exceptions","ehos_exceptions","id,company_id,category,severity,status,description,created_at","created_at",false,100],
+      ["gates","ehos_release_gates","gate_code,title,status,evidence_reference,verified_at,notes","gate_code",true,100],
+      ["controls","ehos_system_controls","key,enabled,description,updated_at","key",true,100],
+      ["flags","ehos_feature_flags","key,enabled,description,updated_at","key",true,100],
+      ["runs","ehos_agent_runs","id,company_id,task_id,agent_number,provider,model_name,run_role,status,verification_status,latency_ms,error_code,created_at","created_at",false,50],
+      ["audit","ehos_audit_events","id,chain_seq,event_type,entity_table,created_at,company_id","chain_seq",false,10]
+    ];
+    const results = await Promise.all(specs.map(async ([key,table,columns,order,ascending,limit]) => {
+      try { return [key,await dashRead(table,columns,order,ascending,limit)]; }
+      catch (error) { return [key,{rows:null,error:error.message || "Query failed"}]; }
+    }));
+    const data = Object.fromEntries(results);
+    const rows = (key) => data[key]?.rows;
+    const err = (key) => data[key]?.error;
+    const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),
+      exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
+      runs=rows("runs"),audit=rows("audit");
+
+    dashCount("statCompanies",companies?.filter(x=>x.is_active).length,!!err("companies"));
+    dashCount("statAgents",agents?.length,!!err("agents"));
+    dashCount("statTasks",tasks?.length,!!err("tasks"));
+    dashCount("statApprovals",approvals?.filter(x=>/pending|submitted|awaiting/i.test(x.status||"")).length,!!err("approvals"));
+    dashCount("statExceptions",exceptions?.filter(x=>!/resolved|closed|complete/i.test(x.status||"")).length,!!err("exceptions"));
+    dashCount("statGates",gates?.filter(x=>x.status==="PASS").length,!!err("gates"));
+    dashCount("statAgentRuns",runs?.length,!!err("runs"));
+    dashCount("statAudit",audit?.length,!!err("audit"));
+
+    const controlLabel = (key) => ({
+      global_pause:"Global execution pause",
+      integration_pause:"Integration pause",
+      ai_execution_enabled:"AI execution",
+      require_mfa_for_governance:"Governance MFA requirement",
+      test_mode:"Test mode"
+    }[key] || key);
+    const controlValue = (item) => {
+      if(item.key==="global_pause" || item.key==="integration_pause" || item.key==="test_mode" || item.key==="require_mfa_for_governance")
+        return item.enabled ? (item.key==="require_mfa_for_governance"?"REQUIRED":"ON") : "OFF";
+      if(item.key==="ai_execution_enabled") return item.enabled?"ON":"OFF";
+      return item.enabled?"ENABLED":"DISABLED";
+    };
+    if(err("controls")) { dashUnavailable("dashControls",err("controls")); dashUnavailable("dashControlsFull",err("controls")); }
+    else {
+      const markup=controls.map(x=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(controlLabel(x.key))+'</div></div>'+dashPill(controlValue(x))+'</div>').join("");
+      $("dashControls").innerHTML=markup || '<div class="dash-empty">No control records returned.</div>';
+      $("dashControlsFull").innerHTML=markup || '<div class="dash-empty">No control records returned.</div>';
+    }
+    if(err("companies")) {dashUnavailable("dashCompanyPreview",err("companies"));dashUnavailable("dashCompanies",err("companies"));}
+    else {
+      const renderCompany=(x)=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(x.name)+'</div><div class="dash-row-meta">'+dashEscape(x.slug)+' · '+dashEscape(x.entity_type)+' · '+(x.is_active?"Active":"Inactive")+'</div></div>'+dashPill(x.is_paused?"PAUSED":"NOT PAUSED")+'</div>';
+      $("dashCompanyPreview").innerHTML=companies.length?companies.slice(0,4).map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>';
+      $("dashCompanies").innerHTML=companies.length?companies.map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>';
+    }
+    if(err("agents"))dashUnavailable("dashAgents",err("agents"));
+    else dashRows("dashAgents",agents,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,x=>x.code+" — "+x.purpose,x=>x.is_paused?"PAUSED":x.is_enabled?"CONFIGURED":"DISABLED","No specialist-role definitions are visible.");
+    if(err("runs"))dashUnavailable("dashAgentRuns",err("runs"));
+    else dashRows("dashAgentRuns",runs,x=>"Run · agent "+x.agent_number,x=>x.run_role+" · "+(x.provider||"provider not recorded")+" · "+dashDate(x.created_at),x=>x.status,"No agent runs are recorded in the visible scope. This is consistent with the AI execution pause.");
+    if(err("gates")) {dashUnavailable("dashGates",err("gates"));dashUnavailable("dashGateSummary",err("gates"));}
+    else {
+      const passed=gates.filter(x=>x.status==="PASS").length,failed=gates.filter(x=>x.status==="FAIL").length,pending=gates.filter(x=>x.status==="PENDING").length,waived=gates.filter(x=>x.status==="WAIVED").length;
+      $("dashGateSummary").innerHTML='<div class="dash-grid"><div class="dash-stat"><strong>'+passed+'</strong><span>Passed</span></div><div class="dash-stat"><strong>'+pending+'</strong><span>Pending</span></div><div class="dash-stat"><strong>'+failed+'</strong><span>Failed</span></div><div class="dash-stat"><strong>'+waived+'</strong><span>Waived</span></div></div>';
+      dashRows("dashGates",gates,x=>x.gate_code+" · "+x.title,x=>x.evidence_reference?"Evidence: "+x.evidence_reference:"No evidence reference recorded",x=>x.status,"No release gates are configured.");
+    }
+    if(err("flags"))dashUnavailable("dashFlags",err("flags"));
+    else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
+    if(err("tasks"))dashUnavailable("dashTasks",err("tasks"));
+    else dashRows("dashTasks",tasks,x=>x.title,x=>(x.priority||"Priority not set")+" · "+dashDate(x.created_at),x=>x.status,"No task records are visible in this scope.");
+    if(err("approvals"))dashUnavailable("dashApprovals",err("approvals"));
+    else dashRows("dashApprovals",approvals,x=>x.proposal_summary,x=>x.why_required+" · "+dashDate(x.created_at),x=>x.status,"No approval requests are visible in this scope.");
+    if(err("exceptions"))dashUnavailable("dashExceptions",err("exceptions"));
+    else dashRows("dashExceptions",exceptions,x=>x.category+" · "+x.description,x=>x.severity+" · "+dashDate(x.created_at),x=>x.status,"No exceptions are visible in this scope.");
+    if(err("audit"))dashUnavailable("dashAuditPreview",err("audit"));
+    else dashRows("dashAuditPreview",audit,x=>"Sequence "+(x.chain_seq??"unsequenced")+" · "+x.event_type,x=>(x.entity_table||"System event")+" · "+dashDate(x.created_at),null,"No audit events are visible in this scope.");
+    const now=new Date().toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"});
+    $("dashLastRefresh").textContent="Last refreshed "+now+". Counts reflect up to 100 recent rows per queue; they are not guaranteed portfolio-wide totals.";
+  } catch (error) {
+    $("dashLastRefresh").textContent="Dashboard refresh encountered an error: "+(error.message||String(error));
+  } finally {
+    dashRefreshing=false;
+    $("dashRefresh").disabled=false;
+  }
+}
+function activateDashView(name) {
+  document.querySelectorAll("[data-dash-view]").forEach(button=>button.classList.toggle("active",button.dataset.dashView===name));
+  document.querySelectorAll(".dash-view").forEach(view=>view.classList.toggle("hidden",view.id!=="dash-"+name));
+}
+
 function explainAuthError(error) {
   const msg = String(error && (error.message || error.msg || error.error_description) || "Unknown authentication error");
   if (/code verifier|PKCE/i.test(msg)) return "The sign-in link was opened in a different browser context from the one that requested it. Open the newest email link in the same Chrome browser. Do not request another email yet. Technical detail: " + msg;
@@ -278,6 +538,9 @@ async function renderSession(session) {
     $("replacePending").disabled = !pending;
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     $("runTests").disabled = aal !== "aal2";
+    show("workspacePanel", true);
+    $("dashIdentity").textContent = user.email + " · " + (aal === "aal2" ? "Founder AAL2 session" : "Founder AAL1 session");
+    await refreshDashboard();
     const membership = await verifyMembership(user.id);
     if (factorReadError) {
       setMessage("Founder identity is authenticated, but the MFA-factor status could not be read. Your session is preserved. Use Refresh commissioning status or retry after checking Auth service health. Detail: " + explainAuthError(factorReadError), "error");
@@ -416,12 +679,15 @@ async function signOut() {
     return;
   }
   clearCooldown();
+  show("workspacePanel", false);
   show("accountPanel", false);
   show("authPanel", true);
   setMessage("Signed out from this device.", "good");
 }
 
 async function boot() {
+  document.querySelectorAll("[data-dash-view]").forEach(button => button.addEventListener("click", () => activateDashView(button.dataset.dashView)));
+  $("dashRefresh").addEventListener("click", refreshDashboard);
   $("sendLink").addEventListener("click", signIn);
   $("enroll").addEventListener("click", enrollTotp);
   $("replacePending").addEventListener("click", enrollTotp);
@@ -455,12 +721,14 @@ async function boot() {
     supabase.auth.onAuthStateChange((event, session) => {
       if (session && ["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED", "INITIAL_SESSION"].includes(event)) {
         queueMicrotask(() => renderSession(session).catch((error) => {
+          show("workspacePanel", false);
           show("authPanel", true);
           show("accountPanel", false);
           setMessage("Session was received but founder verification failed: " + explainAuthError(error), "error");
         }));
       }
       if (event === "SIGNED_OUT") {
+        show("workspacePanel", false);
         show("accountPanel", false);
         show("authPanel", true);
       }
