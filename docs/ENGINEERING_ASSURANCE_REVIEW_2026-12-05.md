@@ -178,3 +178,15 @@ No paid AI/API/hosting/database/licence/add-on/overage or automatic billing is a
 **HOLD.** The current system is a hardened commissioning foundation, not a complete operating platform. It is suitable for continued controlled development and read-only testing. It is not suitable for production financial decisions, customer-data processing, unattended automation, payments, lending decisions or autonomous company operations.
 
 The most valuable next work is not adding more agents. It is establishing reproducible infrastructure, proving real identity and tenant isolation, and delivering one measurable read-only operating pilot.
+
+
+## 9. Assurance reference framework
+
+This review uses the following public frameworks as engineering reference points. It does **not** claim certification, attestation or full conformance:
+
+- **OWASP ASVS 5.0.0** — application security verification requirements for web applications and services: https://owasp.org/www-project-application-security-verification-standard/
+- **NIST SP 800-218 SSDF 1.1** — secure software development practices for reducing software vulnerability risk: https://csrc.nist.gov/pubs/sp/800/218/final
+- **NIST AI RMF 1.0** — continuous AI risk governance using Govern, Map, Measure and Manage: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
+- **Supabase Auth password security guidance** — leaked-password protection: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+The review's central release principle is evidence-based assurance: controls must be demonstrated by tests and operational records, not inferred from architecture diagrams, code presence or vendor status labels.
