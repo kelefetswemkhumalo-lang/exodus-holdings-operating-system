@@ -70,6 +70,9 @@ check("Chief of Staff read-only dashboard exists", () => {
   assert.ok(ids.includes("dashGateRegisterNotice"), "Formal release-register notice missing");
   assert.match(html, /must only change through a governed verification workflow/i);
   assert.match(html, /leaked-password protection is disabled/i);
+  assert.match(html, /scheduled watchdog is NOT COMMISSIONED/i);
+  assert.match(html, /pg_cron/);
+  assert.match(html, /pg_net/);
 });
 
 check("Dashboard refresh path contains no direct database mutations", () => {
