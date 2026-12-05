@@ -349,3 +349,28 @@ The Supabase Auth security advisor continues to report `auth_leaked_password_pro
 ### 11.7 Portfolio master-data gap — AURA not provisioned
 
 The live `ehos_companies` register returns four records: Exodus Holdings (GROUP_PARENT), AION (OPERATING_VENTURE), PHUNGA (OPERATING_VENTURE), and Future Ventures (TEMPLATE). There is no `aura` slug. The dashboard now surfaces this as a portfolio exception and explicitly prevents inference that AURA is provisioned under another company. No row or financial data was inserted. Provisioning AURA requires a founder-confirmed legal/operating classification and ownership/control model, followed by its own workspace/membership/permission setup and migration evidence.
+
+
+### 11.8 Privileged RPC and MFA classification review
+
+The live PostgreSQL function definitions were inspected, rather than inferring privilege posture from function names.
+
+| RPC action | Server-side identity/role | AAL2 requirement | Additional control |
+|---|---|---|---|
+| Create task | Active founder/company-admin/operator membership or group founder | Yes when `require_mfa_for_governance=true` | Global pause, integration pause, AI execution flag, company active/unpaused, default workspace, enabled agent and idempotency key |
+| Submit evidence | Authenticated user with active founder/company-admin/operator membership for the task's company | No | Task must remain open; input validation; HTTPS-only source URI; SHA-256 format validation; audit event |
+| Add task dependency | Authenticated user with active founder/company-admin/operator membership for the source task's company | No | Per-company advisory transaction lock, recursive cycle detection, same-company composite foreign keys, audit event |
+| Ordinary task transition | Authenticated execution role in the task company | Not for ordinary workflow states | FSM trigger; dedicated path required for founder-waiting/completed states |
+| Cancel or block task | Authenticated execution role in the task company | Yes | FSM trigger and audit event |
+| Submit for founder approval | Authenticated execution role in the task company | Yes | Task readiness and mandatory summary/reason |
+| Verify evidence | Active Exodus group founder | Yes | Proposer cannot self-verify; decision only while pending; audit event |
+| Decide approval | Active Exodus group founder | Yes | No self-approval; request pending; task must await founder; rationale required; audit event |
+| Resolve compliance review | Active Exodus group founder | Yes | Only RESOLVED/ACCEPTED_RISK; rationale required; review must be open; audit event |
+
+**Interpretation:** Evidence submission and dependency creation are classified as operational inputs, not approval or verification decisions. They are still authenticated and company-role restricted. Any change to their authority or classification must be reviewed before workflow activation. Evidence verification, approval, compliance disposition and submission for founder review are explicitly AAL2-gated. Task dependencies are constrained by composite foreign keys on `(company_id, task_id)` and `(company_id, depends_on_task_id)`, preventing a dependency from linking tasks across companies. The dependency RPC also serializes company-level changes with an advisory transaction lock and detects cycles recursively.
+
+This is a source-definition review. It does not replace real-session negative tests for every RPC or an independent authorization review.
+
+### 11.9 AURA provisioning gap
+
+The live company registry contains Exodus Holdings (`GROUP_PARENT`), AION (`OPERATING_VENTURE`), PHUNGA (`OPERATING_VENTURE`) and Future Ventures (`TEMPLATE`). AURA is not present as a company record. The application surfaces this as a portfolio exception. Do not route AURA records through another entity. Provision its workspace only after the founder confirms the legal/operating classification, ownership and control model, followed by a separate membership/RLS test.
