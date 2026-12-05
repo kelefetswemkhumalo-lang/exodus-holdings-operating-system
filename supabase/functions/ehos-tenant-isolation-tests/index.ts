@@ -212,6 +212,7 @@ Deno.serve(async (request: Request) => {
       other: { id: string; token: string; slug: "aion" | "phunga" },
       ownExceptionId: string,
       otherExceptionId: string,
+      ownCompanyId: string,
     ) {
       const companies = await restRows(url!, publishableKey!, own.token, "ehos_companies", { select: "slug" });
       const memberships = await restRows(url!, publishableKey!, own.token, "ehos_memberships", {
@@ -228,11 +229,12 @@ Deno.serve(async (request: Request) => {
       const membershipUserIds = memberships.map((row) => row.user_id);
       const ownMembership = memberships.length === 1
         && memberships[0].user_id === own.id
+        && memberships[0].company_id === ownCompanyId
         && memberships[0].role_code === "operator"
         && memberships[0].is_active === true;
       const ownException = exceptions.length === 1
         && exceptions[0].id === ownExceptionId
-        && exceptions[0].company_id !== null;
+        && exceptions[0].company_id === ownCompanyId;
       return {
         company_scope: companySlugs.length === 1 && companySlugs[0] === own.slug,
         membership_self_scope: ownMembership && membershipUserIds.every((id) => id === own.id),
@@ -247,8 +249,8 @@ Deno.serve(async (request: Request) => {
 
     const aionExceptionId = exceptionIds[0];
     const phungaExceptionId = exceptionIds[1];
-    const aionResults = await inspectScope(aionSession, phungaSession, aionExceptionId, phungaExceptionId);
-    const phungaResults = await inspectScope(phungaSession, aionSession, phungaExceptionId, aionExceptionId);
+    const aionResults = await inspectScope(aionSession, phungaSession, aionExceptionId, phungaExceptionId, aion.id);
+    const phungaResults = await inspectScope(phungaSession, aionSession, phungaExceptionId, aionExceptionId, phunga.id);
 
     testResults["aion_operator_scope"] = Object.values(aionResults).every(Boolean);
     testResults["phunga_operator_scope"] = Object.values(phungaResults).every(Boolean);
