@@ -281,3 +281,14 @@ The database grants `USAGE` on the `private` schema to anon and authenticated ro
 - The live Founder Gateway already has the genuine AAL2 session. Its **Run protected acceptance suite** control is enabled only for AAL2.
 - The protected Edge Function call from that browser has not yet been observed by this connector because the browser JWT remains in the user's private device session and is not accessible to the management tools.
 - One authenticated click in the existing gateway is still required to prove the entire browser → JWT verification → Edge Function → database RPC path.
+
+
+## 10. Genuine founder-session protected acceptance — verified 5 December 2026
+
+- Supabase `function_edge_logs` recorded the founder's Android browser request to `POST /functions/v1/ehos-acceptance-tests` at **2026-12-05 18:39:35.450 UTC**, HTTP **200**, deployed function version 2.
+- Log identity: `request.sb.auth_user = c9f5d163-3460-4701-ae46-5bcd91b1cd78`; JWT subject matches; role `authenticated`; AMR includes `totp` and `magiclink`; a session ID is recorded. No bearer token or secret is stored in this report.
+- The same request trace records the function's call to `POST /rest/v1/rpc/ehos_run_acceptance_tests` at **18:39:34.921 UTC**, HTTP **200**, using `supabase-js/2.120.0`.
+- Browser-returned JSON: `ok=true`; all 11 assertions true; audit chain valid; head matches; 37 records checked; last verified sequence 37; rollback-only execution.
+- Post-test database verification at **18:41:11 UTC**: quickcheck `ok=true`; 31/31 EHOS tables have RLS and FORCE RLS; 31 policies; 14 agents; 4 companies; 10 workflow RPCs; zero detected unindexed foreign keys; one active founder membership; audit chain valid with 2 persistent records; zero tasks; zero temporary acceptance users; one verified founder TOTP factor; one AAL2 founder session.
+- Active controls remain `global_pause=true`, `integration_pause=true`, `ai_execution_enabled=false`, `require_mfa_for_governance=true`, `test_mode=true`.
+- **Conclusion:** founder identity and the protected browser → Edge Function → authenticated database RPC acceptance path are commissioned and verified. This does not certify the wider EHOS as production-ready; multi-user tenant isolation, complete dashboard, runtime orchestration, operational recovery, migration reproducibility, and independent security review remain open gates.
