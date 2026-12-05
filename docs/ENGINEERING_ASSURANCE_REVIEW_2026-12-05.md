@@ -464,7 +464,7 @@ The lease acquire/deny/release behaviour was tested in the database: first acqui
 
 ## 15. Final static and production-front-end verification — 5 December 2026
 
-- The repository's 19 static verification assertions passed in an isolated V8 harness using the exact committed GitHub source files for the HTML, generated database types, backup script/runbook, tenant probe and both new migrations.
+- The repository's 20 static verification assertions passed in an isolated V8 harness using the exact committed GitHub source files for the HTML, generated database types, backup script/runbook, tenant probe and both new migrations.
 - Checks covered unique DOM IDs, static element references, inline module syntax with async top-level-await semantics, all ten dashboard SELECT projections against generated column types, pinned Supabase SDK/PKCE, founder + Exodus membership + AAL2 gating, TOTP pending-factor recovery, tenant-probe JWT and cleanup controls, default ACL revocations, service-role isolation for the lock table, absence of direct dashboard writes, absence of service-role secrets in the browser, and R0/backup posture.
 - **Scope qualification:** this harness executed the verifier logic with file, assertion and VM adapters inside the connected JavaScript tool. The native `node scripts/verify-static.mjs` command was not run on a checked-out working tree in this session. No npm install or paid CI runner was used.
 - Latest Render deployment for commit `306295719401f82585f5d4c10844012bec5e3bd3` reached `live`. Production HTTP scrape returned 200, verified the corrected dashboard description, membership+AAL2 gate and responsive styles, and found no direct table-write methods in the dashboard refresh block.
