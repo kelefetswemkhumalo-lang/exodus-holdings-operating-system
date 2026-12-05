@@ -17,7 +17,7 @@ Render static hosting protects the frontend source and deployment, not Supabase 
 
 The repository contains exact migration source and Edge Function source snapshots. These protect source reproducibility, not production data.
 
-The manual logical backup has three separate artifacts:
+The manual logical backup has two SQL exports plus an integrity manifest:
 
 | Artifact | Export | Purpose |
 |---|---|---|
@@ -26,7 +26,7 @@ The manual logical backup has three separate artifacts:
 
 | SHA256SUMS | SHA-256 manifest | Integrity validation |
 
-The official Supabase CLI reference states that db dump excludes Supabase-managed schemas, including Auth, Storage and extension-owned schemas. The default schema dump does not contain data or custom roles unless separately requested. See https://supabase.com/docs/reference/cli/supabase-db-dump.
+The official Supabase CLI reference states that db dump excludes Supabase-managed schemas, including Auth, Storage and extension-owned schemas. Schema and data are exported separately. The current production role catalogue contains only Supabase-managed roles, so this backup intentionally does not dump or restore raw PostgreSQL roles. See https://supabase.com/docs/reference/cli/supabase-db-dump.
 
 Consequently, this logical export is not a complete Supabase platform image. It does not back up:
 - Auth users, TOTP factors, sessions or provider settings.
@@ -40,13 +40,13 @@ Those require separate controlled configuration and identity recovery. Never exp
 
 The repository includes scripts/backup-db.sh.
 
-It requires a PostgreSQL connection URL supplied at run time, uses the Supabase CLI, exports schema, data and roles separately, sets restrictive filesystem permissions, and generates a SHA-256 manifest. It writes outside the Git repository and does not upload files to any service.
+It requires a Supabase project reference, an authenticated Supabase CLI session and Docker. It exports the application-owned schema and data separately, sets restrictive filesystem permissions, and generates a SHA-256 manifest. It does not export Supabase-managed PostgreSQL roles. It writes outside the Git repository and does not upload files to any service.
 
 Run from a trusted POSIX shell with the Supabase CLI authenticated by `supabase login` and a running Docker daemon:
 
     SUPABASE_PROJECT_REF=hcbavldplxzeetmvtymh ./scripts/backup-db.sh
 
-The CLI may request the database password in its interactive terminal prompt. Do not pass a full connection URL or password as a command-line argument, put it in shell history, shared chat, GitHub, a public issue or the backup archive. Never paste credentials to the assistant. The script checks that Docker is running before starting.
+The CLI may request the database password in its interactive terminal prompt. The project reference, not a password-bearing connection URL, is passed to the process. Do not pass a full connection URL or password as a command-line argument, put it in shell history, shared chat, GitHub, a public issue or the backup archive. Never paste credentials to the assistant. The script checks that Docker is running before starting.
 
 The script has been committed but has NOT been executed. No backup artifact currently exists.
 
