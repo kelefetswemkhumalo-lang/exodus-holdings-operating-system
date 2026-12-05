@@ -85,6 +85,13 @@ check("Founder identity, Exodus membership and AAL2 are jointly enforced", () =>
   assert.match(html, /show\("workspacePanel",\s*isFounder\)/);
 });
 
+check("Free-plan Auth warning preserves passwordless-only sign-in", () => {
+  assert.match(html, /leaked-password protection is disabled/i);
+  assert.match(html, /available only on Pro and above/i);
+  assert.match(html, /EHOS exposes passwordless email-link sign-in only/i);
+  assert.doesNotMatch(html, /signInWithPassword\s*\(/);
+});
+
 check("TOTP pending-factor recovery is present", () => {
   assert.match(html, /data\?\.all/);
   assert.match(html, /data\?\.totp/);
