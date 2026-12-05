@@ -102,3 +102,8 @@ The Supabase organization is on the Free plan, which does not provide automatic 
 - Supabase Free projects can pause after seven days of insufficient database activity. The application should be used and monitored; this is not guaranteed uptime.
 - Render static hosting is free to deploy but uses finite monthly bandwidth and build-pipeline allowances. Stop before paid overage; R0 does not authorize it.
 - Supabase Free does not include automatic database backups. The manual CLI script requires a supported shell, Supabase CLI and Docker; it has not been run.
+
+
+## Backup execution environment
+
+The manual logical backup script requires a supported POSIX shell, authenticated Supabase CLI session and Docker. It has not been executed from this Android-only commissioning environment; no backup artifact exists. The release gate remains BLOCKED until the export and an isolated restore drill pass.
