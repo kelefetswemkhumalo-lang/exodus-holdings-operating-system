@@ -29,21 +29,21 @@
 - Supabase security advisor warning `auth_leaked_password_protection` remains open; address before offering password-based sign-in.
 
 ## Migration source recovery
-- 14 applied migration SQL payloads recovered from the Supabase migration ledger.
-- 140,469 SQL characters committed to `supabase/migrations/`.
-- All 14 GitHub files retrieved and compared exactly with the corresponding ledger values: **14/14 exact matches**.
+- 16 applied migration SQL payloads recovered from the Supabase migration ledger.
+- 143,971 SQL characters committed to `supabase/migrations/`.
+- All 16 GitHub files retrieved and compared exactly with the corresponding ledger values: **16/16 exact matches**.
 - No recovered migration was executed during recovery.
 - Clean replay against an isolated disposable database remains outstanding.
 
 ## Frontend and hosting
 - Render static URL: https://exodus-holdings-operating-system.onrender.com
-- Latest deployment: `dep-dca6244s728c738kqa70`, commit `7e00052e4cf0220eb98c4aed89e0e3748a683945`, status LIVE.
+- Render static deployment is live on the tracked `main` branch; live production HTML independently returned HTTP 200 after the membership guard, dashboard, tenant-test control and documentation changes.
 - Live public verification: HTTP 200, `text/html; charset=utf-8`, title `EHOS · Founder Gateway`.
 - The page includes the read-only Chief of Staff dashboard (Overview, Portfolio, Workforce, Governance, Operations).
 - Portfolio view flags AURA as not provisioned; Governance view shows the actual 10 PENDING database gates and discloses the watchdog/security warnings.
 - Dashboard is RLS-scoped, bounded to recent records and contains no direct table mutations or AI execution.
 - Unauthenticated browser smoke test: sign-in page visible, authenticated workspace hidden; Global execution PAUSED, Integrations PAUSED, AI execution OFF, budget R0.
-- Source-level verification: 17/17 structural/security checks passed before the final dashboard warning additions; latest production HTML subsequently confirmed to include each warning and the relevant dashboard sections. No hosted CI runner was enabled.
+- Source-level verification: 19/19 structural/security checks passed in an isolated V8 harness using the exact GitHub source files. Native Node CLI execution and hosted CI were not claimed or enabled.
 
 ## Operations readiness
 - `pg_cron` and `pg_net` are not installed; `cron.job` and `cron.job_run_details` are absent.
@@ -113,3 +113,12 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Dashboard query projections: all ten table/column selections match the generated Supabase database type contract; no missing fields were found.
 - Final residue check: zero temporary tenant-probe users, memberships, exceptions, lock rows or tasks; two persistent audit records; audit chain valid.
 - Current safety controls unchanged: global pause ON, integrations paused, AI execution OFF, governance MFA required, test mode ON, R0 incremental budget.
+
+## Real-session tenant isolation probe — current disposition
+- Tenant probe version 3 is active, JWT verification enabled, founder AAL2 and active Exodus membership gated, and the deployed source matches the repository exactly.
+- It creates two temporary AION/PHUNGA operator Auth identities with confirmed synthetic `@example.invalid` addresses, creates one membership and one sentinel exception per identity, and obtains real Supabase Auth sessions using Admin `generateLink` and `verifyOtp`; no email is sent.
+- It tests company, membership, exception and founder-only release-gate visibility through the real Data API using the two separate Auth JWTs. It also verifies the shared agent reference registry remains visible.
+- Cleanup is staged in `finally`: delete exceptions, delete memberships, delete Auth users, compare audit counts and release the single-flight lease. The server code reports cleanup errors instead of hiding them.
+- Security negative tests: approved origin 204, hostile origin 403, anonymous POST 401.
+- Current independent database residue check: zero temporary users, memberships, sentinel exceptions, probe locks or tasks; two persistent audit records.
+- **Status: NOT YET RUN WITH THE FOUNDER SESSION.** Do not mark tenant isolation PASS until the founder launches the probe once from the authenticated Founder Gateway and the result plus cleanup is independently checked.
