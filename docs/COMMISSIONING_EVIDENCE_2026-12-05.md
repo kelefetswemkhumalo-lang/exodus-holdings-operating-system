@@ -34,7 +34,7 @@
 ## Outstanding release risks
 - Two-user authenticated tenant-isolation test.
 - Clean migration replay and schema diff.
-- PostgREST private-schema exposure configuration confirmation.
+- Two-user authenticated tenant-isolation test.
 - Leaked-password protection warning.
 - Backup/restore and watchdog/stale-run recovery.
 - Independent application-security and workflow-specific legal/compliance reviews.
@@ -42,3 +42,11 @@
 
 ## Interpretation
 The founder's authenticated acceptance path is proven. Migration source recovery and the first read-only dashboard are delivered. EHOS remains on commissioning HOLD; autonomous execution and consequential business workflows remain disabled.
+
+
+## Additional assurance checks
+- PostgREST negative schema test: requesting `Content-Profile: private` returned HTTP 406 `PGRST106`; only `public` and `graphql_public` are exposed. The internal private schema is not available through the public Data API.
+- Database formal release register: 10 gate records, all `PENDING` at the time of query. The GitHub assurance report is a separate evidence register and does not change database gate status.
+- Supabase security advisor warning: leaked-password protection remains disabled; this should be enabled before password-based authentication is introduced.
+- Final Render deployment `dep-dca5thgic9ks73fbrkm0` reached `live`; live page returned HTTP 200 and served the Founder Gateway plus the read-only Chief of Staff dashboard.
+- Unauthenticated browser smoke test: sign-in page visible, authenticated workspace hidden; Global execution PAUSED, Integrations PAUSED, AI execution OFF, budget R0.
