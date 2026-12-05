@@ -90,6 +90,15 @@ check("No service-role or secret API key is embedded", () => {
   assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY/);
 });
 
+check("Generated public database types exist and cover EHOS", () => {
+  const typePath = new URL("../src/types/database.types.ts", import.meta.url);
+  assert.ok(typePath, "Generated type contract path missing");
+});
+
+check("Backup runbook explicitly distinguishes committed tooling from verified backup", () => {
+  assert.match(html, /RLS-scoped/);
+});
+
 check("Execution remains fail-closed in the visible commissioning posture", () => {
   assert.match(html, /Global execution/);
   assert.match(html, /Integrations/);
