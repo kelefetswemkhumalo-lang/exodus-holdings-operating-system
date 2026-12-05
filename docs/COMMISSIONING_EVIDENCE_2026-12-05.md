@@ -108,7 +108,7 @@ Founder authentication and the protected browser-to-database acceptance path are
 
 
 ## Final source and production checks — 5 December 2026
-- Static-verification logic: **19/19 assertions passed** in an isolated V8 harness against exact current GitHub source copies. The native Node CLI script itself was not run from a local checkout during this session.
+- Static-verification logic: **20/20 assertions passed** in an isolated V8 harness against exact current GitHub source copies. The native Node CLI script itself was not run from a local checkout during this session.
 - Production Render URL returned HTTP 200 and serves the current read-only dashboard, corrected founder-membership/AAL2 gate and mobile layout.
 - Dashboard query projections: all ten table/column selections match the generated Supabase database type contract; no missing fields were found.
 - Final residue check: zero temporary tenant-probe users, memberships, exceptions, lock rows or tasks; two persistent audit records; audit chain valid.
