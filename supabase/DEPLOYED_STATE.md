@@ -31,7 +31,7 @@ Current production source snapshots are stored under `supabase/functions/`:
 - `ehos-console` (read-only HTML assurance console)
 - `ehos-founder-invite-once` (inert 410 endpoint; JWT verification enabled)
 - `ehos-quickcheck` (public read-only diagnostic; JWT verification disabled)
-- `ehos-acceptance-tests` (POST-only protected rollback suite; JWT verification enabled)
+- `ehos-acceptance-tests` version 2 (POST-only protected rollback suite; JWT verification enabled; SDK pinned to 2.120.0; strict EHOS-origin CORS)
 
 Snapshots are copied from the live Supabase function configuration at the verification time. They must be compared with deployed hashes before a future deployment.
 
@@ -45,9 +45,9 @@ Snapshots are copied from the live Supabase function configuration at the verifi
 - Test mode = true.
 - Governance MFA requirement = true.
 - Founder identity is confirmed and has an active Exodus founder membership.
-- No TOTP factor was present at last verification.
+- Founder TOTP factor is now verified; one AAL2 founder session was present at the 5 December 2026, 18:31:40 UTC verification.
 - Supabase security advisor reported leaked-password protection disabled (warning).
-- No authenticated tenant-isolation proof with two independent real users is recorded.\n- Anonymous EXECUTE was revoked from private audit-hash, company-access, founder-check and MFA helper functions; authenticated execution remains granted. The intentionally public read-only quickcheck helper remains callable by anon. Post-change privilege checks and the database quickcheck passed.\n- Founder Gateway now applies a 60-minute local cooldown after an accepted sign-in request or HTTP 429, respecting a server Retry-After value when present.
+- No authenticated tenant-isolation proof with two independent real users is recorded.\n- Database acceptance suite: 11/11 assertions passed in SQL rollback-only execution with transaction-local synthetic founder/AAL2 claims. This is not the protected HTTP test using the real browser JWT.\n- Protected function CORS/identity negatives: approved origin preflight 204; foreign origin 403; anonymous POST 401. Anonymous SELECT on ehos_companies denied.\n- Anonymous EXECUTE was revoked from private audit-hash, company-access, founder-check and MFA helper functions; authenticated execution remains granted. The intentionally public read-only quickcheck helper remains callable by anon. Post-change privilege checks and the database quickcheck passed.\n- Founder Gateway now applies a 60-minute local cooldown after an accepted sign-in request or HTTP 429, respecting a server Retry-After value when present.
 
 ## Limitations
 
