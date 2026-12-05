@@ -15,7 +15,7 @@ EHOS is the group's intended governance, coordination and management-information
 - Supabase project: `hcbavldplxzeetmvtymh`
 - 31 EHOS public tables with RLS enabled and FORCE RLS.
 - 31 read policies; direct client table DML is denied for anon/authenticated roles.
-- 4 company/entity records and 14 configured specialist role definitions.
+- 4 company/entity records and 14 configured specialist role definitions. AURA is not yet present in the company register and is treated as an explicit provisioning gap, not merged into another entity.
 - 10 governed workflow RPC entry points.
 - Founder email confirmed, active Exodus founder membership, verified TOTP and an AAL2 session.
 - Real founder browser request to the protected acceptance endpoint returned HTTP 200.
