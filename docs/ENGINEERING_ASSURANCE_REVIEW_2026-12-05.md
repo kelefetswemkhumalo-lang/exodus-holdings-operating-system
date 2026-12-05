@@ -447,3 +447,16 @@ Assertions include exact single-company visibility, exact own-membership company
 **Status is PREPARED, NOT PASSED.** Negative boundary checks passed: allowed preflight 204, untrusted origin 403, anonymous POST 401. Before the founder invokes the probe, database checks showed zero temporary test users, memberships and exceptions and only two persistent audit records. The UI exposes one AAL2-gated, one-shot button. After invocation, inspect its result, Edge Function logs and DB residue independently; then retire the temporary function and remove the UI button.
 
 The real-JWT proof remains an explicit gate until all of those conditions are met.
+
+
+## 13. Future-object privilege hardening — verified 5 December 2026
+
+A review of `pg_default_acl` found that the `postgres` role's defaults for schema `public` granted future table privileges including `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` to `anon` and `authenticated`. The existing 31 EHOS tables had no effective client DML/TRUNCATE grants and no column-level client DML grants; this was a future-object exposure, not evidence that existing EHOS tables were writable.
+
+Applied migration `20261205195332_ehos_default_privilege_hardening_v1` now revokes all default table, sequence and function privileges from `PUBLIC`, `anon` and `authenticated` for future objects created by `postgres` in `public`. Supabase-managed schemas and defaults were not changed. Post-migration catalog checks show zero relevant client default ACL entries, zero effective client DML/TRUNCATE rights on current EHOS tables, zero column-level client DML grants, and the database quickcheck remains `ok=true`.
+
+## 14. Tenant-probe concurrency and cleanup hardening — 5 December 2026
+
+The temporary real-Auth tenant-isolation probe is deployed as version 3, with JWT verification still enabled. It verifies the configured founder identity, AAL2 and active Exodus founder membership before creating synthetic identities. A service-role-only database lease prevents concurrent execution, expires within 15 minutes, and is released in the cleanup path. Data API result sets are capped at 1,000 rows and checked against exact Content-Range totals; truncation fails closed. Each cleanup operation catches and records thrown errors so one failed delete does not skip later cleanup steps. The probe does not send email or execute AI/business workflows.
+
+The lease acquire/deny/release behaviour was tested in the database: first acquire true, competing acquire false, release true, zero residual lock rows. Audit records remained at two. The real two-user HTTP probe itself has **not** been invoked yet; RLS real-Auth verification remains open.

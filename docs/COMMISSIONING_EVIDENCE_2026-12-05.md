@@ -92,3 +92,16 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Dependency-free static verification script executed in an isolated JavaScript harness against the exact current GitHub copies of the HTML, generated database types, backup script and restore runbook: **16/16 checks passed**.
 - The dashboard's 10 SELECT query column lists each match the generated Supabase public database type contract.
 - Manual backup script passes `bash -n`; Git tree mode is executable `100755`. The dump itself remains unexecuted because the connected environment has no Supabase CLI/Docker runtime.
+
+
+## Future-object privilege hardening — verified
+- Applied migration `20261205195332_ehos_default_privilege_hardening_v1` revokes future `public` table/sequence/function default privileges from `PUBLIC`, `anon` and `authenticated` for objects created by the `postgres` migration owner.
+- Catalog verification returned zero matching client default ACL entries; zero current EHOS table DML/TRUNCATE grants and zero column-level client DML grants.
+- Database quickcheck remained `ok=true`; 31/31 EHOS RLS and FORCE RLS remained enabled; 31 policies; 14 agents; four entities; two audit records; all execution controls unchanged.
+
+## Temporary tenant-isolation probe v3
+- Protected function version 3 is JWT-required and founder-AAL2/Exodus-membership gated.
+- Server-side temporary identity creation uses service-role credentials kept only in Edge Function environment; no email is sent.
+- Added atomic single-flight lease, bounded/exact-count Data API reads, per-stage cleanup error handling and lease release in `finally`.
+- Lease state test: acquire true, competing acquire false, release true, zero remaining locks; audit record count remains two.
+- The end-to-end two-identity real-Auth probe remains **not run**. No temporary Auth users, memberships or sentinels have been created by this test.

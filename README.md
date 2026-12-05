@@ -21,7 +21,7 @@ EHOS is the group's intended governance, coordination and management-information
 - Real founder browser request to the protected acceptance endpoint returned HTTP 200.
 - All 11 acceptance assertions passed in a rollback-only run; audit chain checked 37 records within the test transaction.
 - Post-test check: zero residual tasks, zero temporary acceptance users, two persistent audit records, valid chain head.
-- Fourteen applied migration SQL payloads recovered and compared byte-for-byte with the live Supabase migration ledger.
+- Sixteen applied migration SQL payloads recovered and compared byte-for-byte with the live Supabase migration ledger.
 
 These checks are commissioning evidence, not a penetration-test report or production certification.
 
@@ -56,8 +56,8 @@ The database contains 14 role definitions. They are not 14 live autonomous worke
 ## Repository map
 
 - `web/index.html` — founder authentication, MFA commissioning and read-only command dashboard.
-- `supabase/migrations/` — all 14 applied migration SQL payloads recovered from the production migration ledger.
-- `supabase/functions/` — source snapshots of deployed Edge Functions.
+- `supabase/migrations/` — all 16 applied migration SQL payloads recovered from the production migration ledger.
+- `supabase/functions/` — source snapshots of deployed Edge Functions, including the temporary JWT-protected tenant-isolation probe (retire after successful proof).
 - `supabase/DEPLOYED_STATE.md` — live state and migration inventory.
 - `docs/MIGRATION_SOURCE_RECOVERY_2026-12-05.md` — byte-for-byte migration recovery evidence.
 - `docs/ENGINEERING_ASSURANCE_REVIEW_2026-12-05.md` — risk register and engineering disposition.

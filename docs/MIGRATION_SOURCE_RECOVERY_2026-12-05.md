@@ -64,3 +64,15 @@ A clean replay test is still required. It must run against an isolated disposabl
 - No secret, external provider or paid service is required.
 
 The available connected tools do not provide a disposable PostgreSQL/Supabase database for this test. The replay has not been claimed as complete.
+
+
+## Subsequent applied migrations — 5 December 2026
+
+After the original 14-file recovery, two further migrations were applied and archived from the live Supabase migration ledger:
+
+| Version | Name | SQL characters | Verification |
+|---|---|---:|---|
+| 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 | Exact source archived from ledger |
+| 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | Exact source archived from ledger |
+
+These are migrations 15 and 16 in the live sequence. Combined repository migration archive: **16 files, 143,971 SQL characters**. Source recovery does not imply that a clean disposable database replay has been completed; that rebuild gate remains blocked. Neither migration was replayed against production after application.

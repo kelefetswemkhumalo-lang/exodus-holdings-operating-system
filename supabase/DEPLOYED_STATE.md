@@ -6,7 +6,7 @@ This is a point-in-time production inventory. It must be kept aligned with the l
 
 ## Applied migration history and source recovery
 
-All 14 applied migration SQL payloads have been recovered from `supabase_migrations.schema_migrations.statements[1]`, committed to `supabase/migrations/`, then fetched back from GitHub and compared byte-for-byte.
+All 16 applied migration SQL payloads have been recovered from `supabase_migrations.schema_migrations.statements[1]`, committed to `supabase/migrations/`, then fetched back from GitHub and compared byte-for-byte.
 
 | Version | Migration | SQL characters | Source file |
 |---|---|---:|---|
@@ -24,7 +24,9 @@ All 14 applied migration SQL payloads have been recovered from `supabase_migrati
 | 20261205133936 | `ehos_web_one_time_publication_gate` | 185 | [20261205133936_ehos_web_one_time_publication_gate.sql](migrations/20261205133936_ehos_web_one_time_publication_gate.sql) |
 | 20261205134141 | `ehos_web_publication_permission_cleanup` | 196 | [20261205134141_ehos_web_publication_permission_cleanup.sql](migrations/20261205134141_ehos_web_publication_permission_cleanup.sql) |
 | 20261205144036 | `ehos_private_helper_anon_execute_restriction_v1` | 1,006 | [20261205144036_ehos_private_helper_anon_execute_restriction_v1.sql](migrations/20261205144036_ehos_private_helper_anon_execute_restriction_v1.sql) |
-| **Total** | **14 migrations** | **140,469** | **14/14 exact matches** |
+| 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 | [20261205195332_ehos_default_privilege_hardening_v1.sql](migrations/20261205195332_ehos_default_privilege_hardening_v1.sql) |
+| 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | [20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql](migrations/20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql) |
+| **Total** | **16 migrations** | **143,971** | **16/16 exact matches** |
 
 **Verification method:** the original applied SQL text was selected directly from the Supabase migration ledger. Each committed file was retrieved from GitHub and compared with the ledger string; all 14 comparisons returned exact equality.
 
@@ -40,6 +42,7 @@ Current source snapshots are stored under `supabase/functions/`:
 - `ehos-founder-invite-once` — inert 410 endpoint; JWT verification enabled.
 - `ehos-quickcheck` — public, read-only diagnostic; JWT verification disabled.
 - `ehos-acceptance-tests` — POST-only protected rollback suite; JWT verification enabled; Supabase JS runtime pinned to 2.120.0; strict EHOS-origin CORS.
+- `ehos-tenant-isolation-tests` version 3 — temporary founder AAL2-only test probe; JWT verification enabled; server-side synthetic identities; service-role single-flight lease; bounded exact-count RLS reads; no email delivery; retire after successful real-session proof.
 
 These are source snapshots from the deployed configuration. Compare deployed versions and hashes before future function releases.
 
@@ -47,7 +50,9 @@ These are source snapshots from the deployed configuration. Compare deployed ver
 
 - 31 EHOS public tables report RLS enabled and FORCE RLS enabled.
 - 31 RLS policies are present; observed policies are read policies.
-- Direct INSERT/UPDATE/DELETE/TRUNCATE table privileges are absent for anon and authenticated roles on EHOS tables.
+- Direct INSERT/UPDATE/DELETE/TRUNCATE table privileges are absent for anon and authenticated roles on EHOS tables; column-level client DML grants are also absent.
+- PostgreSQL default privileges for future objects created by the `postgres` migration owner in `public` revoke all table, sequence and function privileges from `PUBLIC`, `anon` and `authenticated`.
+- Internal `commissioning_probe_locks` table has RLS and FORCE RLS, no client grants, and service-role-only lease functions; acquire/deny/release behaviour passed with no residual lock.
 - Global pause = true.
 - Integration pause = true.
 - AI execution = false.

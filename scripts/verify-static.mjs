@@ -7,6 +7,8 @@ const databaseTypes = await readFile(new URL("../src/types/database.types.ts", i
 const backupDoc = await readFile(new URL("../docs/BACKUP_AND_RESTORE.md", import.meta.url), "utf8");
 const backupScript = await readFile(new URL("./backup-db.sh", import.meta.url), "utf8");
 const tenantTestSource = await readFile(new URL("../supabase/functions/ehos-tenant-isolation-tests/index.ts", import.meta.url), "utf8");
+const defaultPrivilegeMigration = await readFile(new URL("../supabase/migrations/20261205195332_ehos_default_privilege_hardening_v1.sql", import.meta.url), "utf8");
+const tenantLockMigration = await readFile(new URL("../supabase/migrations/20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql", import.meta.url), "utf8");
 const failures = [];
 const check = (name, fn) => {
   try { fn(); process.stdout.write("PASS  " + name + "\n"); }
@@ -110,6 +112,30 @@ check("One-time real-session tenant-isolation probe is founder-gated and self-cl
   assert.match(tenantTestSource, /auth\.admin\.deleteUser/);
   assert.match(tenantTestSource, /auditCountBefore !== null/);
   assert.doesNotMatch(tenantTestSource, /signInWithOtp\(|sendEmail\(/);
+  assert.match(tenantTestSource, /ehos_try_acquire_tenant_probe_lock/);
+  assert.match(tenantTestSource, /ehos_release_tenant_probe_lock/);
+  assert.match(tenantTestSource, /TENANT_PROBE_ALREADY_RUNNING/);
+  assert.match(tenantTestSource, /RESULT_TRUNCATED/);
+  assert.match(tenantTestSource, /content-range/);
+  assert.match(tenantTestSource, /CLEANUP_THROW/);
+  assert.match(tenantTestSource, /PROBE_LOCK_RELEASE/);
+});
+
+check("Future public database objects fail closed by default", () => {
+  assert.match(defaultPrivilegeMigration, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE ALL ON TABLES FROM anon, authenticated/i);
+  assert.match(defaultPrivilegeMigration, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE ALL ON SEQUENCES FROM anon, authenticated/i);
+  assert.match(defaultPrivilegeMigration, /ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public\s+REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated/i);
+});
+
+check("Tenant-probe single-flight lock is isolated and service-role only", () => {
+  assert.match(tenantLockMigration, /commissioning_probe_locks/);
+  assert.match(tenantLockMigration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(tenantLockMigration, /FORCE ROW LEVEL SECURITY/);
+  assert.match(tenantLockMigration, /REVOKE ALL ON TABLE public\.commissioning_probe_locks FROM public, anon, authenticated/i);
+  assert.match(tenantLockMigration, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\.commissioning_probe_locks TO service_role/i);
+  assert.match(tenantLockMigration, /lease_expires_at/);
+  assert.match(tenantLockMigration, /GRANT EXECUTE ON FUNCTION public\.ehos_try_acquire_tenant_probe_lock\(uuid, integer\) TO service_role/i);
+  assert.match(tenantLockMigration, /GRANT EXECUTE ON FUNCTION public\.ehos_release_tenant_probe_lock\(uuid\) TO service_role/i);
 });
 
 check("Chief of Staff read-only dashboard exists", () => {

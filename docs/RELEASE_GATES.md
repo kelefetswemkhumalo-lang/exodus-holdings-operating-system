@@ -2,10 +2,10 @@
 
 | Gate | State | Evidence required |
 |---|---|---|
-| G01 Source control and migration archive | PASS — SOURCE RECOVERED | Deployed Edge Function snapshots captured; all 14 applied migration files recovered and compared byte-for-byte with the production ledger |
+| G01 Source control and migration archive | PASS — SOURCE RECOVERED | Deployed Edge Function snapshots captured; all 16 applied migration files recovered and compared byte-for-byte with the production ledger |
 | G02 Static hosting | PASS — INITIAL DEPLOY | Render static site live; public HTTPS smoke tests HTTP 200 |
 | G03 Database foundation | PASS — DIAGNOSTIC | 31 EHOS tables; all report RLS enabled and forced; 31 SELECT policies; direct client DML denied |
-| G04 RPC privilege boundary | PASS — CHECKED | Anonymous EXECUTE removed from private helper RPCs not requiring it; authenticated grants preserved |
+| G04 RPC and default privilege boundary | PASS — CHECKED | Anonymous EXECUTE removed from private helper RPCs not requiring it; authenticated grants preserved; future `public` object defaults for postgres no longer grant client privileges |
 | G05 Founder identity/membership | PASS | Confirmed founder identity and active Exodus founder membership |
 | G06 Founder TOTP/AAL2 | PASS — VERIFIED | One verified TOTP factor; Auth MFA login event; one AAL2 founder session |
 | G07 Database acceptance suite | PASS — SYNTHETIC ROLLBACK | 11/11 assertions passed in SQL rollback-only execution with transaction-local synthetic claims |
@@ -20,6 +20,7 @@
 | G16 Clean migration replay | BLOCKED — SOURCE AVAILABLE | All 14 source files exact-match production ledger; isolated disposable-database replay and schema diff remain pending |
 | G17 Security/legal assurance | BLOCKED | Leaked-password protection warning; private-schema exposure check, independent security review and workflow-specific legal review outstanding |
 | G18 Operational release | HOLD | Founder release approval after all applicable gates pass |
+| G19 Future public object privileges | PASS — DEFAULT ACL HARDENED | `postgres`-owned future `public` tables, sequences and functions no longer inherit privileges for PUBLIC/anon/authenticated; current EHOS client DML remains zero |
 
 ## Active fail-closed controls
 
@@ -81,3 +82,14 @@ A temporary founder-only Edge Function `ehos-tenant-isolation-tests` version 2 i
 The probe creates two short-lived AION/PHUNGA operator Auth users with confirmed synthetic `@example.invalid` addresses, obtains sessions using Supabase Admin `generateLink` plus `verifyOtp` (no email is sent), then runs RLS-scoped Data API reads against companies, memberships, exceptions, release gates and the shared agent registry. It checks exact company UUIDs for the two memberships and sentinel exceptions. A `finally` cleanup deletes exceptions, memberships and Auth users; a before/after audit count must match. No task, AI run, customer message or finance record is created.
 
 **Current state:** deployed and negative-tested only (approved origin preflight 204, untrusted origin 403, anonymous POST 401). It has not yet been invoked with the founder's real AAL2 token. Database currently has zero `ehos-rls-*@example.invalid` users, zero test memberships and zero test sentinel exceptions. Keep G11 PARTIAL until the founder browser invocation returns `ok=true`, cleanup complete, audit count unchanged, and independent SQL checks confirm zero residue. After a successful run, retire the temporary endpoint (JWT-protected inert response) and remove its UI control.
+
+
+## Future-object privilege hardening — 5 December 2026
+
+Migration `20261205195332_ehos_default_privilege_hardening_v1` removes future default table, sequence and function privileges from `PUBLIC`, `anon` and `authenticated` for objects created by role `postgres` in schema `public`. The change is scoped to the EHOS migration owner and schema; it does not alter Supabase-managed Auth, Storage, GraphQL or Realtime defaults.
+
+Post-migration evidence: no anon/authenticated/PUBLIC default ACL entries remain for `postgres`-owned `public` objects; zero current EHOS relations have client DML/TRUNCATE privileges; zero column-level client DML grants; database quickcheck remains `ok=true`.
+
+## Real-auth tenant probe v3
+
+The temporary `ehos-tenant-isolation-tests` function is deployed with JWT verification, checks the founder's identity, AAL2 claim and active Exodus founder membership, and creates two synthetic AION/PHUNGA Auth identities without email delivery. Version 3 adds a service-role-only database lease, rejects concurrent runs, bounds Data API result sets, verifies exact Content-Range totals to prevent truncation, catches cleanup errors stage-by-stage and releases the lease in `finally`. The lease expires after at most 15 minutes. The probe has not yet been invoked; keep G11 PARTIAL until it returns `ok=true`, audit count unchanged and zero residue is independently verified. Retire the endpoint and remove its UI button after proof.
