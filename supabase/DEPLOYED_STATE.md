@@ -91,3 +91,11 @@ The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all
 - `pg_cron` and `pg_net` are not installed.
 - `cron.job` and `cron.job_run_details` relations are absent.
 - No periodic watchdog, stale-run recovery or alert schedule is active. This release gate remains BLOCKED.
+
+
+## Portfolio and audit-chain controls
+
+- Current entity register: Exodus Holdings (`GROUP_PARENT`), AION (`OPERATING_VENTURE`), PHUNGA (`OPERATING_VENTURE`), Future Ventures (`TEMPLATE`). AURA is not seeded and must not be routed through another company.
+- Audit insert trigger locks the singleton head row `FOR UPDATE` before assigning sequence, computes SHA-256 and updates the head in the same transaction. Audit rows reject UPDATE/DELETE; the private head table grants no SELECT/UPDATE to anon/authenticated.
+- Last direct verification: sequence 1 `EHOS_COMMISSIONING_SELF_TEST`, sequence 2 `EHOS_FOUNDER_MEMBERSHIP_PROVISIONED`; head_seq=2 and head_hash matches the second record. Internal verifier returned valid=true, head_matches=true, records_checked=2.
+- Global-read reference tables contain zero current rows in `ehos_workflow_templates`, `ehos_workflow_steps` and `ehos_provider_circuits`; do not place secret or tenant-specific configuration in globally readable tables.
