@@ -122,3 +122,9 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Security negative tests: approved origin 204, hostile origin 403, anonymous POST 401.
 - Current independent database residue check: zero temporary users, memberships, sentinel exceptions, probe locks or tasks; two persistent audit records.
 - **Status: NOT YET RUN WITH THE FOUNDER SESSION.** Do not mark tenant isolation PASS until the founder launches the probe once from the authenticated Founder Gateway and the result plus cleanup is independently checked.
+
+
+## Deployed Edge Function source parity
+- All six active Supabase Edge Function source entrypoints were retrieved from the deployed project and compared to the corresponding GitHub files: **6/6 exact matches**.
+- Versions: ehos-app v4 (JWT required), ehos-console v5 (public read-only), ehos-founder-invite-once v2 (JWT required, inert), ehos-quickcheck v3 (public read-only), ehos-acceptance-tests v2 (JWT required), ehos-tenant-isolation-tests v3 (JWT required).
+- The real-session tenant-isolation function remains temporary and not yet invoked; retire after successful proof and residue verification.
