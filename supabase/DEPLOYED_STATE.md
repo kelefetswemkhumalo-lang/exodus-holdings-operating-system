@@ -83,3 +83,11 @@ A valid migration history and exact source recovery do not prove a clean rebuild
 ## Formal release-gate register state
 
 The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all `PENDING`. GitHub's engineering assurance report records separate evidence-backed commissioning results. No database gate status has been changed by inference; a named verifier, timestamp and evidence reference must be recorded through an approved governance workflow before a DB row is promoted to PASS or WAIVED.
+
+
+## Scheduling / watchdog state
+
+- `pg_stat_statements` and Supabase Vault are installed.
+- `pg_cron` and `pg_net` are not installed.
+- `cron.job` and `cron.job_run_details` relations are absent.
+- No periodic watchdog, stale-run recovery or alert schedule is active. This release gate remains BLOCKED.
