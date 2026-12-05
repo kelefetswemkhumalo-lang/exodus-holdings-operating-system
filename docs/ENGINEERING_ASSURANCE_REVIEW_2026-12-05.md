@@ -374,3 +374,23 @@ This is a source-definition review. It does not replace real-session negative te
 ### 11.9 AURA provisioning gap
 
 The live company registry contains Exodus Holdings (`GROUP_PARENT`), AION (`OPERATING_VENTURE`), PHUNGA (`OPERATING_VENTURE`) and Future Ventures (`TEMPLATE`). AURA is not present as a company record. The application surfaces this as a portfolio exception. Do not route AURA records through another entity. Provision its workspace only after the founder confirms the legal/operating classification, ownership and control model, followed by a separate membership/RLS test.
+
+
+### 11.10 Audit-chain serialization and privilege review
+
+The live trigger and table catalogue were inspected directly.
+
+- `ehos_audit_chain_before_insert` is a `BEFORE INSERT` trigger on `ehos_audit_events`.
+- The trigger selects the singleton row in `private.ehos_audit_chain_head` `FOR UPDATE` before assigning `chain_seq = last_seq + 1`. This serializes competing append transactions at the chain head; the earlier concern about an independently allocated identity sequence does not apply to this implementation because `chain_seq` is assigned from the locked head row.
+- The trigger assigns `prev_hash`, stamps `clock_timestamp()`, computes `record_hash`, and updates the singleton head in the same transaction.
+- `ehos_compute_audit_hash` uses SHA-256 over a delimiter-separated sequence of chain sequence, prior hash, company/actor/event/entity identifiers, canonical `jsonb::text` payload and an explicit UTC timestamp formatted to microseconds.
+- The chain sequence has a unique index. A separate trigger rejects UPDATE and DELETE on audit rows.
+- The chain-head table is in the non-exposed `private` schema and has no SELECT or UPDATE privilege for anon/authenticated roles.
+- The insert trigger is `SECURITY DEFINER`, uses an empty `search_path`, and has no direct EXECUTE privilege for anon/authenticated roles.
+- Live head state at review: 2 persisted audit records, `last_seq=2`, and head hash aligned with the latest record.
+
+**Conclusion:** the code implements serialized append ordering and immutable records. The 37-record check inside the rollback-only acceptance transaction is positive functional evidence. Long-duration concurrent append stress, tamper detection, backup/restore and recovery after partial infrastructure failure remain outstanding; the audit chain is not yet independently certified for production workloads.
+
+### 11.11 Global read policies on reference/configuration tables
+
+The seven authenticated-wide read policies are on `ehos_agents`, `ehos_feature_flags`, `ehos_provider_circuits`, `ehos_roles`, `ehos_system_controls`, `ehos_workflow_steps` and `ehos_workflow_templates`. Their current columns are reference/control metadata, not customer financial records. The workflow-step configuration field is JSONB; its table currently contains zero rows, as do workflow templates and provider-circuit records. Before these tables are populated, classify every future configuration field and restrict it if it contains tenant-specific data, secrets, credentials, customer content or confidential workflow instructions. No secrets belong in these tables.
