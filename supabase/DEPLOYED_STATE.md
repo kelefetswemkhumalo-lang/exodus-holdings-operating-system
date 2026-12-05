@@ -107,3 +107,13 @@ The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all
 - Manual logical backup script is committed at `scripts/backup-db.sh`; restore standard at `docs/BACKUP_AND_RESTORE.md`.
 - The script has not been run; there is no backup artifact and no restore drill. Do not mark the backup/restore gate PASS.
 - Supabase Free does not include automatic backups. Supabase CLI database dumps exclude managed Auth/Storage schemas and Storage object bytes; those require separate controlled procedures.
+
+
+## Free-tier capacity snapshot
+
+- Supabase organization plan: Free.
+- PostgreSQL database size: 14,571,187 bytes (approximately 14 MB).
+- Private Storage bucket `ehos-web`: one HTML object, 13,130 bytes.
+- Supabase Free projects may pause after seven days of insufficient database activity.
+- Automatic database backups are not included. The manual backup script requires CLI + Docker and remains unexecuted.
+- Render static-site bandwidth and build usage are finite and should be monitored in the Render Dashboard; no paid overage is authorized.
