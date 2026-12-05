@@ -362,7 +362,7 @@ async function refreshDashboard() {
     }
     if(err("companies")) {dashUnavailable("dashCompanyPreview",err("companies"));dashUnavailable("dashCompanies",err("companies"));}
     else {
-      const renderCompany=(x)=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(x.name)+'</div><div class="dash-row-meta">'+dashEscape(x.slug)+' · '+dashEscape(x.entity_type)+' · '+(x.is_active?"Active":"Inactive")+'</div></div>'+dashPill(x.is_paused?"PAUSED":"NOT PAUSED")+'</div>';
+      const renderCompany=(x)=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(x.name)+'</div><div class="dash-row-meta">'+dashEscape(x.slug)+' · '+dashEscape(x.entity_type)+' · '+(x.is_active?"Active":"Inactive")+'</div></div>'+dashPill(x.is_paused?"PAUSED":"ACTIVE")+'</div>';
       $("dashCompanyPreview").innerHTML=companies.length?companies.slice(0,4).map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>';
       $("dashCompanies").innerHTML=companies.length?companies.map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>';
     }
