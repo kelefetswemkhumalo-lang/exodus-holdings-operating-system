@@ -9,6 +9,7 @@ const backupScript = await readFile(new URL("./backup-db.sh", import.meta.url), 
 const tenantTestSource = await readFile(new URL("../supabase/functions/ehos-tenant-isolation-tests/index.ts", import.meta.url), "utf8");
 const defaultPrivilegeMigration = await readFile(new URL("../supabase/migrations/20261205195332_ehos_default_privilege_hardening_v1.sql", import.meta.url), "utf8");
 const tenantLockMigration = await readFile(new URL("../supabase/migrations/20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql", import.meta.url), "utf8");
+const tenantServiceGrantMigration = await readFile(new URL("../supabase/migrations/20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1.sql", import.meta.url), "utf8");
 const failures = [];
 const check = (name, fn) => {
   try { fn(); process.stdout.write("PASS  " + name + "\n"); }
@@ -111,7 +112,7 @@ check("One-time real-session tenant-isolation probe is founder-gated and self-cl
   assert.match(html, /tenantTestStarted/);
   assert.match(html, /generates their sessions without sending email/i);
   assert.match(html, /does not create business tasks, invoke AI, send messages or move money/i);
-  assert.match(html, /runTenantTests"\)\.disabled = aal !== "aal2" \|\| !isFounder/);
+  assert.match(html, /runTenantTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"\s*\|\|\s*!isFounder\s*\|\|\s*tenantTestStarted/);
   assert.match(tenantTestSource, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(tenantTestSource, /claims\?\.aal !== "aal2"/);
   assert.match(tenantTestSource, /getUser\(founderToken\)/);
@@ -148,6 +149,16 @@ check("Tenant-probe single-flight lock is isolated and service-role only", () =>
   assert.match(tenantLockMigration, /lease_expires_at/);
   assert.match(tenantLockMigration, /GRANT EXECUTE ON FUNCTION public\.ehos_try_acquire_tenant_probe_lock\(uuid, integer\) TO service_role/i);
   assert.match(tenantLockMigration, /GRANT EXECUTE ON FUNCTION public\.ehos_release_tenant_probe_lock\(uuid\) TO service_role/i);
+});
+
+check("Tenant probe service-role grants are minimal and client roles stay read-only", () => {
+  assert.match(tenantServiceGrantMigration, /GRANT SELECT ON TABLE[\s\S]*ehos_companies[\s\S]*ehos_audit_events[\s\S]*ehos_agents[\s\S]*ehos_release_gates TO service_role/i);
+  assert.match(tenantServiceGrantMigration, /GRANT SELECT, INSERT, DELETE ON TABLE[\s\S]*ehos_memberships[\s\S]*ehos_exceptions TO service_role/i);
+  assert.doesNotMatch(tenantServiceGrantMigration, /GRANT[^;]*UPDATE/i);
+  assert.doesNotMatch(tenantServiceGrantMigration, /GRANT[^;]*TO\s+(?:anon|authenticated|PUBLIC)/i);
+  assert.match(tenantTestSource, /retryable: true,[\s\S]*fixtures_created: false/);
+  assert.match(tenantTestSource, /EXODUS_COMPANY_NOT_FOUND_OR_INACTIVE/);
+  assert.match(tenantTestSource, /EXODUS_FOUNDER_MEMBERSHIP_LOOKUP_FAILED/);
 });
 
 check("Chief of Staff read-only dashboard exists", () => {
