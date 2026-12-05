@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091221">
+<meta name="description" content="Exodus Holdings Operating System — founder identity and commissioning gateway">
+<title>EHOS · Founder Gateway</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111d30;--line:#293b56;--muted:#a9b8cc;--text:#f3f6fb;--gold:#d9b66f;--green:#42d6a5;--red:#ff7d83}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#213752 0,#08111f 58%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:28px 16px 52px}.brand{color:var(--gold);font-size:12px;font-weight:850;letter-spacing:.2em}h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:9px 0}.sub,.muted{color:var(--muted);font-size:13px}.sub{margin:0 0 20px}
+.panel{background:rgba(17,29,48,.96);border:1px solid var(--line);border-radius:17px;padding:18px;margin:14px 0;box-shadow:0 16px 48px #0004}h2{font-size:17px;margin:0 0 10px}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}input{display:block;width:100%;border:1px solid #435570;background:#091625;color:var(--text);border-radius:10px;padding:13px;font-size:16px}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:var(--gold);color:#151923;font-weight:850;font-size:15px;cursor:pointer}button.secondary{background:#25364e;color:var(--text);border:1px solid #415570}button:disabled{opacity:.5}
+.note{border-left:3px solid var(--gold);padding:3px 0 3px 12px;color:var(--muted);font-size:13px}#message{white-space:pre-wrap;margin-top:12px;font-size:13px;color:var(--muted)}#message.error{color:var(--red)}#message.good{color:var(--green)}
+#totpqr{display:block;max-width:220px;width:100%;background:#fff;padding:8px;border-radius:10px;margin:12px auto}.secret{word-break:break-all;background:#08111f;border:1px dashed #536781;padding:10px;border-radius:8px;font-family:ui-monospace,monospace}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{border:1px solid var(--line);border-radius:10px;padding:12px}.metric strong{display:block;font-size:20px}.metric span{font-size:12px;color:var(--muted)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;border-radius:9px;font-size:12px;color:#c7d5e8;max-height:320px;overflow:auto}.hidden{display:none!important}.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}@media(min-width:620px){main{padding-top:48px}}
+</style>
+</head>
+<body><main>
+<div class="brand">EXODUS HOLDINGS GROUP</div><h1>Founder Gateway</h1>
+<p class="sub">EHOS identity, MFA commissioning and controlled acceptance testing · ZAR-first · fail-closed</p>
+<section class="panel" id="authPanel"><h2>Secure founder sign-in</h2>
+<p class="muted">A one-time sign-in link will be sent to the configured founder identity. This page never asks for or stores your password.</p>
+<label for="email">Founder email</label><input id="email" type="email" autocomplete="email" value="khumzi101@gmail.com" readonly>
+<button id="sendLink">Send secure sign-in link</button><div id="message" role="status" aria-live="polite"></div></section>
+<section class="panel hidden" id="accountPanel"><h2>Authenticated founder session</h2><div class="muted" id="identity">Checking account…</div>
+<div class="grid" style="margin-top:13px"><div class="metric"><strong id="aal">—</strong><span>Session assurance</span></div><div class="metric"><strong id="mfaState">—</strong><span>TOTP factor</span></div></div>
+<div id="factorSetup" class="hidden" style="margin-top:18px"><h2>Register authenticator</h2><p class="note">Use an authenticator app that supports time-based one-time passwords (TOTP). Scan the QR code or enter the setup key manually. Keep the setup key private.</p>
+<button id="enroll" class="secondary">Create TOTP enrollment</button><div id="enrollment" class="hidden"><img id="totpqr" alt="TOTP enrollment QR code"><div class="muted">Manual setup key</div><div class="secret" id="secret"></div>
+<label for="setupCode">6-digit authenticator code</label><input id="setupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button id="verifySetup">Verify and activate MFA</button></div></div>
+<div id="factorChallenge" class="hidden" style="margin-top:18px"><h2>Verify authenticator</h2><p class="muted">Enter the current 6-digit code from your authenticator app to obtain an AAL2 session.</p>
+<label for="loginCode">Authenticator code</label><input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button id="verifyLogin">Verify MFA session</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="runTests" class="secondary" style="flex:1">Run protected acceptance suite</button><button id="refreshStatus" class="secondary" style="flex:1">Refresh commissioning status</button></div>
+<button id="signOut" class="secondary">Sign out on this device</button><div id="testOutput" class="hidden"><h2 style="margin-top:18px">Acceptance suite result</h2><pre id="testJson"></pre></div></section>
+<section class="panel"><h2>Commissioning controls</h2><div class="grid"><div class="metric"><strong>PAUSED</strong><span>Global execution</span></div><div class="metric"><strong>PAUSED</strong><span>Integrations</span></div><div class="metric"><strong>OFF</strong><span>AI execution</span></div><div class="metric"><strong>R0</strong><span>Incremental operating budget</span></div></div>
+<p class="note" style="margin:14px 0 0">This is the identity and commissioning gateway, not the completed EHOS operating dashboard. It does not run agents or move money.</p></section>
+<div class="foot">EHOS · Founder control · Auth + TOTP · Acceptance tests are rollback-only</div></main>
+<script>
+"use strict";
+const PROJECT="https://hcbavldplxzeetmvtymh.supabase.co";
+const KEY="sb_publishable_iVXuddr5tnOr2bNqx6C7uw_rhx3dx1O";
+const FOUNDER="khumzi101@gmail.com";
+const el=id=>document.getElementById(id),show=(id,yes)=>el(id).classList.toggle("hidden",!yes);
+let access=sessionStorage.getItem("ehos_access")||"",refresh=sessionStorage.getItem("ehos_refresh")||"",factorId="",challengeId="",pendingFactorId="";
+function message(t,k){el("message").textContent=t||"";el("message").className=k||"";}
+function saveSession(d){if(d.access_token){access=d.access_token;sessionStorage.setItem("ehos_access",access);}if(d.refresh_token){refresh=d.refresh_token;sessionStorage.setItem("ehos_refresh",refresh);}}
+function clearSession(){access="";refresh="";sessionStorage.removeItem("ehos_access");sessionStorage.removeItem("ehos_refresh");}
+function headers(token){const h={"apikey":KEY,"Content-Type":"application/json"};if(token)h.Authorization="Bearer "+token;return h;}
+async function api(path,method,token,body){const r=await fetch(PROJECT+path,{method:method||"GET",headers:headers(token),body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});let d={};try{d=await r.json();}catch(_e){}if(!r.ok)throw new Error(d.msg||d.message||d.error_description||d.error||("HTTP "+r.status));return d;}
+function parseRedirect(){const h=new URLSearchParams(location.hash.startsWith("#")?location.hash.slice(1):location.hash),err=h.get("error_description")||h.get("error_code")||h.get("error");if(err){message("Authentication redirect error: "+err,"error");history.replaceState(null,"",location.pathname);return;}const a=h.get("access_token"),r=h.get("refresh_token");if(a){saveSession({access_token:a,refresh_token:r});history.replaceState(null,"",location.pathname);message("Sign-in link accepted. Checking your account…","good");}}
+function jwtAal(t){try{const p=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p.padEnd(p.length+(4-p.length%4)%4,"="))).aal||"unknown";}catch(_e){return "unknown";}}
+async function sendLink(){const b=el("sendLink");b.disabled=true;message("Requesting a one-time link…");try{await api("/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),"POST",null,{email:FOUNDER,create_user:false});message("Sign-in link requested. Open the newest email and return to this gateway.","good");}catch(e){message("Sign-in request failed: "+e.message,"error");}finally{b.disabled=false;}}
+async function refreshSession(){if(!access&&refresh)saveSession(await api("/auth/v1/token?grant_type=refresh_token","POST",null,{refresh_token:refresh}));if(!access)throw new Error("No active session. Request a sign-in link first.");try{return await api("/auth/v1/user","GET",access);}catch(e){if(!refresh)throw e;saveSession(await api("/auth/v1/token?grant_type=refresh_token","POST",null,{refresh_token:refresh}));return await api("/auth/v1/user","GET",access);}}
+async function loadFactors(){const d=await api("/auth/v1/factors","GET",access);return d.factors||[];}
+async function prepareChallenge(id){const d=await api("/auth/v1/factors/"+encodeURIComponent(id)+"/challenge","POST",access,{});challengeId=d.id;}
+async function enterAccount(){const user=await refreshSession();if((user.email||"").toLowerCase()!==FOUNDER)throw new Error("This account is not the configured founder identity.");el("identity").textContent=(user.email||"Founder")+" · "+user.id;el("aal").textContent=jwtAal(access).toUpperCase();show("authPanel",false);show("accountPanel",true);
+const totps=(await loadFactors()).filter(f=>f.factor_type==="totp"),verified=totps.find(f=>f.status==="verified"),pending=totps.find(f=>f.status!=="verified");el("mfaState").textContent=verified?"VERIFIED":pending?"PENDING":"NONE";factorId=verified?verified.id:"";pendingFactorId=pending?pending.id:"";show("factorSetup",!verified);show("factorChallenge",!!verified);if(pending)await prepareChallenge(pending.id);message(verified?(jwtAal(access)==="aal2"?"MFA verified. Session is AAL2.":"Authenticator enrolled. Enter a current code to obtain AAL2."):"TOTP enrollment is required before protected governance tests can pass.","good");}
+async function enroll(){el("enroll").disabled=true;try{const d=await api("/auth/v1/factors","POST",access,{factor_type:"totp",friendly_name:"EHOS Founder Authenticator"});pendingFactorId=d.id;el("totpqr").src=d.totp.qr_code;el("secret").textContent=d.totp.secret;show("enrollment",true);await prepareChallenge(d.id);}catch(e){message("TOTP enrollment failed: "+e.message,"error");}finally{el("enroll").disabled=false;}}
+async function verifyCode(code){if(!/^\d{6}$/.test(code))throw new Error("Enter exactly 6 digits.");const id=pendingFactorId||factorId;if(!id)throw new Error("No authenticator factor is available.");if(!challengeId)await prepareChallenge(id);const d=await api("/auth/v1/factors/"+encodeURIComponent(id)+"/verify","POST",access,{challenge_id:challengeId,code});saveSession(d);challengeId="";await enterAccount();}
+async function acceptance(){const b=el("runTests");b.disabled=true;show("testOutput",true);el("testJson").textContent="Running rollback-only authenticated acceptance suite…";try{const r=await fetch(PROJECT+"/functions/v1/ehos-acceptance-tests",{method:"POST",headers:headers(access),cache:"no-store"}),d=await r.json();el("testJson").textContent=JSON.stringify(d,null,2);message(r.ok?"Acceptance suite completed. Review the result below.":"Acceptance suite blocked: "+(d.error||r.status),r.ok?"good":"error");}catch(e){message("Acceptance request failed: "+e.message,"error");}finally{b.disabled=false;}}
+async function quickcheck(){try{const r=await fetch(PROJECT+"/functions/v1/ehos-quickcheck",{cache:"no-store"}),d=await r.json();message("Infrastructure diagnostic: "+(d.ok?"PASS":"review required")+".","good");}catch(e){message("Quickcheck unavailable: "+e.message,"error");}}
+async function start(){parseRedirect();if(access){try{await enterAccount();}catch(e){clearSession();show("accountPanel",false);show("authPanel",true);message("Session could not be restored: "+e.message+". Request a fresh link.","error");}}}
+el("sendLink").addEventListener("click",sendLink);el("enroll").addEventListener("click",enroll);el("verifySetup").addEventListener("click",()=>verifyCode(el("setupCode").value.trim()).catch(e=>message(e.message,"error")));el("verifyLogin").addEventListener("click",()=>verifyCode(el("loginCode").value.trim()).catch(e=>message(e.message,"error")));el("runTests").addEventListener("click",acceptance);el("refreshStatus").addEventListener("click",quickcheck);el("signOut").addEventListener("click",async()=>{try{if(access)await api("/auth/v1/logout","POST",access,{});}catch(_e){}clearSession();show("accountPanel",false);show("authPanel",true);message("Signed out on this device.","good");});start();
+</script></body></html>
