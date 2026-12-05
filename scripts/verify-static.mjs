@@ -43,7 +43,7 @@ check("Dashboard SELECT columns match generated live database types", () => {
   const specsStart = app.indexOf("const specs = [");
   const specsEnd = app.indexOf("];", specsStart);
   assert.ok(specsStart >= 0 && specsEnd > specsStart, "Dashboard query specifications not found");
-  const specs = [...app.slice(specsStart, specsEnd).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"\s*\]/g)]
+  const specs = [...app.slice(specsStart, specsEnd).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"/g)]
     .map((match) => ({ table: match[2], columns: match[3].split(",") }));
   assert.equal(specs.length, 10, "Expected exactly 10 dashboard data sources");
   for (const spec of specs) {
