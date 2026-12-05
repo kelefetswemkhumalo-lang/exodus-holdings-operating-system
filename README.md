@@ -26,7 +26,7 @@ The Supabase project `hcbavldplxzeetmvtymh` contains a hardened 31-table EHOS fo
 
 ## Repository layout
 
-- `web/index.html` — static founder identity/commissioning gateway.
+- `web/index.html` — static founder identity/commissioning gateway using pinned Supabase JS PKCE session handling.
 - `docs/DEPLOYMENT.md` — hosting and authentication configuration.
 - `docs/RELEASE_GATES.md` — release gates and evidence.
 - `docs/COMMISSIONING_EVIDENCE_2026-12-05.md` — deployment and backend verification record.\n- `docs/ENGINEERING_ASSURANCE_REVIEW_2026-12-05.md` — evidence-backed engineering review, risks and release disposition.\n- `supabase/DEPLOYED_STATE.md` — live migration history and deployed Edge Function inventory.\n- `supabase/functions/` — source snapshots of deployed Edge Functions.\n- `supabase/migrations/` — tracked migration SQL from the latest hardening change; earlier migration source recovery remains outstanding.
