@@ -4,67 +4,446 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#091221">
-<meta name="description" content="Exodus Holdings Operating System — founder identity and commissioning gateway">
+<meta name="description" content="Exodus Holdings Operating System — secure founder identity and commissioning gateway">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://hcbavldplxzeetmvtymh.supabase.co https://esm.sh; base-uri 'none'; form-action 'self'; object-src 'none'">
 <title>EHOS · Founder Gateway</title>
 <style>
-:root{color-scheme:dark;--bg:#08111f;--panel:#111d30;--line:#293b56;--muted:#a9b8cc;--text:#f3f6fb;--gold:#d9b66f;--green:#42d6a5;--red:#ff7d83}
+:root{color-scheme:dark;--bg:#08111f;--panel:#111d30;--line:#293b56;--muted:#a9b8cc;--text:#f3f6fb;--gold:#d9b66f;--green:#42d6a5;--red:#ff7d83;--amber:#f0c36b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#213752 0,#08111f 58%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
 main{max-width:760px;margin:auto;padding:28px 16px 52px}.brand{color:var(--gold);font-size:12px;font-weight:850;letter-spacing:.2em}h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:9px 0}.sub,.muted{color:var(--muted);font-size:13px}.sub{margin:0 0 20px}
 .panel{background:rgba(17,29,48,.96);border:1px solid var(--line);border-radius:17px;padding:18px;margin:14px 0;box-shadow:0 16px 48px #0004}h2{font-size:17px;margin:0 0 10px}
 label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}input{display:block;width:100%;border:1px solid #435570;background:#091625;color:var(--text);border-radius:10px;padding:13px;font-size:16px}
-button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:var(--gold);color:#151923;font-weight:850;font-size:15px;cursor:pointer}button.secondary{background:#25364e;color:var(--text);border:1px solid #415570}button:disabled{opacity:.5}
-.note{border-left:3px solid var(--gold);padding:3px 0 3px 12px;color:var(--muted);font-size:13px}#message{white-space:pre-wrap;margin-top:12px;font-size:13px;color:var(--muted)}#message.error{color:var(--red)}#message.good{color:var(--green)}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:var(--gold);color:#151923;font-weight:850;font-size:15px;cursor:pointer}button.secondary{background:#25364e;color:var(--text);border:1px solid #415570}button:disabled{opacity:.5;cursor:not-allowed}
+.note{border-left:3px solid var(--gold);padding:3px 0 3px 12px;color:var(--muted);font-size:13px}#message{white-space:pre-wrap;margin-top:12px;font-size:13px;color:var(--muted)}#message.error{color:var(--red)}#message.good{color:var(--green)}#message.warn{color:var(--amber)}
 #totpqr{display:block;max-width:220px;width:100%;background:#fff;padding:8px;border-radius:10px;margin:12px auto}.secret{word-break:break-all;background:#08111f;border:1px dashed #536781;padding:10px;border-radius:8px;font-family:ui-monospace,monospace}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{border:1px solid var(--line);border-radius:10px;padding:12px}.metric strong{display:block;font-size:20px}.metric span{font-size:12px;color:var(--muted)}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;border-radius:9px;font-size:12px;color:#c7d5e8;max-height:320px;overflow:auto}.hidden{display:none!important}.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}@media(min-width:620px){main{padding-top:48px}}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;border-radius:9px;font-size:12px;color:#c7d5e8;max-height:320px;overflow:auto}.hidden{display:none!important}.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:20px}.status{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.05em}.ok{color:var(--green);border-color:#24604d}.warn{color:var(--amber);border-color:#725b29}
+@media(min-width:620px){main{padding-top:48px}}
 </style>
 </head>
 <body><main>
-<div class="brand">EXODUS HOLDINGS GROUP</div><h1>Founder Gateway</h1>
+<div class="brand">EXODUS HOLDINGS GROUP</div>
+<h1>Founder Gateway</h1>
 <p class="sub">EHOS identity, MFA commissioning and controlled acceptance testing · ZAR-first · fail-closed</p>
-<section class="panel" id="authPanel"><h2>Secure founder sign-in</h2>
-<p class="muted">A one-time sign-in link will be sent to the configured founder identity. This page never asks for or stores your password.</p>
-<label for="email">Founder email</label><input id="email" type="email" autocomplete="email" value="khumzi101@gmail.com" readonly>
-<button id="sendLink">Send secure sign-in link</button><div id="message" role="status" aria-live="polite"></div></section>
-<section class="panel hidden" id="accountPanel"><h2>Authenticated founder session</h2><div class="muted" id="identity">Checking account…</div>
-<div class="grid" style="margin-top:13px"><div class="metric"><strong id="aal">—</strong><span>Session assurance</span></div><div class="metric"><strong id="mfaState">—</strong><span>TOTP factor</span></div></div>
-<div id="factorSetup" class="hidden" style="margin-top:18px"><h2>Register authenticator</h2><p class="note">Use an authenticator app that supports time-based one-time passwords (TOTP). Scan the QR code or enter the setup key manually. Keep the setup key private.</p>
-<button id="enroll" class="secondary">Create TOTP enrollment</button><div id="enrollment" class="hidden"><img id="totpqr" alt="TOTP enrollment QR code"><div class="muted">Manual setup key</div><div class="secret" id="secret"></div>
-<label for="setupCode">6-digit authenticator code</label><input id="setupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button id="verifySetup">Verify and activate MFA</button></div></div>
-<div id="factorChallenge" class="hidden" style="margin-top:18px"><h2>Verify authenticator</h2><p class="muted">Enter the current 6-digit code from your authenticator app to obtain an AAL2 session.</p>
-<label for="loginCode">Authenticator code</label><input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button id="verifyLogin">Verify MFA session</button></div>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="runTests" class="secondary" style="flex:1">Run protected acceptance suite</button><button id="refreshStatus" class="secondary" style="flex:1">Refresh commissioning status</button></div>
-<button id="signOut" class="secondary">Sign out on this device</button><div id="testOutput" class="hidden"><h2 style="margin-top:18px">Acceptance suite result</h2><pre id="testJson"></pre></div></section>
-<section class="panel"><h2>Commissioning controls</h2><div class="grid"><div class="metric"><strong>PAUSED</strong><span>Global execution</span></div><div class="metric"><strong>PAUSED</strong><span>Integrations</span></div><div class="metric"><strong>OFF</strong><span>AI execution</span></div><div class="metric"><strong>R0</strong><span>Incremental operating budget</span></div></div>
-<p class="note" style="margin:14px 0 0">This is the identity and commissioning gateway, not the completed EHOS operating dashboard. It does not run agents or move money.</p></section>
-<div class="foot">EHOS · Founder control · Auth + TOTP · Acceptance tests are rollback-only</div></main>
-<script>
+
+<section class="panel" id="authPanel">
+<h2>Secure founder sign-in</h2>
+<p class="muted">A one-time sign-in link will be sent to the configured founder identity. Authentication, callback exchange and session persistence are handled by the official Supabase client.</p>
+<label for="email">Founder email</label>
+<input id="email" type="email" autocomplete="email" value="khumzi101@gmail.com" readonly>
+<button id="sendLink">Send secure sign-in link</button>
+<div id="message" role="status" aria-live="polite">Checking saved founder session…</div>
+</section>
+
+<section class="panel hidden" id="accountPanel">
+<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+<h2>Authenticated founder session</h2><span class="status ok" id="sessionStatus">SESSION VERIFIED</span>
+</div>
+<div class="muted" id="identity">Checking account…</div>
+<div class="grid" style="margin-top:13px">
+<div class="metric"><strong id="aal">—</strong><span>Session assurance</span></div>
+<div class="metric"><strong id="mfaState">—</strong><span>TOTP factor</span></div>
+</div>
+<div id="factorSetup" class="hidden" style="margin-top:18px">
+<h2>Register authenticator</h2>
+<p class="note">Use an authenticator app that supports time-based one-time passwords (TOTP). Scan the QR code or enter the setup key manually. Keep the setup key private. The setup key is displayed only in this browser and is not sent to EHOS.</p>
+<button id="enroll" class="secondary">Create TOTP enrollment</button>
+<div id="enrollment" class="hidden">
+<img id="totpqr" alt="TOTP enrollment QR code">
+<div class="muted">Manual setup key</div><div class="secret" id="secret"></div>
+<label for="setupCode">6-digit authenticator code</label>
+<input id="setupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<button id="verifySetup">Verify and activate MFA</button>
+</div>
+</div>
+<div id="factorChallenge" class="hidden" style="margin-top:18px">
+<h2>Verify authenticator</h2>
+<p class="muted">Enter the current 6-digit code from your authenticator app to elevate this session to AAL2.</p>
+<label for="loginCode">Authenticator code</label>
+<input id="loginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<button id="verifyLogin">Verify MFA session</button>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+<button id="runTests" class="secondary" style="flex:1" disabled>Run protected acceptance suite</button>
+<button id="refreshStatus" class="secondary" style="flex:1">Refresh commissioning status</button>
+</div>
+<button id="signOut" class="secondary">Sign out on this device</button>
+<div id="testOutput" class="hidden"><h2 style="margin-top:18px">Acceptance suite result</h2><pre id="testJson"></pre></div>
+</section>
+
+<section class="panel">
+<h2>Commissioning controls</h2>
+<div class="grid">
+<div class="metric"><strong>PAUSED</strong><span>Global execution</span></div>
+<div class="metric"><strong>PAUSED</strong><span>Integrations</span></div>
+<div class="metric"><strong>OFF</strong><span>AI execution</span></div>
+<div class="metric"><strong>R0</strong><span>Incremental operating budget</span></div>
+</div>
+<p class="note" style="margin:14px 0 0">This is the identity and commissioning gateway, not the completed EHOS operating dashboard. It does not run agents or move money.</p>
+</section>
+<div class="foot">EHOS · Founder control · Supabase Auth · TOTP/AAL2 · rollback-only acceptance tests</div>
+</main>
+
+<script type="module">
 "use strict";
-const PROJECT="https://hcbavldplxzeetmvtymh.supabase.co";
-const KEY="sb_publishable_iVXuddr5tnOr2bNqx6C7uw_rhx3dx1O";
-const FOUNDER="khumzi101@gmail.com";
-const el=id=>document.getElementById(id),show=(id,yes)=>el(id).classList.toggle("hidden",!yes);
-let access=localStorage.getItem("ehos_access")||"",refresh=localStorage.getItem("ehos_refresh")||"",factorId="",challengeId="",pendingFactorId="";
-function message(t,k){el("message").textContent=t||"";el("message").className=k||"";}
-function saveSession(d){if(d.access_token){access=d.access_token;localStorage.setItem("ehos_access",access);}if(d.refresh_token){refresh=d.refresh_token;localStorage.setItem("ehos_refresh",refresh);}}
-function clearSession(){access="";refresh="";localStorage.removeItem("ehos_access");localStorage.removeItem("ehos_refresh");}
-function headers(token){const h={"apikey":KEY,"Content-Type":"application/json"};if(token)h.Authorization="Bearer "+token;return h;}
-async function api(path,method,token,body){const r=await fetch(PROJECT+path,{method:method||"GET",headers:headers(token),body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});let d={};try{d=await r.json();}catch(_e){}if(!r.ok){const e=new Error(d.msg||d.message||d.error_description||d.error||("HTTP "+r.status));e.status=r.status;e.retryAfter=Number(r.headers.get("Retry-After"))||0;throw e;}return d;}
-async function parseRedirect(){const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.startsWith("#")?location.hash.slice(1):location.hash),err=q.get("error_description")||q.get("error_code")||q.get("error")||h.get("error_description")||h.get("error_code")||h.get("error");if(err){message("Supabase sign-in failed: "+err,"error");history.replaceState(null,"",location.pathname);return;}const a=h.get("access_token"),r=h.get("refresh_token");if(a&&r){saveSession({access_token:a,refresh_token:r});history.replaceState(null,"",location.pathname);message("Secure sign-in response received. Verifying founder identity…","good");return;}if(q.has("code")){message("This callback contains an authorization code, but no browser session was established. Return to the original browser that requested the link; do not request another email yet.","error");return;}if(q.has("token_hash")){message("Email verification returned a token hash rather than a session. The email confirmation redirect/template needs correction before sign-in can complete.","error");return;}if(q.has("type")||q.has("token_hash")||h.has("type")){message("The email callback reached the gateway but did not include a usable session. Supabase email-template or redirect configuration needs inspection; do not request another link yet.","error");}}
-function jwtAal(t){try{const p=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p.padEnd(p.length+(4-p.length%4)%4,"="))).aal||"unknown";}catch(_e){return "unknown";}}
-const OTP_COOLDOWN_KEY="ehos_otp_cooldown_until";
-function otpCooldownRemaining(){try{return Math.max(0,(Number(localStorage.getItem(OTP_COOLDOWN_KEY))||0)-Date.now());}catch(_e){return 0;}}
-function applyOtpCooldown(ms){const until=Date.now()+ms;try{localStorage.setItem(OTP_COOLDOWN_KEY,String(until));}catch(_e){}el("sendLink").disabled=true;message("Email sign-in is cooling down. Do not request another link for "+Math.ceil(ms/60000)+" minutes. Check Inbox and Spam for the most recent message.","error");}
-async function sendLink(){const b=el("sendLink");const remaining=otpCooldownRemaining();if(remaining>0){b.disabled=true;message("Email sign-in is cooling down. Try again in about "+Math.ceil(remaining/60000)+" minutes.","error");return;}b.disabled=true;message("Requesting secure browser sign-in…");try{try{localStorage.removeItem("ehos_pkce_verifier");}catch(_e){}await api("/auth/v1/otp?redirect_to="+encodeURIComponent(location.origin+location.pathname),"POST",null,{email:FOUNDER,create_user:false});applyOtpCooldown(60*60*1000);message("Supabase accepted the sign-in request. Open the newest email link; this browser gateway will process the returned session automatically.","good");}catch(e){if(e.status===429){const delay=e.retryAfter>0?e.retryAfter*1000:60*60*1000;applyOtpCooldown(delay);}else{message("Sign-in request failed: "+e.message,"error");}}finally{b.disabled=otpCooldownRemaining()>0;}}
-async function refreshSession(){if(!access&&refresh)saveSession(await api("/auth/v1/token?grant_type=refresh_token","POST",null,{refresh_token:refresh}));if(!access)throw new Error("No active session. Request a sign-in link first.");try{return await api("/auth/v1/user","GET",access);}catch(e){if(!refresh)throw e;saveSession(await api("/auth/v1/token?grant_type=refresh_token","POST",null,{refresh_token:refresh}));return await api("/auth/v1/user","GET",access);}}
-async function loadFactors(){const d=await api("/auth/v1/factors","GET",access);return d.factors||[];}
-async function prepareChallenge(id){const d=await api("/auth/v1/factors/"+encodeURIComponent(id)+"/challenge","POST",access,{});challengeId=d.id;}
-async function enterAccount(){const user=await refreshSession();if((user.email||"").toLowerCase()!==FOUNDER)throw new Error("This account is not the configured founder identity.");el("identity").textContent=(user.email||"Founder")+" · "+user.id;el("aal").textContent=jwtAal(access).toUpperCase();show("authPanel",false);show("accountPanel",true);
-const totps=(await loadFactors()).filter(f=>f.factor_type==="totp"),verified=totps.find(f=>f.status==="verified"),pending=totps.find(f=>f.status!=="verified");el("mfaState").textContent=verified?"VERIFIED":pending?"PENDING":"NONE";factorId=verified?verified.id:"";pendingFactorId=pending?pending.id:"";show("factorSetup",!verified);show("factorChallenge",!!verified);if(pending)await prepareChallenge(pending.id);message(verified?(jwtAal(access)==="aal2"?"MFA verified. Session is AAL2.":"Authenticator enrolled. Enter a current code to obtain AAL2."):"TOTP enrollment is required before protected governance tests can pass.","good");}
-async function enroll(){el("enroll").disabled=true;try{const d=await api("/auth/v1/factors","POST",access,{factor_type:"totp",friendly_name:"EHOS Founder Authenticator"});pendingFactorId=d.id;el("totpqr").src=d.totp.qr_code;el("secret").textContent=d.totp.secret;show("enrollment",true);await prepareChallenge(d.id);}catch(e){message("TOTP enrollment failed: "+e.message,"error");}finally{el("enroll").disabled=false;}}
-async function verifyCode(code){if(!/^\d{6}$/.test(code))throw new Error("Enter exactly 6 digits.");const id=pendingFactorId||factorId;if(!id)throw new Error("No authenticator factor is available.");if(!challengeId)await prepareChallenge(id);const d=await api("/auth/v1/factors/"+encodeURIComponent(id)+"/verify","POST",access,{challenge_id:challengeId,code});saveSession(d);challengeId="";await enterAccount();}
-async function acceptance(){const b=el("runTests");b.disabled=true;show("testOutput",true);el("testJson").textContent="Running rollback-only authenticated acceptance suite…";try{const r=await fetch(PROJECT+"/functions/v1/ehos-acceptance-tests",{method:"POST",headers:headers(access),cache:"no-store"}),d=await r.json();el("testJson").textContent=JSON.stringify(d,null,2);message(r.ok?"Acceptance suite completed. Review the result below.":"Acceptance suite blocked: "+(d.error||r.status),r.ok?"good":"error");}catch(e){message("Acceptance request failed: "+e.message,"error");}finally{b.disabled=false;}}
-async function quickcheck(){try{const r=await fetch(PROJECT+"/functions/v1/ehos-quickcheck",{cache:"no-store"}),d=await r.json();message("Infrastructure diagnostic: "+(d.ok?"PASS":"review required")+".","good");}catch(e){message("Quickcheck unavailable: "+e.message,"error");}}
-async function start(){await parseRedirect();if(otpCooldownRemaining()>0){el("sendLink").disabled=true;message("Email sign-in cooldown active. Try again in about "+Math.ceil(otpCooldownRemaining()/60000)+" minutes.","error");}if(access){try{await enterAccount();}catch(e){clearSession();show("accountPanel",false);show("authPanel",true);message("Session could not be restored: "+e.message+". Request a fresh link.","error");}}}
-el("sendLink").addEventListener("click",sendLink);el("enroll").addEventListener("click",enroll);el("verifySetup").addEventListener("click",()=>verifyCode(el("setupCode").value.trim()).catch(e=>message(e.message,"error")));el("verifyLogin").addEventListener("click",()=>verifyCode(el("loginCode").value.trim()).catch(e=>message(e.message,"error")));el("runTests").addEventListener("click",acceptance);el("refreshStatus").addEventListener("click",quickcheck);el("signOut").addEventListener("click",async()=>{try{if(access)await api("/auth/v1/logout","POST",access,{});}catch(_e){}clearSession();show("accountPanel",false);show("authPanel",true);message("Signed out on this device.","good");});start();
-</script></body></html>
+const PROJECT_URL = "https://hcbavldplxzeetmvtymh.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_iVXuddr5tnOr2bNqx6C7uw_rhx3dx1O";
+const FOUNDER_EMAIL = "khumzi101@gmail.com";
+const SDK_VERSION = "2.120.0";
+const OTP_COOLDOWN_KEY = "ehos_otp_cooldown_until";
+const $ = (id) => document.getElementById(id);
+const show = (id, visible) => $(id).classList.toggle("hidden", !visible);
+let supabase = null;
+let currentFactorId = null;
+let pendingFactorId = null;
+let activeChallengeId = null;
+let renderingSession = false;
+
+function setMessage(text, kind = "") {
+  const node = $("message");
+  node.textContent = text || "";
+  node.className = kind;
+}
+function remainingCooldownMs() {
+  try { return Math.max(0, Number(localStorage.getItem(OTP_COOLDOWN_KEY)) - Date.now() || 0); }
+  catch (_) { return 0; }
+}
+function applyCooldown(ms) {
+  const until = Date.now() + Math.max(ms, 1000);
+  try { localStorage.setItem(OTP_COOLDOWN_KEY, String(until)); } catch (_) {}
+  $("sendLink").disabled = true;
+  setMessage("Email sign-in is cooling down for approximately " + Math.ceil(ms / 60000) + " minutes. Check Inbox and Spam for the latest link.", "warn");
+}
+function clearCooldown() {
+  try { localStorage.removeItem(OTP_COOLDOWN_KEY); } catch (_) {}
+  $("sendLink").disabled = false;
+}
+function retryAfterMs(error) {
+  const raw = error && (error.retryAfter || error.retry_after);
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed * 1000 : 60 * 60 * 1000;
+}
+function decodeAal(accessToken) {
+  try {
+    const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload.padEnd(payload.length + (4 - payload.length % 4) % 4, "="))).aal || "unknown";
+  } catch (_) { return "unknown"; }
+}
+function explainAuthError(error) {
+  const msg = String(error && (error.message || error.msg || error.error_description) || "Unknown authentication error");
+  if (/code verifier|PKCE/i.test(msg)) return "The sign-in link was opened in a different browser context from the one that requested it. Open the newest email link in the same Chrome browser. Do not request another email yet. Technical detail: " + msg;
+  if (/expired|invalid.*(token|code)|already.*used/i.test(msg)) return "This sign-in link has expired or has already been used. The current session was not established. Technical detail: " + msg;
+  if (/rate limit|too many requests|429/i.test(msg)) return "Supabase email rate limit reached. Do not retry repeatedly. Wait for the cooldown and inspect Auth logs. Technical detail: " + msg;
+  return msg;
+}
+
+async function migrateLegacySession() {
+  // Earlier gateway builds used two standalone localStorage keys.
+  // Convert them once into the SDK's managed session store, then erase the legacy copies.
+  let legacyAccess = null, legacyRefresh = null;
+  try {
+    legacyAccess = localStorage.getItem("ehos_access");
+    legacyRefresh = localStorage.getItem("ehos_refresh");
+  } catch (_) {}
+  if (!legacyAccess || !legacyRefresh) return;
+  const { data, error } = await supabase.auth.setSession({
+    access_token: legacyAccess,
+    refresh_token: legacyRefresh
+  });
+  try {
+    localStorage.removeItem("ehos_access");
+    localStorage.removeItem("ehos_refresh");
+  } catch (_) {}
+  if (error) throw error;
+  if (!data.session) throw new Error("Previous EHOS session could not be migrated.");
+}
+
+async function signIn() {
+  const button = $("sendLink");
+  if (remainingCooldownMs() > 0) {
+    applyCooldown(remainingCooldownMs());
+    return;
+  }
+  button.disabled = true;
+  setMessage("Requesting a secure sign-in link…");
+  try {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: FOUNDER_EMAIL,
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname,
+        shouldCreateUser: false
+      }
+    });
+    if (error) throw error;
+    applyCooldown(60 * 60 * 1000);
+    setMessage("Supabase accepted the sign-in request. Open the newest email link in this same Chrome browser. The official Supabase client will exchange the callback code and restore your session automatically.", "good");
+  } catch (error) {
+    if (Number(error && error.status) === 429 || /rate limit|too many requests/i.test(String(error && error.message))) {
+      applyCooldown(retryAfterMs(error));
+    } else {
+      setMessage("Sign-in request failed: " + explainAuthError(error), "error");
+    }
+    button.disabled = remainingCooldownMs() > 0;
+  }
+}
+
+async function listTotpFactors() {
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) throw error;
+  if (data && Array.isArray(data.totp)) return data.totp;
+  if (data && Array.isArray(data.all)) return data.all.filter((factor) => factor.factor_type === "totp");
+  return [];
+}
+
+async function verifyMembership(userId) {
+  // Read-only lookup. RLS remains authoritative; inability to read this row
+  // does not grant privileges or block the founder from completing MFA.
+  try {
+    const { data, error } = await supabase
+      .from("ehos_memberships")
+      .select("company_id,role_code,is_active")
+      .eq("user_id", userId)
+      .eq("role_code", "founder")
+      .eq("is_active", true);
+    if (error || !Array.isArray(data)) return "Membership read is restricted; server-side governance checks remain authoritative.";
+    return data.length > 0 ? "Active founder membership visible under RLS." : "No active founder membership visible to this session.";
+  } catch (_) {
+    return "Membership read unavailable; server-side governance checks remain authoritative.";
+  }
+}
+
+async function renderSession(session) {
+  if (renderingSession) return;
+  renderingSession = true;
+  try {
+    if (!session || !session.access_token) {
+      show("accountPanel", false);
+      show("authPanel", true);
+      return;
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    const user = userData && userData.user;
+    if (!user || String(user.email || "").toLowerCase() !== FOUNDER_EMAIL) {
+      await supabase.auth.signOut({ scope: "local" });
+      throw new Error("The authenticated identity does not match the configured EHOS founder account.");
+    }
+
+    clearCooldown();
+    $("identity").textContent = user.email + " · " + user.id;
+    const aal = decodeAal(session.access_token);
+    $("aal").textContent = aal.toUpperCase();
+    const factors = await listTotpFactors();
+    const verified = factors.find((factor) => factor.status === "verified");
+    const pending = factors.find((factor) => factor.status !== "verified");
+    currentFactorId = verified ? verified.id : null;
+    pendingFactorId = pending ? pending.id : null;
+    $("mfaState").textContent = verified ? "VERIFIED" : pending ? "PENDING" : "NOT ENROLLED";
+    show("authPanel", false);
+    show("accountPanel", true);
+    show("factorSetup", !verified);
+    show("factorChallenge", !!verified && aal !== "AAL2");
+    $("runTests").disabled = aal !== "AAL2";
+    $("sessionStatus").textContent = aal === "AAL2" ? "FOUNDER · AAL2" : "FOUNDER · AAL1";
+    $("sessionStatus").className = aal === "AAL2" ? "status ok" : "status warn";
+    const membership = await verifyMembership(user.id);
+    if (aal === "AAL2") {
+      setMessage("Founder identity verified. MFA assurance is AAL2. " + membership, "good");
+    } else if (verified) {
+      setMessage("Founder identity verified. Complete the authenticator challenge to elevate this session to AAL2. " + membership, "warn");
+      await createChallenge(currentFactorId);
+    } else {
+      setMessage("Founder identity verified. Register a TOTP authenticator before governance tests can run. " + membership, "warn");
+    }
+  } finally {
+    renderingSession = false;
+  }
+}
+
+async function createChallenge(factorId) {
+  const { data, error } = await supabase.auth.mfa.challenge({ factorId });
+  if (error) throw error;
+  activeChallengeId = data.id;
+}
+
+async function enrollTotp() {
+  const button = $("enroll");
+  button.disabled = true;
+  try {
+    const factors = await listTotpFactors();
+    for (const factor of factors.filter((item) => item.status !== "verified")) {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+      if (error) throw error;
+    }
+    const { data, error } = await supabase.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "EHOS Founder Authenticator"
+    });
+    if (error) throw error;
+    pendingFactorId = data.id;
+    $("totpqr").src = data.totp.qr_code;
+    $("secret").textContent = data.totp.secret;
+    show("enrollment", true);
+    await createChallenge(pendingFactorId);
+    setMessage("Authenticator generated. Scan the QR code and enter the current six-digit code to verify it. Keep the secret private.", "warn");
+  } catch (error) {
+    setMessage("TOTP enrollment failed: " + explainAuthError(error), "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function verifyTotp(code) {
+  if (!/^\d{6}$/.test(code)) throw new Error("Enter exactly six digits.");
+  const factorId = pendingFactorId || currentFactorId;
+  if (!factorId) throw new Error("No TOTP factor is available. Start authenticator registration first.");
+  if (!activeChallengeId) await createChallenge(factorId);
+  const { error } = await supabase.auth.mfa.verify({
+    factorId,
+    challengeId: activeChallengeId,
+    code
+  });
+  if (error) throw error;
+  activeChallengeId = null;
+  const { data, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  await renderSession(data.session);
+}
+
+async function runAcceptanceSuite() {
+  const button = $("runTests");
+  button.disabled = true;
+  show("testOutput", true);
+  $("testJson").textContent = "Running protected rollback-only acceptance suite…";
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const session = sessionData.session;
+    if (!session || decodeAal(session.access_token) !== "AAL2") {
+      throw new Error("A genuine founder AAL2 session is required.");
+    }
+    const response = await fetch(PROJECT_URL + "/functions/v1/ehos-acceptance-tests", {
+      method: "POST",
+      headers: {
+        apikey: PUBLISHABLE_KEY,
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      cache: "no-store"
+    });
+    const body = await response.json();
+    $("testJson").textContent = JSON.stringify(body, null, 2);
+    if (!response.ok) throw new Error(body.error || body.message || ("HTTP " + response.status));
+    setMessage("Protected acceptance suite completed. Review its result below.", "good");
+  } catch (error) {
+    $("testJson").textContent = explainAuthError(error);
+    setMessage("Acceptance suite did not pass: " + explainAuthError(error), "error");
+  } finally {
+    const { data } = await supabase.auth.getSession();
+    button.disabled = !data.session || decodeAal(data.session.access_token) !== "AAL2";
+  }
+}
+
+async function refreshCommissioningStatus() {
+  const button = $("refreshStatus");
+  button.disabled = true;
+  try {
+    const response = await fetch(PROJECT_URL + "/functions/v1/ehos-quickcheck", { cache: "no-store" });
+    const body = await response.json();
+    setMessage("Live database diagnostic: " + (body.ok ? "PASS" : "REVIEW REQUIRED") + ". This is not a production certification.", body.ok ? "good" : "warn");
+  } catch (error) {
+    setMessage("Diagnostic unavailable: " + error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function signOut() {
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) {
+    setMessage("Sign-out failed: " + error.message, "error");
+    return;
+  }
+  clearCooldown();
+  show("accountPanel", false);
+  show("authPanel", true);
+  setMessage("Signed out from this device.", "good");
+}
+
+async function boot() {
+  $("sendLink").addEventListener("click", signIn);
+  $("enroll").addEventListener("click", enrollTotp);
+  $("verifySetup").addEventListener("click", () => verifyTotp($("setupCode").value.trim()).catch((error) => setMessage("TOTP verification failed: " + explainAuthError(error), "error")));
+  $("verifyLogin").addEventListener("click", () => verifyTotp($("loginCode").value.trim()).catch((error) => setMessage("MFA challenge failed: " + explainAuthError(error), "error")));
+  $("runTests").addEventListener("click", runAcceptanceSuite);
+  $("refreshStatus").addEventListener("click", refreshCommissioningStatus);
+  $("signOut").addEventListener("click", signOut);
+
+  if (remainingCooldownMs() > 0) {
+    $("sendLink").disabled = true;
+    setMessage("Email sign-in cooldown active. Check the existing email first; another request is not needed while a link is outstanding.", "warn");
+  }
+
+  try {
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@" + SDK_VERSION);
+    supabase = createClient(PROJECT_URL, PUBLISHABLE_KEY, {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+        flowType: "pkce",
+        storage: window.localStorage,
+        storageKey: "ehos-founder-auth-v1"
+      }
+    });
+
+    // Supabase owns PKCE callback parsing, one-time code exchange,
+    // refresh-token rotation and persistent session storage.
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (session && ["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED", "INITIAL_SESSION"].includes(event)) {
+        queueMicrotask(() => renderSession(session).catch((error) => {
+          show("authPanel", true);
+          show("accountPanel", false);
+          setMessage("Session was received but founder verification failed: " + explainAuthError(error), "error");
+        }));
+      }
+      if (event === "SIGNED_OUT") {
+        show("accountPanel", false);
+        show("authPanel", true);
+      }
+    });
+
+    // Migrate tokens saved by the superseded hand-written gateway, if still present.
+    const { data: initialData, error: initialError } = await supabase.auth.getSession();
+    if (initialError) throw initialError;
+    if (initialData.session) {
+      await renderSession(initialData.session);
+      return;
+    }
+
+    await migrateLegacySession();
+    const { data: migratedData, error: migratedError } = await supabase.auth.getSession();
+    if (migratedError) throw migratedError;
+    if (migratedData.session) {
+      await renderSession(migratedData.session);
+      return;
+    }
+
+    const hasCallback = new URLSearchParams(window.location.search).has("code") ||
+      new URLSearchParams(window.location.hash.slice(1)).has("access_token");
+    if (hasCallback) {
+      setMessage("Supabase returned an authentication callback, but no valid session was restored. The SDK has handled the callback; inspect the exact error before requesting another link.", "error");
+    } else if (remainingCooldownMs() > 0) {
+      $("sendLink").disabled = true;
+      setMessage("No saved founder session is present. The email cooldown is active; check the latest email before requesting anything else.", "warn");
+    } else {
+      setMessage("Secure authentication engine ready. No saved founder session was found.", "warn");
+    }
+  } catch (error) {
+    setMessage("Founder Gateway could not initialise its secure authentication engine: " + explainAuthError(error), "error");
+  }
+}
+boot();
+</script>
+</body>
+</html>
