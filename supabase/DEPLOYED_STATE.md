@@ -99,3 +99,11 @@ The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all
 - Audit insert trigger locks the singleton head row `FOR UPDATE` before assigning sequence, computes SHA-256 and updates the head in the same transaction. Audit rows reject UPDATE/DELETE; the private head table grants no SELECT/UPDATE to anon/authenticated.
 - Last direct verification: sequence 1 `EHOS_COMMISSIONING_SELF_TEST`, sequence 2 `EHOS_FOUNDER_MEMBERSHIP_PROVISIONED`; head_seq=2 and head_hash matches the second record. Internal verifier returned valid=true, head_matches=true, records_checked=2.
 - Global-read reference tables contain zero current rows in `ehos_workflow_templates`, `ehos_workflow_steps` and `ehos_provider_circuits`; do not place secret or tenant-specific configuration in globally readable tables.
+
+
+## Generated contract and backup tooling
+
+- Generated public-schema TypeScript types are committed at `src/types/database.types.ts` (45,825 characters; schema metadata only, no live row data).
+- Manual logical backup script is committed at `scripts/backup-db.sh`; restore standard at `docs/BACKUP_AND_RESTORE.md`.
+- The script has not been run; there is no backup artifact and no restore drill. Do not mark the backup/restore gate PASS.
+- Supabase Free does not include automatic backups. Supabase CLI database dumps exclude managed Auth/Storage schemas and Storage object bytes; those require separate controlled procedures.
