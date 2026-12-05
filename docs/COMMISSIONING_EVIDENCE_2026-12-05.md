@@ -3,19 +3,30 @@
 ## Identity and protected acceptance
 - Founder identity `khumzi101@gmail.com`: confirmed.
 - Exodus membership: active, role `founder`.
-- One verified TOTP factor and one AAL2 founder session.
+- One verified TOTP factor and one current AAL2 founder session.
 - Genuine founder Android browser request to `POST /functions/v1/ehos-acceptance-tests`: HTTP 200.
 - Authenticated database RPC `ehos_run_acceptance_tests`: HTTP 200.
-- Returned suite: `ok=true`; all 11 assertions true; rollback-only execution; audit chain valid; 37 records checked inside test scope.
+- Returned suite: `ok=true`; all 11 assertions true; rollback-only execution; audit chain valid; 37 records checked inside the isolated test scope.
 - Post-test state: zero residual tasks, zero temporary acceptance users, two persistent audit records, verified chain head.
+- The two persistent events are sequence 1 `EHOS_COMMISSIONING_SELF_TEST` and sequence 2 `EHOS_FOUNDER_MEMBERSHIP_PROVISIONED`. The private head sequence is 2; its hash matches sequence 2. The live audit verifier returns valid=true, head_matches=true, records_checked=2.
 
 ## Database
-- 31 EHOS tables with RLS enabled and FORCE RLS.
-- 31 read policies.
-- No direct client table INSERT/UPDATE/DELETE/TRUNCATE privileges detected for anon/authenticated.
-- Four seeded entities; 14 specialist role definitions; 10 workflow RPCs.
-- Quickcheck: `ok=true`.
+- 31 EHOS public tables with RLS enabled and FORCE RLS.
+- 31 read-only RLS policies; no direct client INSERT/UPDATE/DELETE/TRUNCATE grants for anon/authenticated on EHOS tables.
+- Four seeded company/entity records: Exodus Holdings, AION, PHUNGA, Future Ventures (template). AURA is absent from the company register and is explicitly flagged in the Portfolio dashboard; no AURA entity was inserted.
+- 14 specialist role definitions and 10 governed workflow RPC entry points.
+- Foreign-key index diagnostic reports zero unindexed foreign keys.
+- Database quickcheck at 19:08:41 UTC: `ok=true`, RLS/schema/privilege/agent/entity/audit checks PASS.
 - Active controls: global pause true, integration pause true, AI execution false, governance MFA required true, test mode true.
+- Formal `ehos_release_gates` register: 10 records, all PENDING. GitHub evidence is not used to silently promote database records.
+
+## Security and policy review
+- The 31 public-table policies are SELECT-only. Company-scoped tables use the company access helper; memberships are self/group-founder; release gates are group-founder-only.
+- Group-wide authenticated read policies exist for reference/control tables (`ehos_agents`, `ehos_feature_flags`, `ehos_provider_circuits`, `ehos_roles`, `ehos_system_controls`, `ehos_workflow_steps`, `ehos_workflow_templates`). Current provider-circuit, workflow-template and workflow-step tables have zero rows. Future configuration must not store secrets or tenant-specific information in globally readable tables.
+- PostgREST negative schema test: requesting `Content-Profile: private` returned HTTP 406 `PGRST106`; only `public` and `graphql_public` are exposed. The internal `private` schema is not exposed through the Data API.
+- Dependency graph uses same-company composite foreign keys for both task references, an advisory transaction lock and recursive cycle detection.
+- Audit chain: insert trigger locks the singleton head row `FOR UPDATE`, assigns sequence from the locked head, computes SHA-256, updates the head transactionally, and immutable trigger rejects UPDATE/DELETE. Head table is not readable/updatable by anon/authenticated.
+- Supabase security advisor warning `auth_leaked_password_protection` remains open; address before offering password-based sign-in.
 
 ## Migration source recovery
 - 14 applied migration SQL payloads recovered from the Supabase migration ledger.
@@ -24,29 +35,21 @@
 - No recovered migration was executed during recovery.
 - Clean replay against an isolated disposable database remains outstanding.
 
-## Frontend
+## Frontend and hosting
 - Render static URL: https://exodus-holdings-operating-system.onrender.com
-- Founder Gateway uses official Supabase JS v2.120.0 with PKCE and persistent session management.
-- First read-only Chief of Staff command dashboard committed; deployment follows latest repository commit.
-- Dashboard is RLS-scoped and exposes no direct table mutations or AI execution.
-- Static verification script added; no paid CI runner enabled.
+- Latest deployment: `dep-dca6244s728c738kqa70`, commit `7e00052e4cf0220eb98c4aed89e0e3748a683945`, status LIVE.
+- Live public verification: HTTP 200, `text/html; charset=utf-8`, title `EHOS · Founder Gateway`.
+- The page includes the read-only Chief of Staff dashboard (Overview, Portfolio, Workforce, Governance, Operations).
+- Portfolio view flags AURA as not provisioned; Governance view shows the actual 10 PENDING database gates and discloses the watchdog/security warnings.
+- Dashboard is RLS-scoped, bounded to recent records and contains no direct table mutations or AI execution.
+- Unauthenticated browser smoke test: sign-in page visible, authenticated workspace hidden; Global execution PAUSED, Integrations PAUSED, AI execution OFF, budget R0.
+- Source-level verification: 17/17 structural/security checks passed before the final dashboard warning additions; latest production HTML subsequently confirmed to include each warning and the relevant dashboard sections. No hosted CI runner was enabled.
 
-## Outstanding release risks
-- Two-user authenticated tenant-isolation test.
-- Clean migration replay and schema diff.
-- Two-user authenticated tenant-isolation test.
-- Leaked-password protection warning.
-- Backup/restore and watchdog/stale-run recovery.
-- Independent application-security and workflow-specific legal/compliance reviews.
-- Full operational workflows and agent runtime are not commissioned.
+## Operations readiness
+- `pg_cron` and `pg_net` are not installed; `cron.job` and `cron.job_run_details` are absent.
+- No periodic watchdog, stale-run recovery or alert schedule is active.
+- Backup/restore drill and long-running audit concurrency/tamper tests are not complete.
+- Two-user authenticated tenant-isolation test remains outstanding.
 
 ## Interpretation
-The founder's authenticated acceptance path is proven. Migration source recovery and the first read-only dashboard are delivered. EHOS remains on commissioning HOLD; autonomous execution and consequential business workflows remain disabled.
-
-
-## Additional assurance checks
-- PostgREST negative schema test: requesting `Content-Profile: private` returned HTTP 406 `PGRST106`; only `public` and `graphql_public` are exposed. The internal private schema is not available through the public Data API.
-- Database formal release register: 10 gate records, all `PENDING` at the time of query. The GitHub assurance report is a separate evidence register and does not change database gate status.
-- Supabase security advisor warning: leaked-password protection remains disabled; this should be enabled before password-based authentication is introduced.
-- Final Render deployment `dep-dca5thgic9ks73fbrkm0` reached `live`; live page returned HTTP 200 and served the Founder Gateway plus the read-only Chief of Staff dashboard.
-- Unauthenticated browser smoke test: sign-in page visible, authenticated workspace hidden; Global execution PAUSED, Integrations PAUSED, AI execution OFF, budget R0.
+Founder authentication and the protected browser-to-database acceptance path are proven. The first read-only command dashboard, exact migration-source recovery and several database security boundaries are delivered. EHOS remains on commissioning HOLD; autonomous execution and consequential business workflows remain disabled.
