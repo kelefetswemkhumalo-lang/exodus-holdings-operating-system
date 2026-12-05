@@ -6,6 +6,7 @@ const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8
 const databaseTypes = await readFile(new URL("../src/types/database.types.ts", import.meta.url), "utf8");
 const backupDoc = await readFile(new URL("../docs/BACKUP_AND_RESTORE.md", import.meta.url), "utf8");
 const backupScript = await readFile(new URL("./backup-db.sh", import.meta.url), "utf8");
+const tenantTestSource = await readFile(new URL("../supabase/functions/ehos-tenant-isolation-tests/index.ts", import.meta.url), "utf8");
 const failures = [];
 const check = (name, fn) => {
   try { fn(); process.stdout.write("PASS  " + name + "\n"); }
@@ -88,6 +89,27 @@ check("TOTP pending-factor recovery is present", () => {
   assert.match(html, /pendingRecovery/);
   assert.match(html, /replacePending/);
   assert.match(html, /verifyExisting/);
+});
+
+check("One-time real-session tenant-isolation probe is founder-gated and self-cleaning", () => {
+  assert.match(html, /id="runTenantTests"/);
+  assert.match(html, /functions\/v1\/ehos-tenant-isolation-tests/);
+  assert.match(html, /tenantTestStarted/);
+  assert.match(html, /generates their sessions without sending email/i);
+  assert.match(html, /does not create business tasks, invoke AI, send messages or move money/i);
+  assert.match(html, /runTenantTests"\)\.disabled = aal !== "aal2" \|\| !isFounder/);
+  assert.match(tenantTestSource, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(tenantTestSource, /claims\?\.aal !== "aal2"/);
+  assert.match(tenantTestSource, /getUser\(founderToken\)/);
+  assert.match(tenantTestSource, /auth\.admin\.createUser/);
+  assert.match(tenantTestSource, /auth\.admin\.generateLink/);
+  assert.match(tenantTestSource, /auth\.verifyOtp/);
+  assert.match(tenantTestSource, /ownCompanyId/);
+  assert.match(tenantTestSource, /company_id === ownCompanyId/);
+  assert.match(tenantTestSource, /finally \{/);
+  assert.match(tenantTestSource, /auth\.admin\.deleteUser/);
+  assert.match(tenantTestSource, /auditCountBefore !== null/);
+  assert.doesNotMatch(tenantTestSource, /signInWithOtp\(|sendEmail\(/);
 });
 
 check("Chief of Staff read-only dashboard exists", () => {

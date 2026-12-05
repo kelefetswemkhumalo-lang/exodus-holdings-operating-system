@@ -122,3 +122,10 @@ The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all
 ## Tenant-isolation simulation
 
 A rollback-only transaction-local RLS simulation used two synthetic operator subjects (AION and PHUNGA) under the real `authenticated` Postgres role. Each saw only its own company, own membership and own exception; neither could see the other company/exception/membership or founder-only release gates. Both saw group-wide agent reference data (14 rows). Rollback left zero synthetic users, memberships, sentinels or tasks; the audit chain remained valid with two persistent records. This is not a substitute for two independently issued browser Auth JWTs through the Data API.
+
+
+## Temporary controlled test endpoint
+
+- `ehos-tenant-isolation-tests` — version 2; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and attempts automatic cleanup in a `finally` block.
+- Endpoint negative checks: allowed origin preflight 204; hostile origin 403; anonymous POST 401.
+- **Not yet executed with a genuine founder browser JWT.** Database inspection currently shows zero temporary users, memberships or sentinel exceptions. Retire the endpoint and remove the UI control immediately after the successful real-session test and cleanup verification.

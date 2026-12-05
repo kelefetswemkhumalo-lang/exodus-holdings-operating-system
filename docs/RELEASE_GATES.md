@@ -72,3 +72,12 @@ A no-cost manual logical backup script and runbook are now committed (`scripts/b
 ## Tenant-isolation simulation evidence
 
 A transaction-local test created temporary AION and PHUNGA operator identities and sentinel records, switched into the actual `authenticated` database role with each subject's JWT claim context, and evaluated RLS on companies, memberships, exceptions and release gates. Each operator saw only its own company, own membership and own exception; neither saw the other's records or founder-only gates. Both saw the 14 group-wide agent definitions as intended. The transaction rolled back; zero test users, memberships, sentinel exceptions or tasks remained. The two-browser-Auth-JWT test is still open.
+
+
+## Prepared real-Auth tenant-isolation probe — not yet executed
+
+A temporary founder-only Edge Function `ehos-tenant-isolation-tests` version 2 is deployed with JWT verification enabled. Its one-time button is present in the Founder Gateway and is disabled unless the active user has the configured Exodus founder identity, active founder membership and AAL2 session.
+
+The probe creates two short-lived AION/PHUNGA operator Auth users with confirmed synthetic `@example.invalid` addresses, obtains sessions using Supabase Admin `generateLink` plus `verifyOtp` (no email is sent), then runs RLS-scoped Data API reads against companies, memberships, exceptions, release gates and the shared agent registry. It checks exact company UUIDs for the two memberships and sentinel exceptions. A `finally` cleanup deletes exceptions, memberships and Auth users; a before/after audit count must match. No task, AI run, customer message or finance record is created.
+
+**Current state:** deployed and negative-tested only (approved origin preflight 204, untrusted origin 403, anonymous POST 401). It has not yet been invoked with the founder's real AAL2 token. Database currently has zero `ehos-rls-*@example.invalid` users, zero test memberships and zero test sentinel exceptions. Keep G11 PARTIAL until the founder browser invocation returns `ok=true`, cleanup complete, audit count unchanged, and independent SQL checks confirm zero residue. After a successful run, retire the temporary endpoint (JWT-protected inert response) and remove its UI control.

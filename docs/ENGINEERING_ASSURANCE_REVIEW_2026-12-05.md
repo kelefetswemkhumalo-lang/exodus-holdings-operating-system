@@ -434,3 +434,16 @@ The test created synthetic users, memberships and exception sentinel rows inside
 - Database quickcheck: `ok=true`
 
 **Interpretation:** company-scoped SELECT RLS for the tested company, membership, exception and founder-only release-gate tables passed for two separate simulated authenticated subjects. This is materially stronger than inspecting policy text alone. It remains a transaction-local database-role simulation using synthetic JWT claims, not two separately issued Auth JWTs exercised through the real Data API/browser. The real-two-user HTTP test remains open.
+
+
+## 12. Real-session two-tenant test preparation — 5 December 2026
+
+A temporary protected Edge Function `ehos-tenant-isolation-tests` version 2 is deployed with `verify_jwt=true`. It requires a real founder token, verifies the configured founder email, checks token claim `aal2`, and independently verifies active founder membership in Exodus using the server-side Admin client.
+
+The function creates two synthetic AION/PHUNGA operator Auth identities with confirmed `@example.invalid` email addresses, generates single-use Auth links through the Admin API, exchanges their hashes through `verifyOtp` to obtain real Auth-issued JWT sessions, then calls the Data API with each respective bearer token. No email-send endpoint is called. No AI, task, approval, finance mutation or customer-contact workflow is invoked.
+
+Assertions include exact single-company visibility, exact own-membership company/user/role state, exact own-exception company ID, cross-company rows hidden, founder-only release gates hidden, and shared group agent reference data visible. Cleanup runs in a `finally` block, deletes sentinel exceptions, memberships, then Auth users, and compares audit count before/after. A successful result requires all assertions, successful cleanup and unchanged audit count.
+
+**Status is PREPARED, NOT PASSED.** Negative boundary checks passed: allowed preflight 204, untrusted origin 403, anonymous POST 401. Before the founder invokes the probe, database checks showed zero temporary test users, memberships and exceptions and only two persistent audit records. The UI exposes one AAL2-gated, one-shot button. After invocation, inspect its result, Edge Function logs and DB residue independently; then retire the temporary function and remove the UI button.
+
+The real-JWT proof remains an explicit gate until all of those conditions are met.
