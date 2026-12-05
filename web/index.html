@@ -175,7 +175,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
   <div id="dash-governance" class="dash-view hidden">
     <h2 class="dash-section-title">Governance & release control</h2>
     <div id="dashGateSummary"></div>
+    <div id="dashGateRegisterNotice" class="dash-callout">Checking the formal database release-gate register…</div>
     <div id="dashGates"><div class="dash-empty">Loading release gates…</div></div>
+    <div class="dash-callout">Separate security observation: Supabase currently reports leaked-password protection disabled. This must be enabled before password-based authentication is introduced. Passwordless founder login is currently used.</div>
+    <div class="dash-callout">PostgREST API boundary verified on 5 December 2026: requesting the internal <code>private</code> schema returned <code>PGRST106</code>; only <code>public</code> and <code>graphql_public</code> are exposed.</div>
     <div class="dash-card"><h3>Feature flags</h3><div id="dashFlags"><div class="dash-empty">Loading feature flags…</div></div></div>
     <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
   </div>
@@ -370,10 +373,14 @@ async function refreshDashboard() {
     else dashRows("dashAgents",agents,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,x=>x.code+" — "+x.purpose,x=>x.is_paused?"PAUSED":x.is_enabled?"CONFIGURED":"DISABLED","No specialist-role definitions are visible.");
     if(err("runs"))dashUnavailable("dashAgentRuns",err("runs"));
     else dashRows("dashAgentRuns",runs,x=>"Run · agent "+x.agent_number,x=>x.run_role+" · "+(x.provider||"provider not recorded")+" · "+dashDate(x.created_at),x=>x.status,"No agent runs are recorded in the visible scope. This is consistent with the AI execution pause.");
-    if(err("gates")) {dashUnavailable("dashGates",err("gates"));dashUnavailable("dashGateSummary",err("gates"));}
-    else {
+    if(err("gates")) {
+      dashUnavailable("dashGates",err("gates"));
+      dashUnavailable("dashGateSummary",err("gates"));
+      $("dashGateRegisterNotice").textContent="Formal database release-gate register is unavailable to this session. GitHub documentation is a separate evidence record and does not replace the database register.";
+    } else {
       const passed=gates.filter(x=>x.status==="PASS").length,failed=gates.filter(x=>x.status==="FAIL").length,pending=gates.filter(x=>x.status==="PENDING").length,waived=gates.filter(x=>x.status==="WAIVED").length;
       $("dashGateSummary").innerHTML='<div class="dash-grid"><div class="dash-stat"><strong>'+passed+'</strong><span>Passed</span></div><div class="dash-stat"><strong>'+pending+'</strong><span>Pending</span></div><div class="dash-stat"><strong>'+failed+'</strong><span>Failed</span></div><div class="dash-stat"><strong>'+waived+'</strong><span>Waived</span></div></div>';
+      $("dashGateRegisterNotice").textContent="Formal database register: "+gates.length+" gates visible; "+pending+" are PENDING, "+passed+" PASS, "+failed+" FAIL and "+waived+" WAIVED. GitHub engineering evidence is maintained separately. Database statuses must only change through a governed verification workflow with a named verifier and evidence reference.";
       dashRows("dashGates",gates,x=>x.gate_code+" · "+x.title,x=>x.evidence_reference?"Evidence: "+x.evidence_reference:"No evidence reference recorded",x=>x.status,"No release gates are configured.");
     }
     if(err("flags"))dashUnavailable("dashFlags",err("flags"));
