@@ -75,8 +75,8 @@ These diagnostics are not a security certification.
 ## Remaining before operational release
 
 1. Replay all recovered migrations against an isolated, clean database and prove deterministic rebuild. No production migration will be replayed for this test.
-2. Test company isolation with two separate authenticated users, including cross-company read denials and revoked membership.
-3. Complete independent review of SECURITY DEFINER functions, AAL2 classification and exposed-schema configuration.
+2. Test company isolation with two separate authenticated users, including cross-company read denials and revoked membership. The internal `private` schema itself is confirmed not exposed through the Data API.
+3. Complete independent review of SECURITY DEFINER functions and AAL2 classification; the `private` schema has already been confirmed outside the PostgREST exposed-schema list.
 4. Enable leaked-password protection in Supabase Auth and re-run the security advisor.
 5. Complete backup/restore, watchdog, stale-run recovery, idempotency and concurrency tests.
 6. Build approved write workflows only after the read-only dashboard and tenant boundary are independently validated.
