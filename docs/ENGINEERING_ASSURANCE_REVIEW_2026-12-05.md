@@ -335,3 +335,12 @@ A dependency-free verification script now checks HTML structure, unique IDs, sta
 ### 11.5 Updated disposition
 
 **COMMISSIONING HOLD remains.** Source recovery and the first read-only command interface are now materially stronger. The outstanding critical work is clean migration replay, real two-user tenant-isolation testing, private-schema exposure verification, leaked-password protection, backup/restore, watchdog recovery and independent security review. No autonomous execution is authorized.
+
+
+### 11.6 API schema exposure and release-register consistency
+
+A live PostgREST negative test explicitly requested the `private` schema using `Content-Profile: private`. PostgREST returned HTTP 406 with `PGRST106` and the message that only `public` and `graphql_public` are exposed. This directly verifies that the internal private schema is not available through the Data API under the current configuration.
+
+The live `ehos_release_gates` table contains 10 records, all `PENDING`. GitHub's engineering evidence register contains documented commissioning PASS results. These are two distinct records and are not automatically synchronised. No database gate status has been changed without a governed verifier/evidence workflow. The new command dashboard calls out this distinction rather than presenting documentary PASS results as persisted database approvals.
+
+The Supabase Auth security advisor continues to report `auth_leaked_password_protection` disabled. This is an open platform configuration warning; it does not affect passwordless magic-link authentication, but must be addressed before enabling password-based sign-in.
