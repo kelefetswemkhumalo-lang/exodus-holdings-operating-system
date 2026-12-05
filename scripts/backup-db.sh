@@ -1,28 +1,38 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+set +x
 umask 077
 
 # EHOS manual logical backup using the official Supabase CLI.
 # This script has NOT been executed against the production project yet.
 #
-# Usage:
-#   SUPABASE_DB_URL='postgresql://...' ./scripts/backup-db.sh
+# Prerequisites:
+# - Supabase CLI installed and authenticated (supabase login)
+# - Docker daemon available (Supabase CLI runs pg_dump in a container)
+# - Project database password available for the CLI's interactive prompt
 #
-# The URL contains a password. Never commit it, paste it into chat,
-# store it in this repository, or allow it into shell logs.
+# Usage:
+#   SUPABASE_PROJECT_REF=hcbavldplxzeetmvtymh ./scripts/backup-db.sh
+#
+# Never put a database password, access token or connection URL in Git,
+# chat, shell history, the script, or process arguments.
 
-if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
-  echo "ERROR: SUPABASE_DB_URL is required." >&2
+PROJECT_REF="${SUPABASE_PROJECT_REF:-hcbavldplxzeetmvtymh}"
+if [[ ! "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]; then
+  echo "ERROR: SUPABASE_PROJECT_REF must be a valid project reference." >&2
   exit 2
 fi
 
-case "$SUPABASE_DB_URL" in
-  postgresql://*|postgres://*) ;;
-  *) echo "ERROR: SUPABASE_DB_URL must be a PostgreSQL URL." >&2; exit 2 ;;
-esac
-
 command -v supabase >/dev/null 2>&1 || {
   echo "ERROR: Supabase CLI is required." >&2
+  exit 127
+}
+command -v docker >/dev/null 2>&1 || {
+  echo "ERROR: Docker is required by the Supabase CLI dump workflow." >&2
+  exit 127
+}
+docker info >/dev/null 2>&1 || {
+  echo "ERROR: Docker daemon is not running or accessible." >&2
   exit 127
 }
 command -v sha256sum >/dev/null 2>&1 || {
@@ -36,14 +46,16 @@ OUT="$ROOT/$STAMP"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
 
+echo "Target project: $PROJECT_REF"
+echo "The CLI may request the database password interactively. Do not paste it into chat or logs."
 echo "Creating schema export..."
-supabase db dump --remote="$SUPABASE_DB_URL" --schema=public,private --file="$OUT/schema.sql"
+supabase db dump --remote="$PROJECT_REF" --schema=public,private --file="$OUT/schema.sql"
 
 echo "Creating application data export..."
-supabase db dump --remote="$SUPABASE_DB_URL" --schema=public,private --data-only --use-copy --file="$OUT/data.sql"
+supabase db dump --remote="$PROJECT_REF" --schema=public,private --data-only --use-copy --file="$OUT/data.sql"
 
 echo "Creating custom-role export..."
-supabase db dump --remote="$SUPABASE_DB_URL" --role-only --file="$OUT/roles.sql"
+supabase db dump --remote="$PROJECT_REF" --role-only --file="$OUT/roles.sql"
 
 (
   cd "$OUT"
@@ -53,7 +65,7 @@ supabase db dump --remote="$SUPABASE_DB_URL" --role-only --file="$OUT/roles.sql"
 cat > "$OUT/README.txt" <<EOF
 EHOS logical backup
 Created UTC: $STAMP
-Expected source project: hcbavldplxzeetmvtymh
+Source project ref: $PROJECT_REF
 
 Files:
 - schema.sql
