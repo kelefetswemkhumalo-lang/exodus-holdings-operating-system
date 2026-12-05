@@ -498,3 +498,8 @@ The lease acquire/deny/release behaviour was tested in the database: first acqui
 - The tenant-probe button requires active founder membership at invocation, not merely on initial render.
 - The button becomes retryable in the same page only when the server explicitly returns `retryable=true` and `fixtures_created=false`. Network-ambiguous or post-fixture failures remain locked until reviewed; cleanup errors explicitly prohibit retry.
 - Tenant probe Edge Function v5 separates transient service-role lookup failures from absent/inactive entities and distinguishes a failed founder-membership query from a missing founder membership.
+
+
+### Tenant probe v6 cleanup verification
+
+The temporary tenant probe was upgraded to version 6. Exception cleanup now uses the unique run-scoped sentinel descriptions so it can remove a row even where an insert response did not return its generated ID. The probe verifies zero matching exception and membership rows after deletion. Cleanup verification errors or residual rows force the test to fail. The real founder invocation remains outstanding.

@@ -204,6 +204,10 @@ Deno.serve(async (request: Request) => {
   const users: Array<{ id: string; email: string; slug: "aion" | "phunga" }> = [];
   const membershipUserIds: string[] = [];
   const exceptionIds: string[] = [];
+  const sentinelDescriptions = [
+    "EHOS_RLS_SENTINEL_" + runId + "_AION",
+    "EHOS_RLS_SENTINEL_" + runId + "_PHUNGA",
+  ];
   const cleanupErrors: string[] = [];
   const testResults: Record<string, boolean> = {};
   let auditCountBefore: number | null = null;
@@ -343,20 +347,39 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     fatalError = error instanceof Error ? error.message : "TENANT_TEST_FAILED";
   } finally {
-    if (exceptionIds.length) {
-      try {
-        const { error } = await admin.from("ehos_exceptions").delete().in("id", exceptionIds);
-        if (error) cleanupErrors.push("EXCEPTION_CLEANUP_" + safeError(error));
-      } catch (error) {
-        cleanupErrors.push("EXCEPTION_CLEANUP_THROW_" + safeError(error));
-      }
+    // Delete by unique run-scoped descriptions, not only returned row IDs.
+    // If INSERT committed but its HTTP response was lost, the row is still removed.
+    try {
+      const { error } = await admin.from("ehos_exceptions").delete().in("description", sentinelDescriptions);
+      if (error) cleanupErrors.push("EXCEPTION_CLEANUP_" + safeError(error));
+    } catch (error) {
+      cleanupErrors.push("EXCEPTION_CLEANUP_THROW_" + safeError(error));
     }
+    try {
+      const { count, error } = await admin.from("ehos_exceptions")
+        .select("id", { count: "exact", head: true })
+        .in("description", sentinelDescriptions);
+      if (error) cleanupErrors.push("EXCEPTION_CLEANUP_VERIFY_" + safeError(error));
+      else if ((count ?? 0) !== 0) cleanupErrors.push("EXCEPTION_CLEANUP_REMAINS_" + String(count));
+    } catch (error) {
+      cleanupErrors.push("EXCEPTION_CLEANUP_VERIFY_THROW_" + safeError(error));
+    }
+
     if (membershipUserIds.length) {
       try {
         const { error } = await admin.from("ehos_memberships").delete().in("user_id", membershipUserIds);
         if (error) cleanupErrors.push("MEMBERSHIP_CLEANUP_" + safeError(error));
       } catch (error) {
         cleanupErrors.push("MEMBERSHIP_CLEANUP_THROW_" + safeError(error));
+      }
+      try {
+        const { count, error } = await admin.from("ehos_memberships")
+          .select("id", { count: "exact", head: true })
+          .in("user_id", membershipUserIds);
+        if (error) cleanupErrors.push("MEMBERSHIP_CLEANUP_VERIFY_" + safeError(error));
+        else if ((count ?? 0) !== 0) cleanupErrors.push("MEMBERSHIP_CLEANUP_REMAINS_" + String(count));
+      } catch (error) {
+        cleanupErrors.push("MEMBERSHIP_CLEANUP_VERIFY_THROW_" + safeError(error));
       }
     }
     for (const user of users) {

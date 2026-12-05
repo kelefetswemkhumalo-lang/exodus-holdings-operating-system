@@ -159,6 +159,9 @@ check("Tenant probe service-role grants are minimal and client roles stay read-o
   assert.match(tenantTestSource, /retryable: true,[\s\S]*fixtures_created: false/);
   assert.match(tenantTestSource, /EXODUS_COMPANY_NOT_FOUND_OR_INACTIVE/);
   assert.match(tenantTestSource, /EXODUS_FOUNDER_MEMBERSHIP_LOOKUP_FAILED/);
+  assert.match(tenantTestSource, /sentinelDescriptions/);
+  assert.match(tenantTestSource, /EXCEPTION_CLEANUP_REMAINS_/);
+  assert.match(tenantTestSource, /MEMBERSHIP_CLEANUP_REMAINS_/);
 });
 
 check("Chief of Staff read-only dashboard exists", () => {

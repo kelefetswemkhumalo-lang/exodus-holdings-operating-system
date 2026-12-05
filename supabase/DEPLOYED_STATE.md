@@ -42,7 +42,7 @@ Current source snapshots are stored under `supabase/functions/`:
 - `ehos-founder-invite-once` — inert 410 endpoint; JWT verification enabled.
 - `ehos-quickcheck` — public, read-only diagnostic; JWT verification disabled.
 - `ehos-acceptance-tests` — POST-only protected rollback suite; JWT verification enabled; Supabase JS runtime pinned to 2.120.0; strict EHOS-origin CORS.
-- `ehos-tenant-isolation-tests` version 5 — temporary founder AAL2-only test probe; JWT verification enabled; minimum service-role table grants; single-flight lease; bounded exact-count RLS reads; stage-safe diagnostics; retryable only for pre-fixture transient errors; no email delivery; retire after successful real-session proof.
+- `ehos-tenant-isolation-tests` version 6 — temporary founder AAL2-only test probe; JWT verification enabled; minimum service-role table grants; single-flight lease; bounded exact-count RLS reads; stage-safe diagnostics; retryable only for pre-fixture transient errors; no email delivery; retire after successful real-session proof.
 
 These are source snapshots from the deployed configuration. Compare deployed versions and hashes before future function releases.
 
@@ -147,7 +147,7 @@ All six active Edge Function entrypoints were retrieved from the live Supabase d
 | `ehos-founder-invite-once` | 2 | Required — inert 410 | Exact |
 | `ehos-quickcheck` | 3 | Disabled — public read-only diagnostic | Exact |
 | `ehos-acceptance-tests` | 2 | Required | Exact |
-| `ehos-tenant-isolation-tests` | 5 | Required | Exact |
+| `ehos-tenant-isolation-tests` | 6 | Required | Exact |
 
 The public functions disclose only bounded commissioning diagnostics. They do not provide authenticated tenant data, credentials or write paths. The temporary tenant probe must be retired after a successful real-session test and independent cleanup verification.
 
@@ -164,3 +164,8 @@ Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` appl
 - Founder Gateway protected buttons require both AAL2 and a positively verified active Exodus founder membership. Only server-declared pre-fixture errors permit an in-page retry.
 - The service-role minimum table grant migration is committed. RLS/client grants are unchanged; service_role has no UPDATE privilege on temporary fixture tables.
 - Real two-tenant Auth probe remains pending founder browser invocation.
+
+
+## Tenant probe v6 cleanup contract
+
+The current probe deletes its temporary exception rows using run-scoped sentinel descriptions, then counts remaining sentinels and memberships. Any cleanup verification error or nonzero remainder returns an unsuccessful result. Deployed source version 6 is JWT-protected and committed in Git.
