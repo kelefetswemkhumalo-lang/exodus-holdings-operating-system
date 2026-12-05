@@ -64,6 +64,9 @@ The database contains 14 role definitions. They are not 14 live autonomous worke
 - `docs/RELEASE_GATES.md` — release gates and evidence.
 - `docs/COMMAND_DASHBOARD.md` — dashboard data and safety contract.
 - `scripts/verify-static.mjs` — no-dependency frontend verification.
+- `scripts/backup-db.sh` — manual R0 logical backup export script (committed, not executed).
+- `docs/BACKUP_AND_RESTORE.md` — backup scope, CLI procedure, exclusions and restore-drill protocol.
+- `src/types/database.types.ts` — generated public-schema TypeScript contract.
 
 ## Live diagnostics
 
@@ -84,3 +87,8 @@ These diagnostics are not a security certification.
 8. Obtain explicit founder release approval.
 
 The full operating system remains on HOLD. Do not infer production readiness from a deployed frontend, successful login or passing acceptance suite alone.
+
+
+## Backup and recovery posture
+
+The Supabase organization is on the Free plan, which does not provide automatic database backups. A manual CLI export script and restore runbook have been committed, but no backup artifact or isolated restore drill has yet been executed. Treat backup/restore as BLOCKED until a verified, encrypted export and clean restore are evidenced. Supabase-managed Auth/Storage and project secrets require separate recovery procedures.
