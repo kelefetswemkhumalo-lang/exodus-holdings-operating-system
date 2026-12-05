@@ -3,6 +3,9 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+const databaseTypes = await readFile(new URL("../src/types/database.types.ts", import.meta.url), "utf8");
+const backupDoc = await readFile(new URL("../docs/BACKUP_AND_RESTORE.md", import.meta.url), "utf8");
+const backupScript = await readFile(new URL("./backup-db.sh", import.meta.url), "utf8");
 const failures = [];
 const check = (name, fn) => {
   try { fn(); process.stdout.write("PASS  " + name + "\n"); }
@@ -90,13 +93,28 @@ check("No service-role or secret API key is embedded", () => {
   assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY/);
 });
 
-check("Generated public database types exist and cover EHOS", () => {
-  const typePath = new URL("../src/types/database.types.ts", import.meta.url);
-  assert.ok(typePath, "Generated type contract path missing");
+check("Generated public database types exist and cover live EHOS contracts", () => {
+  assert.match(databaseTypes, /export type Database/);
+  assert.match(databaseTypes, /ehos_companies/);
+  assert.match(databaseTypes, /ehos_run_acceptance_tests/);
+  assert.match(databaseTypes, /ehos_task_dependencies/);
 });
 
-check("Backup runbook explicitly distinguishes committed tooling from verified backup", () => {
-  assert.match(html, /RLS-scoped/);
+check("Backup script is no-cost, split-scope and secret-safe", () => {
+  assert.match(backupScript, /supabase db dump/);
+  assert.match(backupScript, /--data-only/);
+  assert.match(backupScript, /--role-only/);
+  assert.match(backupScript, /SHA256SUMS/);
+  assert.match(backupScript, /umask 077/);
+  assert.doesNotMatch(backupScript, /sb_secret_[A-Za-z0-9_-]{16,}|service_role[=:][A-Za-z0-9_-]{16,}/i);
+});
+
+check("Backup runbook records incomplete backup and restore state", () => {
+  assert.match(backupDoc, /has NOT been executed/i);
+  assert.match(backupDoc, /no backup artifact/i);
+  assert.match(backupDoc, /isolated disposable/i);
+  assert.match(backupDoc, /Auth and Storage schemas/i);
+  assert.match(backupDoc, /BLOCKED/);
 });
 
 check("Execution remains fail-closed in the visible commissioning posture", () => {
