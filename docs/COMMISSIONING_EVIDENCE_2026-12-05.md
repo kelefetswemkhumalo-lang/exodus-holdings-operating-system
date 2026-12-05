@@ -71,3 +71,8 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Supabase Free project inactivity policy: may pause after seven days of insufficient database activity.
 - Render bandwidth metric returned six hourly observations for the sampled 30-day query, totalling approximately 1.16 MB across the returned points. The metric response was sparse and does not establish the complete monthly billing total; monitor the Render Dashboard for authoritative workspace usage.
 - No paid overage is authorized.
+
+
+## Backup role-catalogue decision
+- Live PostgreSQL role inventory contains only Supabase-managed roles; no custom EHOS PostgreSQL roles were identified.
+- Backup tooling does not export cluster roles or password hashes. Supabase platform roles are provided by the restore target; EHOS business roles/memberships are application-table data and are included in data.sql.
