@@ -513,3 +513,8 @@ The deployment manifest now records 17 exact-matched production migrations (144,
 ### Tenant probe v7 Auth-user cleanup recovery
 
 The tenant test now guards against a lost Auth-user creation response. During cleanup it scans up to 10 pages of Supabase Auth users and selects only identities whose temporary-test marker, exact run ID, company scope and synthetic email namespace all match the active probe. Every discovered identity is deleted and checked again through `auth.admin.getUserById`. A bounded-scan failure, user still present or verification error is a cleanup failure, not a PASS. The actual two-identity founder-triggered run is still outstanding.
+
+
+### Tenant probe v7 recovery of ambiguous Auth user creation
+
+The current deployed probe is version 7. Cleanup searches up to 10 × 1,000 Auth users for identities carrying the exact per-run metadata marker, matching run ID, company scope and synthetic email namespace. This recovers an Auth user if creation committed while the response was lost. It deletes every run-matched user and checks absence via `auth.admin.getUserById`. The scan ceiling or any uncertain cleanup result forces the test to fail. This does not change the requirement for a founder-triggered successful probe before G11 may pass.

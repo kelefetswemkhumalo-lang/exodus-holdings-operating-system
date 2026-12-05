@@ -163,6 +163,12 @@ check("Tenant probe service-role grants are minimal and client roles stay read-o
   assert.match(tenantTestSource, /EXCEPTION_CLEANUP_REMAINS_/);
   assert.match(tenantTestSource, /MEMBERSHIP_CLEANUP_REMAINS_/);
   assert.match(tenantTestSource, /auth\.admin\.listUsers/);
+  assert.match(tenantTestSource, /metadata\.ehos_temporary_rls_test === true/);
+  assert.match(tenantTestSource, /metadata\.run_id === runId/);
+  assert.match(tenantTestSource, /AUTH_USER_RECOVERY_SCAN_LIMIT_REACHED/);
+  assert.match(tenantTestSource, /auth\.admin\.getUserById/);
+  assert.match(tenantTestSource, /AUTH_USER_CLEANUP_REMAINS/);
+  assert.match(tenantTestSource, /auth\.admin\.listUsers/);
   assert.match(tenantTestSource, /metadata\.run_id === runId/);
   assert.match(tenantTestSource, /AUTH_USER_RECOVERY_SCAN_LIMIT_REACHED/);
   assert.match(tenantTestSource, /auth\.admin\.getUserById/);

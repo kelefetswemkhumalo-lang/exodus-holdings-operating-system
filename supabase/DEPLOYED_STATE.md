@@ -168,9 +168,14 @@ Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` appl
 
 ## Tenant probe v7 cleanup contract
 
-The current probe deletes its temporary exception rows using run-scoped sentinel descriptions, then counts remaining sentinels and memberships. Any cleanup verification error or nonzero remainder returns an unsuccessful result. Deployed source version 6 is JWT-protected and committed in Git.
+The current probe deletes its temporary exception rows using run-scoped sentinel descriptions, then counts remaining sentinels and memberships. Any cleanup verification error or nonzero remainder returns an unsuccessful result. Deployed source version 7 is JWT-protected and committed in Git.
 
 
 ## Tenant probe v7 Auth identity recovery and deletion proof
 
 Current live Edge Function version: **7**; JWT verification required. In addition to v6 run-scoped exception and membership cleanup, the function now performs a bounded scan (maximum 10 pages × 1,000 users) for exact per-run Auth metadata plus the synthetic `ehos-rls-*@example.invalid` namespace. It recovers a temporary user whose create response may have been lost, then deletes every matching run-scoped identity and verifies its absence with `auth.admin.getUserById`. Scan limits, lookup failures, failed deletion verification or remaining users all fail the test; no cleanup success is reported by assumption. This remains a temporary test endpoint and must be retired after the founder's successful real-session isolation run.
+
+
+## Tenant probe v7 Auth identity recovery
+
+The current temporary Edge Function is **version 7**, JWT verification enabled. During cleanup it performs a bounded scan of up to 10 pages × 1,000 Auth users for the exact temporary-test metadata marker, exact run ID, company scope and `ehos-rls-*@example.invalid` namespace. This recovers a user if Auth committed a create request but the response was lost. It then deletes every run-matched user and verifies absence with `auth.admin.getUserById`. Any scan-limit, scan, deletion-verification or residual-user error fails the probe. The endpoint must be retired after the founder's successful isolation run.

@@ -365,6 +365,53 @@ Deno.serve(async (request: Request) => {
       cleanupErrors.push("EXCEPTION_CLEANUP_VERIFY_THROW_" + safeError(error));
     }
 
+    // Recover temporary users even when createUser succeeded but its response
+    // was lost. Only this run's exact metadata marker + run ID + synthetic email
+    // namespace qualify for cleanup; ordinary users are never candidates.
+    const recoveredUserIds = new Set(users.map((user) => user.id));
+    try {
+      const pageSize = 1000;
+      let page = 1;
+      let scanComplete = false;
+      while (page <= 10) {
+        const { data: pageData, error: listError } = await admin.auth.admin.listUsers({
+          page,
+          perPage: pageSize,
+        });
+        if (listError || !pageData?.users) {
+          cleanupErrors.push("AUTH_USER_RECOVERY_SCAN_" + safeError(listError));
+          break;
+        }
+        for (const candidate of pageData.users) {
+          const metadata = candidate.user_metadata || {};
+          const candidateEmail = String(candidate.email || "").toLowerCase();
+          const slug = metadata.company_scope === "aion" ? "aion"
+            : metadata.company_scope === "phunga" ? "phunga" : null;
+          if (
+            metadata.ehos_temporary_rls_test === true
+            && metadata.run_id === runId
+            && candidateEmail.startsWith("ehos-rls-")
+            && candidateEmail.endsWith("@example.invalid")
+            && slug
+          ) {
+            if (!recoveredUserIds.has(candidate.id)) {
+              users.push({ id: candidate.id, email: candidate.email || "", slug });
+              recoveredUserIds.add(candidate.id);
+            }
+            if (!membershipUserIds.includes(candidate.id)) membershipUserIds.push(candidate.id);
+          }
+        }
+        if (pageData.users.length < pageSize) {
+          scanComplete = true;
+          break;
+        }
+        page += 1;
+      }
+      if (!scanComplete) cleanupErrors.push("AUTH_USER_RECOVERY_SCAN_LIMIT_REACHED");
+    } catch (error) {
+      cleanupErrors.push("AUTH_USER_RECOVERY_SCAN_THROW_" + safeError(error));
+    }
+
     if (membershipUserIds.length) {
       try {
         const { error } = await admin.from("ehos_memberships").delete().in("user_id", membershipUserIds);
@@ -382,12 +429,26 @@ Deno.serve(async (request: Request) => {
         cleanupErrors.push("MEMBERSHIP_CLEANUP_VERIFY_THROW_" + safeError(error));
       }
     }
+
+    // Delete every discovered run-scoped account, then query Auth again to prove
+    // it is gone. A failed delete with a missing user is treated as already clean.
     for (const user of users) {
       try {
-        const { error } = await admin.auth.admin.deleteUser(user.id);
-        if (error) cleanupErrors.push("AUTH_USER_CLEANUP_" + safeError(error));
+        const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
+        const { data: verifyData, error: verifyError } = await admin.auth.admin.getUserById(user.id);
+        const verifyStatus = (verifyError as { status?: number } | null)?.status ?? null;
+        const verifyCode = (verifyError as { code?: string } | null)?.code ?? "";
+        const expectedNotFound = verifyStatus === 404 || verifyCode === "user_not_found";
+        if (verifyData?.user) {
+          cleanupErrors.push("AUTH_USER_CLEANUP_REMAINS");
+        } else if (verifyError && !expectedNotFound) {
+          cleanupErrors.push("AUTH_USER_CLEANUP_VERIFY_" + safeError(verifyError));
+        } else if (deleteError && !expectedNotFound && !verifyError) {
+          // Deletion response failed but the follow-up GET proves the user is gone.
+          // This is a successful cleanup outcome, not a residual identity.
+        }
       } catch (error) {
-        cleanupErrors.push("AUTH_USER_CLEANUP_THROW_" + safeError(error));
+        cleanupErrors.push("AUTH_USER_CLEANUP_VERIFY_THROW_" + safeError(error));
       }
     }
     try {
