@@ -46,7 +46,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 </div>
 <div id="factorSetup" class="hidden" style="margin-top:18px">
 <h2>Register authenticator</h2>
-<p class="note">Use an authenticator app that supports time-based one-time passwords (TOTP). Scan the QR code or enter the setup key manually. Keep the setup key private. The setup key is displayed only in this browser and is not sent to EHOS.</p>
+<p class="note">Use an authenticator app that supports time-based one-time passwords (TOTP). On this phone, choose manual setup key in your authenticator app. Keep the setup key private. It is displayed only in this browser and is not sent to EHOS.</p>
+<div id="pendingRecovery" class="hidden">
+<p class="note" id="pendingNote">An incomplete TOTP setup already exists. If you saved its key in your authenticator app, verify it below. If you did not save it, replace the incomplete setup to generate a fresh QR code and key. Replacing it invalidates the previous key.</p>
+<label for="existingCode">6-digit code from the previously saved authenticator key</label>
+<input id="existingCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<button id="verifyExisting">Verify existing authenticator</button>
+<button id="replacePending" class="secondary">Replace incomplete setup and show a new key</button>
+</div>
 <button id="enroll" class="secondary">Create TOTP enrollment</button>
 <div id="enrollment" class="hidden">
 <img id="totpqr" alt="TOTP enrollment QR code">
@@ -194,9 +201,16 @@ async function signIn() {
 async function listTotpFactors() {
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw error;
-  if (data && Array.isArray(data.totp)) return data.totp;
-  if (data && Array.isArray(data.all)) return data.all.filter((factor) => factor.factor_type === "totp");
-  return [];
+  // Union SDK grouped and aggregate collections so pending factors are not missed.
+  const candidates = [
+    ...(Array.isArray(data?.all) ? data.all : []),
+    ...(Array.isArray(data?.totp) ? data.totp : [])
+  ];
+  const unique = new Map();
+  for (const factor of candidates) {
+    if (factor && factor.factor_type === "totp" && factor.id) unique.set(factor.id, factor);
+  }
+  return [...unique.values()];
 }
 
 async function verifyMembership(userId) {
@@ -251,8 +265,17 @@ async function renderSession(session) {
     const pending = factors.find((factor) => factor.status !== "verified");
     currentFactorId = verified ? verified.id : null;
     pendingFactorId = pending ? pending.id : null;
-    $("mfaState").textContent = factorReadError ? "CHECK FAILED" : verified ? "VERIFIED" : pending ? "PENDING" : "NOT ENROLLED";
+    let nextLevel = null;
+    try {
+      const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!assurance.error) nextLevel = assurance.data?.nextLevel || null;
+    } catch (_) {}
+    const incomplete = !!pending || (!verified && nextLevel === "aal2");
+    $("mfaState").textContent = factorReadError ? "CHECK FAILED" : verified ? "VERIFIED" : incomplete ? "PENDING SETUP" : "NOT ENROLLED";
     show("factorSetup", !factorReadError && !verified);
+    show("pendingRecovery", !factorReadError && !verified && incomplete);
+    $("enroll").classList.toggle("hidden", incomplete);
+    $("replacePending").disabled = !pending;
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     $("runTests").disabled = aal !== "aal2";
     const membership = await verifyMembership(user.id);
@@ -278,10 +301,13 @@ async function createChallenge(factorId) {
 
 async function enrollTotp() {
   const button = $("enroll");
+  const replaceButton = $("replacePending");
   button.disabled = true;
+  if (replaceButton) replaceButton.disabled = true;
   try {
     const factors = await listTotpFactors();
-    for (const factor of factors.filter((item) => item.status !== "verified")) {
+    const incomplete = factors.filter((item) => item.status !== "verified");
+    for (const factor of incomplete) {
       const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
       if (error) throw error;
     }
@@ -290,16 +316,31 @@ async function enrollTotp() {
       friendlyName: "EHOS Founder Authenticator"
     });
     if (error) throw error;
+    if (!data?.id || !data?.totp?.qr_code || !data?.totp?.secret) {
+      throw new Error("Supabase did not return the TOTP QR code and setup key. Refresh the page before retrying; do not create another factor.");
+    }
     pendingFactorId = data.id;
+    currentFactorId = null;
+    activeChallengeId = null;
     $("totpqr").src = data.totp.qr_code;
     $("secret").textContent = data.totp.secret;
+    $("setupCode").value = "";
+    show("pendingRecovery", false);
     show("enrollment", true);
+    $("enroll").classList.add("hidden");
     await createChallenge(pendingFactorId);
-    setMessage("Authenticator generated. Scan the QR code and enter the current six-digit code to verify it. Keep the secret private.", "warn");
+    $("mfaState").textContent = "PENDING";
+    setMessage("Authenticator setup is ready. Add the setup key to your authenticator app, then enter its current six-digit code below. Keep this page open until the key is saved.", "warn");
   } catch (error) {
-    setMessage("TOTP enrollment failed: " + explainAuthError(error), "error");
+    const code = error && (error.code || error.error_code);
+    if (code === "mfa_factor_name_conflict" || /factor with the friendly name.*already exists/i.test(String(error?.message || ""))) {
+      setMessage("An unfinished authenticator factor already exists. The factor list did not clear it, so this attempt was stopped. Do not keep pressing Create. Refresh the page and use the incomplete-setup recovery control.", "error");
+    } else {
+      setMessage("TOTP setup failed: " + explainAuthError(error), "error");
+    }
   } finally {
     button.disabled = false;
+    if (replaceButton) replaceButton.disabled = false;
   }
 }
 
@@ -383,6 +424,8 @@ async function signOut() {
 async function boot() {
   $("sendLink").addEventListener("click", signIn);
   $("enroll").addEventListener("click", enrollTotp);
+  $("replacePending").addEventListener("click", enrollTotp);
+  $("verifyExisting").addEventListener("click", () => verifyTotp($("existingCode").value.trim()).catch((error) => setMessage("Existing authenticator verification failed: " + explainAuthError(error), "error")));
   $("verifySetup").addEventListener("click", () => verifyTotp($("setupCode").value.trim()).catch((error) => setMessage("TOTP verification failed: " + explainAuthError(error), "error")));
   $("verifyLogin").addEventListener("click", () => verifyTotp($("loginCode").value.trim()).catch((error) => setMessage("MFA challenge failed: " + explainAuthError(error), "error")));
   $("runTests").addEventListener("click", runAcceptanceSuite);
