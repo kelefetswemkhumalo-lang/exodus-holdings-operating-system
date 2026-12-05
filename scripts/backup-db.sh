@@ -9,7 +9,7 @@ umask 077
 # Prerequisites:
 # - Supabase CLI installed and authenticated (supabase login)
 # - Docker daemon available (Supabase CLI runs pg_dump in a container)
-# - Project database password available for the CLI's interactive prompt
+# - Project database password available for the CLI's interactive link prompt
 #
 # Usage:
 #   SUPABASE_PROJECT_REF=hcbavldplxzeetmvtymh ./scripts/backup-db.sh
@@ -46,13 +46,26 @@ OUT="$ROOT/$STAMP"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
 
-echo "Target project: $PROJECT_REF"
+# Isolate Supabase CLI project metadata in a temporary workspace.
+# The app repository's config and migration directory are never modified.
+WORKDIR="$(mktemp -d)"
+cleanup() {
+  rm -rf "$WORKDIR"
+}
+trap cleanup EXIT
+
+cd "$WORKDIR"
+supabase init --force
+
+echo "Linking to Supabase project: $PROJECT_REF"
 echo "The CLI may request the database password interactively. Do not paste it into chat or logs."
-echo "Creating schema export..."
-supabase db dump --remote="$PROJECT_REF" --schema=public,private --file="$OUT/schema.sql"
+supabase link --project-ref "$PROJECT_REF"
+
+echo "Creating application schema export..."
+supabase db dump --schema=public,private --file="$OUT/schema.sql"
 
 echo "Creating application data export..."
-supabase db dump --remote="$PROJECT_REF" --schema=public,private --data-only --use-copy --file="$OUT/data.sql"
+supabase db dump --schema=public,private --data-only --use-copy --file="$OUT/data.sql"
 
 (
   cd "$OUT"
