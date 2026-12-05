@@ -50,3 +50,10 @@ The live database `ehos_release_gates` table currently contains 10 records, all 
 ## Portfolio master-data exception
 
 The current live `ehos_companies` table contains Exodus Holdings, AION, PHUNGA and Future Ventures; AURA is absent. Do not treat AURA as provisioned or route its data through another entity. Add a separate company/workspace only after the founder confirms its legal/operating classification and ownership/control model, and after membership, RLS and subsidiary isolation tests are prepared.
+
+
+## Additional governance design checks
+
+- Evidence submission and dependency preparation are role-gated operational inputs; evidence verification and approval decisions are AAL2 founder actions.
+- Task dependency table uses same-company composite foreign keys on both task references; the RPC serializes dependency graph writes and rejects cycles.
+- AURA is not yet provisioned in the company register. It must not be routed through another entity; separate provisioning is pending founder-confirmed legal/operating classification and ownership/control.
