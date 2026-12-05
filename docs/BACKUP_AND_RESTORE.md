@@ -42,11 +42,11 @@ The repository includes scripts/backup-db.sh.
 
 It requires a PostgreSQL connection URL supplied at run time, uses the Supabase CLI, exports schema, data and roles separately, sets restrictive filesystem permissions, and generates a SHA-256 manifest. It writes outside the Git repository and does not upload files to any service.
 
-Run from a trusted POSIX shell with a supported Supabase CLI installation:
+Run from a trusted POSIX shell with the Supabase CLI authenticated by `supabase login` and a running Docker daemon:
 
-    SUPABASE_DB_URL='postgresql://...' ./scripts/backup-db.sh
+    SUPABASE_PROJECT_REF=hcbavldplxzeetmvtymh ./scripts/backup-db.sh
 
-The connection URL is a credential. Do not put it in command history, shared chat, GitHub, a public issue or the backup archive. Never paste the actual URL to the assistant.
+The CLI may request the database password in its interactive terminal prompt. Do not pass a full connection URL or password as a command-line argument, put it in shell history, shared chat, GitHub, a public issue or the backup archive. Never paste credentials to the assistant. The script checks that Docker is running before starting.
 
 The script has been committed but has NOT been executed. No backup artifact currently exists.
 
