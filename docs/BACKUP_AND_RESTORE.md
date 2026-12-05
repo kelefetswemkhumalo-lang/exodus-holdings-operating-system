@@ -114,3 +114,8 @@ A backup is useful only if it can be restored. The minimum proposed policy is:
 | Backup/restore release gate | BLOCKED |
 
 No statement in this document should be read as proof of a completed backup or restore.
+
+
+## Execution environment limitation
+
+The manual script requires a Supabase CLI installation and Docker because the CLI dump command runs pg_dump in a container. The current EHOS commissioning workflow is operated from an Android device and the connected tool environment does not provide a Docker-backed database dump. The script has therefore been committed but not executed. Do not attempt an incomplete SQL-editor export and call it a full backup.
