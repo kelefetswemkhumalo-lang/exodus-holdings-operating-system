@@ -29,3 +29,12 @@
 - `test_mode = true`
 
 **Release rule:** no operational or autonomous activation until gates have dated, reviewable evidence. A source file, successful schema diagnostic or synthetic test alone does not prove production readiness.
+
+
+## Verified closure — 5 December 2026
+
+- **G08 Protected HTTP acceptance: PASS.** Genuine founder browser request returned HTTP 200; Supabase logs verify the founder UUID and the authenticated database RPC also returned HTTP 200. The browser response confirms all 11 assertions true and rollback-only execution.
+- **G05/G06 Founder identity and AAL2: PASS.** Confirmed founder membership, verified TOTP factor and one AAL2 session.
+- **Post-test cleanliness: PASS.** Two persistent audit records, zero tasks, zero temporary test users; audit chain valid. The 37-record chain verification was within the rolled-back test transaction.
+
+The remaining release gates are unchanged: authenticated two-tenant isolation, full Chief of Staff dashboard, runtime/orchestration, watchdog and recovery, migration reproducibility, independent security review, and operational release approval. All execution controls remain fail-closed.
