@@ -80,7 +80,7 @@ These diagnostics are not a security certification.
 1. Replay all recovered migrations against an isolated, clean database and prove deterministic rebuild. No production migration will be replayed for this test.
 2. Complete the final two-browser-Auth-JWT isolation test (a transaction-local AION/PHUNGA authenticated-role simulation has passed), including cross-company read denials and revoked membership. The internal `private` schema itself is confirmed not exposed through the Data API.
 3. Complete independent review of SECURITY DEFINER functions and AAL2 classification; the `private` schema has already been confirmed outside the PostgREST exposed-schema list.
-4. Enable leaked-password protection in Supabase Auth and re-run the security advisor.
+4. Keep EHOS passwordless-only under the R0 constraint. Supabase documents leaked-password protection as Pro-plan-and-above; it is not included in Free. Do not upgrade or introduce password-based login merely to clear this advisor warning.
 5. Complete backup/restore, watchdog, stale-run recovery, idempotency and concurrency tests.
 6. Build approved write workflows only after the read-only dashboard and tenant boundary are independently validated.
 7. Commission one low-risk read-only operational pilot before any agent execution.
