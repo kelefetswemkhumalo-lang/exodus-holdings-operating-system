@@ -143,9 +143,33 @@ The Supabase Auth logs were inspected after the founder reported that opening th
 
 **Remaining proof:** the founder must request one new link using this deployed SDK build, then open the newest link in the same Chrome browser that initiated the request. Supabase PKCE stores the code verifier locally and exchanges a single-use authorisation code; the previous implicit-flow links are consumed and cannot validate the new PKCE path. A genuine founder AAL2 session and TOTP factor remain unproven.
 
+### 2.9 TOTP enrollment conflict diagnosis and recovery correction
+
+Supabase Auth logs and the live `auth.mfa_factors` table were inspected after the founder reached the AAL1 gateway screen.
+
+**Exact evidence (5 December 2026, SAST):**
+- At 20:20:11, `POST /factors` succeeded (HTTP 200) and created factor `5957109f-8aa6-43f2-8bb6-d611290fb5a6`, status `unverified`, friendly name `EHOS Founder Authenticator`.
+- At 20:20:12, `POST /factors/{id}/challenge` also succeeded (HTTP 200).
+- The database continued to show one unverified TOTP factor.
+- At 20:21:41 and 20:22:18, subsequent `POST /factors` requests failed with HTTP 422, code `mfa_factor_name_conflict`, because the same friendly name already existed.
+- The deployed UI displayed `NOT ENROLLED` and continued to present a create button. This did not match the server's actual pending-factor state.
+
+**Root cause:** the UI's factor enumeration preferred the grouped `data.totp` array and did not union it with the aggregate `data.all` collection. The pending factor was consequently not reliably discovered by the recovery logic. The create button also remained available after a successful factor creation, allowing repeat submissions to produce name-conflict errors.
+
+**Correction deployed (commit `6dac05b26da5b1995205b8a93261c8c972d62b78`; Render deploy `dep-dca5e529lscs73a83un0`):**
+- Factor listing now de-duplicates and unions aggregate and grouped SDK factor collections.
+- The account screen distinguishes `PENDING SETUP` from `NOT ENROLLED`.
+- If a pending factor exists, the gateway offers verification with a previously saved setup key.
+- If the setup key was not saved, the founder can explicitly replace the incomplete factor and generate a fresh QR code/secret. Replacement invalidates the previous setup.
+- Successful factor creation hides the create button while the QR/setup key is being displayed, preventing repeat submissions.
+- A friendly-name conflict now produces an explicit diagnostic rather than silently appearing as an enrolment failure.
+
+**Production verification:** Render deployment reached `live`; an isolated browser smoke test returned HTTP 200, loaded the official Supabase SDK, displayed the secure engine-ready status, and retained Global PAUSED, Integrations PAUSED, AI OFF and R0. This smoke test did not use the founder's private session and therefore does not prove the authenticated pending-factor recovery view end-to-end.
+
+**Remaining proof:** the current founder account still has one unverified TOTP factor. The authenticated founder must reload the new page, confirm it displays `PENDING SETUP`, and either verify the earlier key if it was saved or explicitly replace the incomplete factor to obtain a fresh key. No new sign-in email is required for this step.
 ## 3. What is not yet proven or built
 
-1. A fresh successful founder sign-in through the corrected PKCE SDK flow; existing successful sessions are AAL1 and do not prove the new browser flow.\n2. Founder TOTP enrolment and a genuine AAL2 session.
+1. Founder TOTP pending-factor recovery, verification and a genuine AAL2 session. The current factor exists but remains unverified.
 3. Protected acceptance suite run with the genuine founder session.
 4. Tenant isolation using two separate real Auth identities.
 5. Full role-aware Chief of Staff dashboard.
@@ -202,7 +226,7 @@ No paid AI/API/hosting/database/licence/add-on/overage or automatic billing is a
 6. Verified helper grants after migration.
 7. Re-ran the database quickcheck successfully.
 8. Re-ran public smoke tests: gateway HTTP 200; anonymous acceptance and retired endpoint requests rejected with HTTP 401.
-9. Recorded the current migration-source reproducibility gap and remaining release gates.\n10. Diagnosed successful implicit-flow sign-in events and consumed email-link replays from Supabase Auth logs.\n11. Replaced the handwritten browser Auth flow with pinned Supabase JS 2.120.0 PKCE handling and legacy-session migration.\n12. Corrected AAL claim normalization and made MFA-factor inspection non-destructive to an authenticated session.\n13. Verified the live SDK initialization and invalid-callback error path in an isolated production browser without sending email.
+9. Recorded the current migration-source reproducibility gap and remaining release gates.\n10. Diagnosed successful implicit-flow sign-in events and consumed email-link replays from Supabase Auth logs.\n11. Replaced the handwritten browser Auth flow with pinned Supabase JS 2.120.0 PKCE handling and legacy-session migration.\n12. Corrected AAL claim normalization and made MFA-factor inspection non-destructive to an authenticated session.\n13. Verified the live SDK initialization and invalid-callback error path in an isolated production browser without sending email.\n14. Diagnosed the unverified TOTP factor and HTTP 422 friendly-name conflict from Supabase Auth logs.\n15. Fixed pending-factor enumeration and added explicit verify-existing / replace-incomplete enrollment recovery controls.\n16. Verified the new Render release and unauthenticated production browser smoke test.
 
 ## 8. Final disposition
 
