@@ -98,6 +98,10 @@ let currentFactorId = null;
 let pendingFactorId = null;
 let activeChallengeId = null;
 let renderingSession = false;
+const CALLBACK_QUERY = new URLSearchParams(window.location.search);
+const CALLBACK_HASH = new URLSearchParams(window.location.hash.slice(1));
+const CALLBACK_PRESENT_AT_LOAD = CALLBACK_QUERY.has("code") || CALLBACK_HASH.has("access_token") || CALLBACK_QUERY.has("token_hash");
+const CALLBACK_ERROR_AT_LOAD = CALLBACK_QUERY.get("error_description") || CALLBACK_QUERY.get("error_code") || CALLBACK_HASH.get("error_description") || CALLBACK_HASH.get("error");
 
 function setMessage(text, kind = "") {
   const node = $("message");
@@ -233,25 +237,31 @@ async function renderSession(session) {
     $("identity").textContent = user.email + " · " + user.id;
     const aal = String(decodeAal(session.access_token)).toLowerCase();
     $("aal").textContent = aal.toUpperCase();
-    const factors = await listTotpFactors();
+    // Establish the authenticated account view before optional commissioning checks.
+    // A factor-list or membership-read failure must never erase a valid Supabase session.
+    show("authPanel", false);
+    show("accountPanel", true);
+    $("runTests").disabled = true;
+    $("sessionStatus").textContent = aal === "aal2" ? "FOUNDER · AAL2" : "FOUNDER · AAL1";
+    $("sessionStatus").className = aal === "aal2" ? "status ok" : "status warn";
+    let factors = [];
+    let factorReadError = null;
+    try { factors = await listTotpFactors(); } catch (error) { factorReadError = error; }
     const verified = factors.find((factor) => factor.status === "verified");
     const pending = factors.find((factor) => factor.status !== "verified");
     currentFactorId = verified ? verified.id : null;
     pendingFactorId = pending ? pending.id : null;
-    $("mfaState").textContent = verified ? "VERIFIED" : pending ? "PENDING" : "NOT ENROLLED";
-    show("authPanel", false);
-    show("accountPanel", true);
-    show("factorSetup", !verified);
-    show("factorChallenge", !!verified && aal !== "aal2");
+    $("mfaState").textContent = factorReadError ? "CHECK FAILED" : verified ? "VERIFIED" : pending ? "PENDING" : "NOT ENROLLED";
+    show("factorSetup", !factorReadError && !verified);
+    show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     $("runTests").disabled = aal !== "aal2";
-    $("sessionStatus").textContent = aal === "aal2" ? "FOUNDER · AAL2" : "FOUNDER · AAL1";
-    $("sessionStatus").className = aal === "aal2" ? "status ok" : "status warn";
     const membership = await verifyMembership(user.id);
-    if (aal === "aal2") {
+    if (factorReadError) {
+      setMessage("Founder identity is authenticated, but the MFA-factor status could not be read. Your session is preserved. Use Refresh commissioning status or retry after checking Auth service health. Detail: " + explainAuthError(factorReadError), "error");
+    } else if (aal === "aal2") {
       setMessage("Founder identity verified. MFA assurance is AAL2. " + membership, "good");
     } else if (verified) {
       setMessage("Founder identity verified. Complete the authenticator challenge to elevate this session to AAL2. " + membership, "warn");
-      // Challenge is created only when the founder submits a current authenticator code.
     } else {
       setMessage("Founder identity verified. Register a TOTP authenticator before governance tests can run. " + membership, "warn");
     }
@@ -421,7 +431,11 @@ async function boot() {
       return;
     }
 
-    await migrateLegacySession();
+    try {
+      await migrateLegacySession();
+    } catch (legacyError) {
+      setMessage("A session from an older gateway build could not be restored. It has been safely discarded; the new Supabase client is ready for a clean sign-in. Detail: " + explainAuthError(legacyError), "warn");
+    }
     const { data: migratedData, error: migratedError } = await supabase.auth.getSession();
     if (migratedError) throw migratedError;
     if (migratedData.session) {
@@ -429,10 +443,10 @@ async function boot() {
       return;
     }
 
-    const hasCallback = new URLSearchParams(window.location.search).has("code") ||
-      new URLSearchParams(window.location.hash.slice(1)).has("access_token");
-    if (hasCallback) {
-      setMessage("Supabase returned an authentication callback, but no valid session was restored. The SDK has handled the callback; inspect the exact error before requesting another link.", "error");
+    if (CALLBACK_ERROR_AT_LOAD) {
+      setMessage("Supabase rejected the sign-in callback: " + CALLBACK_ERROR_AT_LOAD + ". No authenticated session was established.", "error");
+    } else if (CALLBACK_PRESENT_AT_LOAD) {
+      setMessage("The email callback reached EHOS, but Supabase did not establish a session. This can happen when the link is opened in a different browser context or the link has already been used. The gateway has not requested another email.", "error");
     } else if (remainingCooldownMs() > 0) {
       $("sendLink").disabled = true;
       setMessage("No saved founder session is present. The email cooldown is active; check the latest email before requesting anything else.", "warn");
