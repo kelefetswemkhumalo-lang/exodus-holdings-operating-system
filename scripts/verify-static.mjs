@@ -37,6 +37,29 @@ if (moduleScripts.length === 1) {
   });
 }
 
+check("Dashboard SELECT columns match generated live database types", () => {
+  assert.equal(moduleScripts.length, 1);
+  const app = moduleScripts[0][1];
+  const specsStart = app.indexOf("const specs = [");
+  const specsEnd = app.indexOf("];", specsStart);
+  assert.ok(specsStart >= 0 && specsEnd > specsStart, "Dashboard query specifications not found");
+  const specs = [...app.slice(specsStart, specsEnd).matchAll(/\\["([^"]+)","(ehos_[^"]+)","([^"]+)"\\]/g)]
+    .map((match) => ({ table: match[2], columns: match[3].split(",") }));
+  assert.equal(specs.length, 10, "Expected exactly 10 dashboard data sources");
+  for (const spec of specs) {
+    const tableAnchor = "      " + spec.table + ": {";
+    const tableStart = databaseTypes.indexOf(tableAnchor);
+    assert.ok(tableStart >= 0, "Generated types missing table " + spec.table);
+    const rowStart = databaseTypes.indexOf("        Row: {", tableStart);
+    const rowEnd = databaseTypes.indexOf("        }\\n        ComputedFields:", rowStart);
+    assert.ok(rowStart >= 0 && rowEnd > rowStart, "Could not parse Row contract for " + spec.table);
+    const rowBlock = databaseTypes.slice(rowStart, rowEnd);
+    const declared = [...rowBlock.matchAll(/^          ([A-Za-z_][A-Za-z0-9_]*)\\s*:/gm)].map((match) => match[1]);
+    const missing = spec.columns.filter((column) => !declared.includes(column));
+    assert.deepEqual(missing, [], spec.table + " selects fields missing from generated types");
+  }
+});
+
 check("Official Supabase SDK is pinned", () => {
   assert.match(html, /@supabase\/supabase-js@/);
   assert.match(html, /SDK_VERSION\s*=\s*"2\.120\.0"/);
