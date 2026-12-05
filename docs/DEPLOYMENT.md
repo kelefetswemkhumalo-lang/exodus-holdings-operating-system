@@ -1,39 +1,45 @@
 # EHOS frontend deployment
 
-## Hosting decision
+## Live deployment
 
-Use a free static-site host that supports a private GitHub repository and is suitable for a commercial internal application. The Supabase project remains the backend.
-
-**GitHub Pages is not selected.** GitHub's current terms say Pages is not intended or permitted as free hosting for an online business, commercial software-as-a-service, or sites handling sensitive transactions. The repository is private and must remain private. Do not make it public merely to obtain free Pages hosting.
-
-A Render Static Site is the current candidate. It must be confirmed as a genuinely free static-site service before deployment. Do not create a paid web service, database, add-on, or automatic billing.
-
-## Static-site settings
-
+- URL: https://exodus-holdings-operating-system.onrender.com
+- Provider: Render Static Site
+- Service ID: `srv-dca1hkgjo6nc739tgak0`
 - Repository: `kelefetswemkhumalo-lang/exodus-holdings-operating-system`
 - Branch: `main`
-- Root directory: `web`
-- Build command: leave blank
-- Publish directory: `.`
-- Entry point: `index.html`
+- Publish directory: `web`
+- Build command: blank (plain HTML/CSS/JS)
+- First deployment ID: `dep-dca1hkojo6nc739tgbdg`
+- First deployment event: `deploy_ended / succeeded`
+- Public verification: HTTP 200, `text/html; charset=utf-8`, expected Founder Gateway markup present.
 
-No build step or package installation is required for the current static gateway.
+Render documents static sites as free to deploy. They still consume the workspace's included outbound bandwidth and build-pipeline allowances. Monitor usage; do not enable paid services, paid add-ons or overages. See https://render.com/docs/static-sites and https://render.com/docs/free.
 
-## Supabase Auth redirect
+## Supabase Auth redirect configuration — REQUIRED
 
-After the host assigns the final HTTPS site URL:
+The gateway requests passwordless email sign-in with `redirect_to` set to the exact current origin and path. Supabase only permits redirects matching the project's configured allow-list. This configuration has not been independently verified through the available management interface.
 
-1. Add that exact URL (and any required wildcard path) to Supabase Auth's allowed redirect URLs.
-2. Set the site URL to the canonical production URL if appropriate.
-3. Confirm the one-time email link redirects to the deployed site.
-4. Test sign-in, session refresh, sign-out, TOTP enrollment and AAL2 elevation.
-5. Do not expose any service-role key or TOTP material.
+In Supabase Dashboard → Authentication → URL Configuration:
 
-The application uses the Supabase publishable key. RLS and database privileges remain the authorization boundary.
+1. Set Site URL to `https://exodus-holdings-operating-system.onrender.com`.
+2. Add the exact Additional Redirect URL `https://exodus-holdings-operating-system.onrender.com/`.
+3. Save and verify the values remain present.
 
-## Do not activate
+Official documentation: https://supabase.com/docs/guides/auth/redirect-urls
 
-The frontend is a commissioning gateway, not the complete EHOS operating dashboard. Keep global pause, integration pause, AI execution OFF and test mode ON. No agent execution or money movement is available from this UI.
+Then:
+1. Open the live gateway.
+2. Request a one-time sign-in link for the configured founder identity.
+3. Open the newest email and complete sign-in.
+4. Enrol TOTP and verify a current code.
+5. Confirm the session reports AAL2.
+6. Run the protected rollback-only acceptance suite and retain the result.
+
+Do not expose a service-role key, user JWT, TOTP secret or recovery code. Never bypass MFA.
+
+## Application boundary
+
+The frontend is a commissioning gateway, not the complete EHOS operating dashboard. No agent execution or money movement is available from this UI. Keep global pause, integration pause and test mode enabled and AI execution disabled.
 
 ## Rollback
 
