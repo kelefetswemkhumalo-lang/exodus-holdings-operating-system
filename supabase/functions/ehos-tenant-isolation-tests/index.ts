@@ -52,17 +52,25 @@ async function restRows(
 ): Promise<Record<string, unknown>[]> {
   const target = new URL("/rest/v1/" + table, url);
   for (const [key, value] of Object.entries(parameters)) target.searchParams.set(key, value);
+  if (!target.searchParams.has("limit")) target.searchParams.set("limit", "1000");
   const response = await fetch(target, {
     method: "GET",
     headers: {
       "apikey": publishableKey,
       "Authorization": "Bearer " + accessToken,
       "Accept": "application/json",
+      "Prefer": "count=exact",
     },
+    cache: "no-store",
   });
   if (!response.ok) throw new Error("DATA_API_" + table.toUpperCase() + "_HTTP_" + response.status);
   const value = await response.json();
   if (!Array.isArray(value)) throw new Error("DATA_API_" + table.toUpperCase() + "_INVALID_RESPONSE");
+  const contentRange = response.headers.get("content-range");
+  const totalPart = contentRange?.split("/").at(-1);
+  if (totalPart && totalPart !== "*" && Number.isFinite(Number(totalPart)) && Number(totalPart) > value.length) {
+    throw new Error("DATA_API_" + table.toUpperCase() + "_RESULT_TRUNCATED");
+  }
   return value as Record<string, unknown>[];
 }
 
@@ -125,6 +133,13 @@ Deno.serve(async (request: Request) => {
   }
 
   const runId = crypto.randomUUID();
+  const { data: lockAcquired, error: lockError } = await admin.rpc(
+    "ehos_try_acquire_tenant_probe_lock",
+    { p_run_id: runId, p_lease_seconds: 600 },
+  );
+  if (lockError) return reply(origin, 503, { ok: false, error: "PROBE_LOCK_UNAVAILABLE_" + safeError(lockError) });
+  if (lockAcquired !== true) return reply(origin, 409, { ok: false, error: "TENANT_PROBE_ALREADY_RUNNING" });
+
   const users: Array<{ id: string; email: string; slug: "aion" | "phunga" }> = [];
   const membershipUserIds: string[] = [];
   const exceptionIds: string[] = [];
@@ -134,11 +149,14 @@ Deno.serve(async (request: Request) => {
   let auditCountAfter: number | null = null;
   let fatalError: string | null = null;
 
-  const { count: beforeCount } = await admin
-    .from("ehos_audit_events").select("id", { count: "exact", head: true });
-  auditCountBefore = beforeCount ?? null;
-
   try {
+    const { count: beforeCount, error: beforeCountError } = await admin
+      .from("ehos_audit_events").select("id", { count: "exact", head: true });
+    if (beforeCountError || beforeCount === null) {
+      throw new Error("AUDIT_BASELINE_UNAVAILABLE_" + safeError(beforeCountError));
+    }
+    auditCountBefore = beforeCount;
+
     const definitions = [
       { slug: "aion" as const, companyId: aion.id },
       { slug: "phunga" as const, companyId: phunga.id },
@@ -265,20 +283,48 @@ Deno.serve(async (request: Request) => {
     fatalError = error instanceof Error ? error.message : "TENANT_TEST_FAILED";
   } finally {
     if (exceptionIds.length) {
-      const { error } = await admin.from("ehos_exceptions").delete().in("id", exceptionIds);
-      if (error) cleanupErrors.push("EXCEPTION_CLEANUP_" + safeError(error));
+      try {
+        const { error } = await admin.from("ehos_exceptions").delete().in("id", exceptionIds);
+        if (error) cleanupErrors.push("EXCEPTION_CLEANUP_" + safeError(error));
+      } catch (error) {
+        cleanupErrors.push("EXCEPTION_CLEANUP_THROW_" + safeError(error));
+      }
     }
     if (membershipUserIds.length) {
-      const { error } = await admin.from("ehos_memberships").delete().in("user_id", membershipUserIds);
-      if (error) cleanupErrors.push("MEMBERSHIP_CLEANUP_" + safeError(error));
+      try {
+        const { error } = await admin.from("ehos_memberships").delete().in("user_id", membershipUserIds);
+        if (error) cleanupErrors.push("MEMBERSHIP_CLEANUP_" + safeError(error));
+      } catch (error) {
+        cleanupErrors.push("MEMBERSHIP_CLEANUP_THROW_" + safeError(error));
+      }
     }
     for (const user of users) {
-      const { error } = await admin.auth.admin.deleteUser(user.id);
-      if (error) cleanupErrors.push("AUTH_USER_CLEANUP_" + safeError(error));
+      try {
+        const { error } = await admin.auth.admin.deleteUser(user.id);
+        if (error) cleanupErrors.push("AUTH_USER_CLEANUP_" + safeError(error));
+      } catch (error) {
+        cleanupErrors.push("AUTH_USER_CLEANUP_THROW_" + safeError(error));
+      }
     }
-    const { count: afterCount } = await admin
-      .from("ehos_audit_events").select("id", { count: "exact", head: true });
-    auditCountAfter = afterCount ?? null;
+    try {
+      const { count: afterCount, error: afterCountError } = await admin
+        .from("ehos_audit_events").select("id", { count: "exact", head: true });
+      if (afterCountError) cleanupErrors.push("AUDIT_AFTER_COUNT_" + safeError(afterCountError));
+      auditCountAfter = afterCount ?? null;
+    } catch (error) {
+      cleanupErrors.push("AUDIT_AFTER_COUNT_THROW_" + safeError(error));
+    }
+    try {
+      const { data: released, error: releaseError } = await admin.rpc(
+        "ehos_release_tenant_probe_lock",
+        { p_run_id: runId },
+      );
+      if (releaseError || released !== true) {
+        cleanupErrors.push("PROBE_LOCK_RELEASE_" + safeError(releaseError));
+      }
+    } catch (error) {
+      cleanupErrors.push("PROBE_LOCK_RELEASE_THROW_" + safeError(error));
+    }
   }
 
   const auditUnchanged = auditCountBefore !== null && auditCountAfter !== null && auditCountBefore === auditCountAfter;
