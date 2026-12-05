@@ -62,3 +62,10 @@ Render can be rolled back to a previous successful static deployment or the last
 ## Backup and recovery constraint
 
 The Supabase organization is on the Free plan. Supabase does not provide automatic daily backups on this plan. The repository contains a manual logical export script and restore runbook, but neither has been executed. Do not describe production data as backed up or recoverable until an encrypted export is created and restored successfully to an isolated target. The Supabase CLI dump excludes managed Auth/Storage schemas and Storage file bytes; see docs/BACKUP_AND_RESTORE.md.
+
+
+## Free-plan continuity and usage limits
+
+- Supabase Free projects may pause after seven days of insufficient database activity. Continued use helps, but Supabase does not guarantee a specific request count will prevent pausing. The founder must monitor Supabase notification emails and restore the project from the Dashboard if paused.
+- Supabase Free provides no automatic database backups. The committed manual CLI export script requires a supported shell, Supabase CLI and Docker. It has not been run; no backup exists yet.
+- Render static sites are free to deploy but consume the workspace's included outbound bandwidth and build-pipeline allowance. Monitor usage in the Render Dashboard and stop before a paid overage. No paid overage is authorised.
