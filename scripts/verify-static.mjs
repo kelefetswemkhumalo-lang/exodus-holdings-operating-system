@@ -66,6 +66,9 @@ check("Chief of Staff read-only dashboard exists", () => {
   }
   assert.match(html, /RLS-scoped/);
   assert.match(html, /does not run agents or move money/i);
+  assert.ok(ids.includes("dashGateRegisterNotice"), "Formal release-register notice missing");
+  assert.match(html, /must only change through a governed verification workflow/i);
+  assert.match(html, /leaked-password protection is disabled/i);
 });
 
 check("Dashboard refresh path contains no direct database mutations", () => {
