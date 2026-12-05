@@ -64,7 +64,7 @@ These are source snapshots from the deployed configuration. Compare deployed ver
 ## Security and operational warnings
 
 - Supabase security advisor reports leaked-password protection disabled. It remains a configuration action.
-- Authenticated two-user tenant-isolation testing has not been performed.
+- Transaction-local two-company RLS simulation passed for AION/PHUNGA operator contexts under `authenticated`; separate real browser-issued Auth JWT testing remains outstanding.
 - PostgREST schema boundary tested directly: `Content-Profile: private` returned HTTP 406 `PGRST106`; the API error states that only `public` and `graphql_public` are exposed. The internal `private` schema is not exposed through the Data API.
 - No clean-database migration replay, backup/restore drill, watchdog recovery proof or independent penetration test is recorded.
 
