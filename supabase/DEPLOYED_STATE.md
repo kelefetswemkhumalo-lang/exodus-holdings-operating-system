@@ -155,3 +155,12 @@ The public functions disclose only bounded commissioning diagnostics. They do no
 ## Tenant isolation probe service-role grants — 5 December 2026
 
 Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` applied. service_role now has SELECT on `ehos_companies`, `ehos_audit_events`, `ehos_agents`, `ehos_release_gates`, plus SELECT/INSERT/DELETE on `ehos_memberships` and `ehos_exceptions`. It has no UPDATE grant on those fixture tables. Anon and authenticated permissions were not expanded; zero client DML/TRUNCATE grants remain across EHOS tables. The actual two-session tenant probe still awaits rerun.
+
+
+## Tenant probe v5 and browser retry controls — 5 December 2026
+
+- Live tenant probe Edge Function version 5; `verify_jwt=true`; committed source synchronised with deployed source.
+- Transient lookup failures before fixture creation return safe diagnostic code, upstream status, stage, `retryable=true`, and `fixtures_created=false`. A missing/inactive entity and missing founder membership remain non-retryable. The response does not contain SQL text or secrets.
+- Founder Gateway protected buttons require both AAL2 and a positively verified active Exodus founder membership. Only server-declared pre-fixture errors permit an in-page retry.
+- The service-role minimum table grant migration is committed. RLS/client grants are unchanged; service_role has no UPDATE privilege on temporary fixture tables.
+- Real two-tenant Auth probe remains pending founder browser invocation.

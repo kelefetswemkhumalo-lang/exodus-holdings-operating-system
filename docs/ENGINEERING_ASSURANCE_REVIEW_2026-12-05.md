@@ -487,6 +487,14 @@ The lease acquire/deny/release behaviour was tested in the database: first acqui
 
 **Correction applied:** migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants service_role SELECT on companies, audit events, agents and release gates; and SELECT/INSERT/DELETE on memberships and exceptions. No UPDATE/UPSERT privileges were granted. The anon and authenticated grants were unchanged; a post-migration catalogue query reports zero client INSERT/UPDATE/DELETE/TRUNCATE privileges on EHOS tables.
 
-**Probe diagnostic improvement:** Edge Function version 4 separates PostgREST/API failures from a genuinely missing/inactive Exodus row and returns only a safe error class, upstream HTTP status and stage. It does not expose database error text, access tokens or secrets.
+**Probe diagnostic improvement:** Edge Function version 5 separates PostgREST/API failures from a genuinely missing/inactive Exodus row and returns only a safe error class, upstream HTTP status and stage. It does not expose database error text, access tokens or secrets.
 
 **Verification still required:** the migration and function deployment are live, and PostgreSQL privilege checks pass. The real-auth tenant-isolation probe has not yet been rerun after the correction. Keep gate G11 PARTIAL until the founder's AAL2 browser invokes the probe and it returns `ok=true`, all RLS assertions pass, cleanup completes, audit count is unchanged, and independent SQL queries confirm zero temporary users, memberships, exceptions and active leases.
+
+
+### Tenant test button retry and authorization hardening
+
+- Founder membership is now tracked as a separate browser authorization state and is required alongside AAL2 to enable both protected test buttons.
+- The tenant-probe button requires active founder membership at invocation, not merely on initial render.
+- The button becomes retryable in the same page only when the server explicitly returns `retryable=true` and `fixtures_created=false`. Network-ambiguous or post-fixture failures remain locked until reviewed; cleanup errors explicitly prohibit retry.
+- Tenant probe Edge Function v5 separates transient service-role lookup failures from absent/inactive entities and distinguishes a failed founder-membership query from a missing founder membership.

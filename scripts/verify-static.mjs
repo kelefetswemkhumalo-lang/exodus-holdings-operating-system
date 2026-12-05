@@ -83,6 +83,11 @@ check("Founder identity, Exodus membership and AAL2 are jointly enforced", () =>
   assert.match(html, /const isFounder = membership\.isFounder === true/);
   assert.match(html, /runTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"\s*\|\|\s*!isFounder/);
   assert.match(html, /show\("workspacePanel",\s*isFounder\)/);
+  assert.match(html, /let founderMembershipVerified = false/);
+  assert.match(html, /runTenantTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"\s*\|\|\s*!isFounder\s*\|\|\s*tenantTestStarted/);
+  assert.match(html, /if \(!founderMembershipVerified\)/);
+  assert.match(html, /body\.retryable === true && body\.fixtures_created === false/);
+  assert.match(html, /!founderMembershipVerified/);
 });
 
 check("Free-plan Auth warning preserves passwordless-only sign-in", () => {

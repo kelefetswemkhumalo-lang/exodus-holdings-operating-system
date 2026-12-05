@@ -117,3 +117,6 @@ A transaction-local simulation of separate AION and PHUNGA operators under the a
 ## Tenant-isolation commissioning status
 
 The first two-auth probe attempt exposed a service-role table-grant gap, not missing Exodus company data. The gap is fixed by the minimum-grant migration. The probe now returns a safe diagnostic code and is ready for a founder-AAL2 rerun. Do not mark tenant isolation complete until the real probe passes and cleanup is independently verified.
+
+
+The tenant-isolation probe is version 5. The Founder Gateway requires AAL2 and active Exodus founder membership for protected test actions. Only an explicit pre-fixture transient failure is retryable in-page; all uncertain fixture/cleanup states stay locked pending review.

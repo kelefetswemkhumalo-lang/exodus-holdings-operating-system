@@ -123,6 +123,8 @@ Deno.serve(async (request: Request) => {
       diagnostic,
       upstream_status: status,
       stage: "SERVICE_ROLE_COMPANY_SELECT",
+      retryable: true,
+      fixtures_created: false,
     });
   }
   if (!exodus?.id) {
@@ -137,8 +139,24 @@ Deno.serve(async (request: Request) => {
     .from("ehos_memberships").select("id")
     .eq("company_id", exodus.id).eq("user_id", founder.id)
     .eq("role_code", "founder").eq("is_active", true).maybeSingle();
-  if (membershipError || !founderMembership) {
-    return reply(origin, 403, { ok: false, error: "ACTIVE_EXODUS_FOUNDER_MEMBERSHIP_REQUIRED" });
+  if (membershipError) {
+    return reply(origin, 503, {
+      ok: false,
+      error: "EXODUS_FOUNDER_MEMBERSHIP_LOOKUP_FAILED",
+      diagnostic: safeError(membershipError),
+      upstream_status: (membershipError as { status?: number }).status ?? null,
+      stage: "SERVICE_ROLE_MEMBERSHIP_SELECT",
+      retryable: true,
+      fixtures_created: false,
+    });
+  }
+  if (!founderMembership) {
+    return reply(origin, 403, {
+      ok: false,
+      error: "ACTIVE_EXODUS_FOUNDER_MEMBERSHIP_REQUIRED",
+      retryable: false,
+      fixtures_created: false,
+    });
   }
 
   const { data: aion, error: aionError } = await admin
@@ -152,6 +170,8 @@ Deno.serve(async (request: Request) => {
       diagnostic: aionError ? safeError(aionError) : safeError(phungaError),
       upstream_status: ((aionError || phungaError) as { status?: number }).status ?? null,
       stage: aionError ? "SERVICE_ROLE_AION_SELECT" : "SERVICE_ROLE_PHUNGA_SELECT",
+      retryable: true,
+      fixtures_created: false,
     });
   }
   if (!aion?.id || !phunga?.id) {
@@ -167,8 +187,19 @@ Deno.serve(async (request: Request) => {
     "ehos_try_acquire_tenant_probe_lock",
     { p_run_id: runId, p_lease_seconds: 600 },
   );
-  if (lockError) return reply(origin, 503, { ok: false, error: "PROBE_LOCK_UNAVAILABLE_" + safeError(lockError) });
-  if (lockAcquired !== true) return reply(origin, 409, { ok: false, error: "TENANT_PROBE_ALREADY_RUNNING" });
+  if (lockError) return reply(origin, 503, {
+    ok: false,
+    error: "PROBE_LOCK_UNAVAILABLE",
+    diagnostic: safeError(lockError),
+    retryable: true,
+    fixtures_created: false,
+  });
+  if (lockAcquired !== true) return reply(origin, 409, {
+    ok: false,
+    error: "TENANT_PROBE_ALREADY_RUNNING",
+    retryable: false,
+    fixtures_created: false,
+  });
 
   const users: Array<{ id: string; email: string; slug: "aion" | "phunga" }> = [];
   const membershipUserIds: string[] = [];

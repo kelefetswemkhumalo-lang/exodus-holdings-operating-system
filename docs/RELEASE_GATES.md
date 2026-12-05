@@ -126,10 +126,19 @@ Founder authentication and the protected browser-to-database acceptance path are
 
 ## Deployed Edge Function source parity
 - All six active Supabase Edge Function source entrypoints were retrieved from the deployed project and compared to the corresponding GitHub files: **6/6 exact matches**.
-- Versions: ehos-app v4 (JWT required), ehos-console v5 (public read-only), ehos-founder-invite-once v2 (JWT required, inert), ehos-quickcheck v3 (public read-only), ehos-acceptance-tests v2 (JWT required), ehos-tenant-isolation-tests v3 (JWT required).
+- Versions: ehos-app v4 (JWT required), ehos-console v5 (public read-only), ehos-founder-invite-once v2 (JWT required, inert), ehos-quickcheck v3 (public read-only), ehos-acceptance-tests v2 (JWT required), ehos-tenant-isolation-tests v5 (JWT required).
 - The real-session tenant-isolation function remains temporary and not yet invoked; retire after successful proof and residue verification.
 
 
 ## Tenant-isolation probe incident — 5 December 2026
 
-The first real-Auth probe stopped before creating test fixtures with `EXODUS_COMPANY_LOOKUP_FAILED`. Live PostgreSQL confirmed the active Exodus row existed. The service_role had BYPASSRLS but lacked table SELECT/INSERT/DELETE privileges on the probe's required EHOS relations. Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants only the minimum probe permissions; no client write grants and no UPDATE privileges were added. Edge Function v4 reports safe API diagnostic codes. G11 remains PARTIAL pending a successful founder-AAL2 browser rerun and independent cleanup verification.
+The first real-Auth probe stopped before creating test fixtures with `EXODUS_COMPANY_LOOKUP_FAILED`. Live PostgreSQL confirmed the active Exodus row existed. The service_role had BYPASSRLS but lacked table SELECT/INSERT/DELETE privileges on the probe's required EHOS relations. Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants only the minimum probe permissions; no client write grants and no UPDATE privileges were added. Edge Function v5 reports safe API diagnostic codes and marks only pre-fixture failures retryable. G11 remains PARTIAL pending a successful founder-AAL2 browser rerun and independent cleanup verification.
+
+
+## Tenant probe v5 and founder UI authorization gate
+
+- Tenant-isolation Edge Function live version: **5**, JWT verification required.
+- Pre-fixture service-role errors are explicitly marked retryable only when `fixtures_created=false`; missing entities, existing leases and any post-fixture failure are not retryable by default.
+- Founder Gateway tracks active Exodus membership independently and requires it with AAL2 before enabling either protected test.
+- In-page retry is enabled only for a server-declared safe preflight failure. Ambiguous network failures and cleanup errors remain blocked.
+- G11 stays PARTIAL pending one successful real-founder invocation and zero-residue verification.
