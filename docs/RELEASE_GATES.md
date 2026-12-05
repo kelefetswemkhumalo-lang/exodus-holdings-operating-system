@@ -2,19 +2,28 @@
 
 | Gate | State | Evidence required |
 |---|---|---|
-| G01 Git source control | PASS — FOUNDATION | Private repository connected; founder gateway and governance docs committed |
-| G02 Static hosting | PASS — INITIAL DEPLOY | Render static site deployed; latest build and deploy events succeeded; public HTTPS returned HTTP 200 |
-| G03 Database foundation | COMMISSIONED | 31 EHOS tables; all 31 report RLS enabled and forced; policies and diagnostics retained |
-| G04 RPC privilege boundary | DATABASE CHECKS PASS | Governed RPC and no direct client DML checks; independent security review remains |
+| G01 Git source control | PARTIAL | Deployed Edge Function snapshots and latest hardening migration committed; original SQL for first 13 applied migrations remains absent |
+| G02 Static hosting | PASS — INITIAL DEPLOY | Render static site live; public HTTPS smoke test HTTP 200; OTP cooldown visible in deployed source |
+| G03 Database foundation | PASS — DIAGNOSTIC | 31 EHOS tables; all report RLS enabled and forced; 31 SELECT policies; direct client DML denied |
+| G04 RPC privilege boundary | PASS — CHECKED | Anonymous EXECUTE removed from private helper RPCs not requiring it; authenticated grants preserved; quickcheck passes |
 | G05 Rollback acceptance | SYNTHETIC PASS | 11 assertions passed in rollback-only transaction; real founder AAL2 invocation still required |
 | G06 Founder identity/membership | PASS | Founder email confirmed; active Exodus membership with founder role verified |
-| G07 Production Auth redirect | PASS — API VALIDATED | Supabase Auth accepted a passwordless request with exact Render redirect URL; email delivery and user click remain unverified |
-| G08 Founder TOTP/AAL2 | BLOCKED | No TOTP factor enrolled at last database verification; founder must enrol and verify via live gateway |
+| G07 Production Auth redirect | PASS — API VALIDATED | Supabase Auth accepted exact Render redirect; actual mailbox delivery and link use remain unverified |
+| G08 Founder TOTP/AAL2 | BLOCKED | Founder must enrol TOTP and prove a genuine AAL2 session |
 | G09 Authenticated acceptance suite | BLOCKED | Requires genuine founder JWT and AAL2 session |
 | G10 Tenant isolation | BLOCKED | Two real Auth identities tested through actual Data API sessions |
 | G11 Web command UI | BLOCKED | Founder Gateway only; full role-aware Chief of Staff dashboard not built |
-| G12 AI runtime | OFF | Strict schema, provider allowlist, R0 quota enforcement, idempotency, approvals and kill-switch tests |
-| G13 Watchdog/operations | BLOCKED | Recovery, deduplication, schedule, alerts and operational runbook |
-| G14 Backup/legal/release | BLOCKED | Restore drill, audit re-verification, independent security and legal review, founder release approval |
+| G12 AI runtime | OFF | No commissioned runtime; strict schemas, R0 quota enforcement, idempotency, approvals and kill-switch tests required |
+| G13 Watchdog/operations | BLOCKED | Recovery, deduplication, schedule, alerts, backup/restore and runbook not proven |
+| G14 Security and legal assurance | BLOCKED | Leaked-password protection warning; independent security review and workflow-specific legal/compliance review outstanding |
+| G15 Operational release | HOLD | Founder release approval required after all applicable gates pass |
 
-**Release rule:** keep `global_pause`, `integration_pause`, and `test_mode` enabled and `ai_execution_enabled` disabled until relevant gates have passed with dated, reviewable evidence.
+## Active fail-closed controls
+
+- `global_pause = true`
+- `integration_pause = true`
+- `ai_execution_enabled = false`
+- `require_mfa_for_governance = true`
+- `test_mode = true`
+
+**Release rule:** no operational or autonomous activation until gates have dated, reviewable evidence. A source file, green smoke test or schema diagnostic alone does not prove production readiness.
