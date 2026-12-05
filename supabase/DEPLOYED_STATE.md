@@ -134,3 +134,19 @@ A rollback-only transaction-local RLS simulation used two synthetic operator sub
 - `ehos-tenant-isolation-tests` — version 2; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and attempts automatic cleanup in a `finally` block.
 - Endpoint negative checks: allowed origin preflight 204; hostile origin 403; anonymous POST 401.
 - **Not yet executed with a genuine founder browser JWT.** Database inspection currently shows zero temporary users, memberships or sentinel exceptions. Retire the endpoint and remove the UI control immediately after the successful real-session test and cleanup verification.
+
+
+## Deployed Edge Function source parity — 5 December 2026
+
+All six active Edge Function entrypoints were retrieved from the live Supabase deployment and compared with the corresponding committed GitHub `index.ts` files. Result: **6/6 exact source matches**.
+
+| Function | Live version | JWT verification | Source parity |
+|---|---:|---|---|
+| `ehos-app` | 4 | Required | Exact |
+| `ehos-console` | 5 | Disabled — public read-only diagnostic | Exact |
+| `ehos-founder-invite-once` | 2 | Required — inert 410 | Exact |
+| `ehos-quickcheck` | 3 | Disabled — public read-only diagnostic | Exact |
+| `ehos-acceptance-tests` | 2 | Required | Exact |
+| `ehos-tenant-isolation-tests` | 3 | Required | Exact |
+
+The public functions disclose only bounded commissioning diagnostics. They do not provide authenticated tenant data, credentials or write paths. The temporary tenant probe must be retired after a successful real-session test and independent cleanup verification.
