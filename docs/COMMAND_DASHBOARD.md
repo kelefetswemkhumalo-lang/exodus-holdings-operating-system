@@ -60,3 +60,7 @@ GitHub's engineering assurance report records supporting commissioning evidence,
 The Governance view also displays the current Supabase advisor warning that leaked-password protection is disabled. This is a platform Auth configuration warning, not a magic-link failure. Enable it before password-based sign-in is introduced.
 
 The Supabase Data API schema boundary was checked on 5 December 2026: a request with `Content-Profile: private` returned PostgREST `PGRST106` and stated that only `public` and `graphql_public` are exposed. This is direct negative evidence that the internal `private` schema is not exposed through the Data API.
+
+## Portfolio register exception
+
+The current production entity register returns four records: Exodus Holdings (group parent), AION (operating venture), PHUNGA (operating venture) and Future Ventures (template). **AURA is not present in the current EHOS company register.** The Portfolio view flags this as an exception and warns against routing AURA operations or records through another entity. No AURA company row is created automatically; its workspace should be provisioned only after the founder confirms its legal/operating classification, ownership and control model.
