@@ -64,3 +64,12 @@ The Supabase Data API schema boundary was checked on 5 December 2026: a request 
 ## Portfolio register exception
 
 The current production entity register returns four records: Exodus Holdings (group parent), AION (operating venture), PHUNGA (operating venture) and Future Ventures (template). **AURA is not present in the current EHOS company register.** The Portfolio view flags this as an exception and warns against routing AURA operations or records through another entity. No AURA company row is created automatically; its workspace should be provisioned only after the founder confirms its legal/operating classification, ownership and control model.
+
+
+## RPC authority model (observed server definitions)
+
+The dashboard is read-only. In the current database, AAL2 is enforced for task creation when the governance MFA control is enabled, founder submission, evidence verification, founder approval decisions, compliance review resolution, and task cancellation/blocking transitions. Evidence submission and task dependency preparation are authenticated company-role operations but are not approval/verification decisions. The dependency table has composite company-scoped foreign keys for both task references and the RPC uses a company-scoped advisory transaction lock plus recursive cycle detection.
+
+## Portfolio exception
+
+AURA is absent from the current company register. The dashboard flags this explicitly; it does not silently place AURA under AION, PHUNGA or another entity. Provision only after legal/operating classification and ownership/control are confirmed.
