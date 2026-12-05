@@ -109,6 +109,9 @@ check("Backup script is no-cost, split-scope and secret-safe", () => {
   assert.match(backupScript, /--role-only/);
   assert.match(backupScript, /SHA256SUMS/);
   assert.match(backupScript, /umask 077/);
+  assert.match(backupScript, /SUPABASE_PROJECT_REF/);
+  assert.match(backupScript, /docker info/);
+  assert.doesNotMatch(backupScript, /SUPABASE_DB_URL/);
   assert.doesNotMatch(backupScript, /sb_secret_[A-Za-z0-9_-]{16,}|service_role[=:][A-Za-z0-9_-]{16,}/i);
 });
 
@@ -118,6 +121,8 @@ check("Backup runbook records incomplete backup and restore state", () => {
   assert.match(backupDoc, /isolated disposable/i);
   assert.match(backupDoc, /Auth and Storage schemas/i);
   assert.match(backupDoc, /BLOCKED/);
+  assert.match(backupDoc, /SUPABASE_PROJECT_REF/);
+  assert.match(backupDoc, /Docker daemon/);
 });
 
 check("Execution remains fail-closed in the visible commissioning posture", () => {
