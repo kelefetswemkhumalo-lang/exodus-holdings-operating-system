@@ -36,7 +36,7 @@ const moduleScripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/scri
 check("Exactly one application module exists", () => assert.equal(moduleScripts.length, 1));
 if (moduleScripts.length === 1) {
   check("Application JavaScript parses without syntax errors", () => {
-    new Script(moduleScripts[0][1], { filename: "web/index.html#module" });
+    new Script("async function ehosApplicationModuleSyntaxCheck() {\n" + moduleScripts[0][1] + "\n}", { filename: "web/index.html#module" });
   });
 }
 
