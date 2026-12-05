@@ -61,3 +61,13 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Manual backup script `scripts/backup-db.sh` and restore standard `docs/BACKUP_AND_RESTORE.md` committed under the R0 rule.
 - Backup script not executed; no backup artifact created; restore drill not executed. This is deliberately recorded as BLOCKED.
 - Supabase Free does not include automatic database backups; manual CLI logical exports are required. Managed Auth/Storage and secrets need separate recovery.
+
+
+## Free-tier capacity snapshot — 5 December 2026
+
+- Supabase organization plan: Free.
+- Database size: 14,571,187 bytes (approximately 14 MB), against the current published 500 MB Free-plan database allowance.
+- Private Storage bucket `ehos-web`: one HTML object, 13,130 bytes; bucket is not public.
+- Supabase Free project inactivity policy: may pause after seven days of insufficient database activity.
+- Render bandwidth metric returned six hourly observations for the sampled 30-day query, totalling approximately 1.16 MB across the returned points. The metric response was sparse and does not establish the complete monthly billing total; monitor the Render Dashboard for authoritative workspace usage.
+- No paid overage is authorized.
