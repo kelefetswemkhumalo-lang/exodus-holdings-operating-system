@@ -18,7 +18,7 @@
 | G14 AI runtime | OFF | No commissioned runtime; strict schemas, R0 quotas, idempotency, approvals and kill-switch tests required |
 | G15 Watchdog/operations | BLOCKED | Recovery, deduplication, schedule, alerts, backup/restore and runbook not proven |
 | G16 Clean migration replay | BLOCKED — SOURCE AVAILABLE | All 16 source files exact-match production ledger (143,971 SQL characters); isolated disposable-database replay and schema diff remain pending |
-| G17 Security/legal assurance | BLOCKED | Leaked-password protection warning; private-schema exposure check, independent security review and workflow-specific legal review outstanding |
+| G17 Security/legal assurance | BLOCKED — R0 PLATFORM LIMIT | Leaked-password protection is Pro+ only and unavailable on Free; EHOS must remain passwordless-only. Independent security review and workflow-specific legal review remain outstanding |
 | G18 Operational release | HOLD | Founder release approval after all applicable gates pass |
 | G19 Future public object privileges | PASS — DEFAULT ACL HARDENED | `postgres`-owned future `public` tables, sequences and functions no longer inherit privileges for PUBLIC/anon/authenticated; current EHOS client DML remains zero |
 | G20 Static frontend assurance | PASS — ISOLATED V8 HARNESS | 19 source-level assertions passed; exact GitHub files tested; native Node CLI and paid CI remain unrun by design in this session |
@@ -41,7 +41,7 @@ The live `ehos_release_gates` table contains 10 records, all currently `PENDING`
 ## Additional security verification
 
 - PostgREST private-schema exposure: negative check returned `PGRST106`, indicating only `public` and `graphql_public` are exposed.
-- Supabase security advisor warning `auth_leaked_password_protection` remains open. This must be addressed before password-based authentication is offered.
+- Supabase security advisor warning `auth_leaked_password_protection` remains open. Supabase documents the control as Pro+ only; it is unavailable on the current Free plan. Do not upgrade under the R0 budget. Keep EHOS passwordless-only and do not expose a password-login flow.
 
 
 ## Database gate register state — 5 December 2026
