@@ -92,3 +92,13 @@ The full operating system remains on HOLD. Do not infer production readiness fro
 ## Backup and recovery posture
 
 The Supabase organization is on the Free plan, which does not provide automatic database backups. A manual CLI export script and restore runbook have been committed, but no backup artifact or isolated restore drill has yet been executed. Treat backup/restore as BLOCKED until a verified, encrypted export and clean restore are evidenced. Supabase-managed Auth/Storage and project secrets require separate recovery procedures.
+
+
+## Current Free-plan capacity snapshot
+
+- Supabase organization plan: Free.
+- Database size at 5 December 2026 final check: approximately 14 MB against the published 500 MB Free-plan database allowance.
+- One private Storage bucket (`ehos-web`) contains one 13,130-byte HTML test object; no customer documents are stored there.
+- Supabase Free projects can pause after seven days of insufficient database activity. The application should be used and monitored; this is not guaranteed uptime.
+- Render static hosting is free to deploy but uses finite monthly bandwidth and build-pipeline allowances. Stop before paid overage; R0 does not authorize it.
+- Supabase Free does not include automatic database backups. The manual CLI script requires a supported shell, Supabase CLI and Docker; it has not been run.
