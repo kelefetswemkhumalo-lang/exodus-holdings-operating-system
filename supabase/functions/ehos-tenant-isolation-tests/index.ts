@@ -114,7 +114,24 @@ Deno.serve(async (request: Request) => {
   // Verify the founder's group authority independently of client-supplied claims.
   const { data: exodus, error: exodusError } = await admin
     .from("ehos_companies").select("id").eq("slug", "exodus").eq("is_active", true).maybeSingle();
-  if (exodusError || !exodus?.id) return reply(origin, 503, { ok: false, error: "EXODUS_COMPANY_LOOKUP_FAILED" });
+  if (exodusError) {
+    const diagnostic = safeError(exodusError);
+    const status = (exodusError as { status?: number }).status ?? null;
+    return reply(origin, 503, {
+      ok: false,
+      error: "EXODUS_COMPANY_LOOKUP_FAILED",
+      diagnostic,
+      upstream_status: status,
+      stage: "SERVICE_ROLE_COMPANY_SELECT",
+    });
+  }
+  if (!exodus?.id) {
+    return reply(origin, 503, {
+      ok: false,
+      error: "EXODUS_COMPANY_NOT_FOUND_OR_INACTIVE",
+      stage: "SERVICE_ROLE_COMPANY_SELECT",
+    });
+  }
 
   const { data: founderMembership, error: membershipError } = await admin
     .from("ehos_memberships").select("id")
@@ -128,8 +145,21 @@ Deno.serve(async (request: Request) => {
     .from("ehos_companies").select("id").eq("slug", "aion").eq("is_active", true).maybeSingle();
   const { data: phunga, error: phungaError } = await admin
     .from("ehos_companies").select("id").eq("slug", "phunga").eq("is_active", true).maybeSingle();
-  if (aionError || phungaError || !aion?.id || !phunga?.id) {
-    return reply(origin, 409, { ok: false, error: "AION_AND_PHUNGA_TEST_ENTITIES_REQUIRED" });
+  if (aionError || phungaError) {
+    return reply(origin, 503, {
+      ok: false,
+      error: "TENANT_TEST_ENTITY_LOOKUP_FAILED",
+      diagnostic: aionError ? safeError(aionError) : safeError(phungaError),
+      upstream_status: ((aionError || phungaError) as { status?: number }).status ?? null,
+      stage: aionError ? "SERVICE_ROLE_AION_SELECT" : "SERVICE_ROLE_PHUNGA_SELECT",
+    });
+  }
+  if (!aion?.id || !phunga?.id) {
+    return reply(origin, 409, {
+      ok: false,
+      error: "AION_AND_PHUNGA_TEST_ENTITIES_REQUIRED",
+      missing: [!aion?.id ? "aion" : null, !phunga?.id ? "phunga" : null].filter(Boolean),
+    });
   }
 
   const runId = crypto.randomUUID();

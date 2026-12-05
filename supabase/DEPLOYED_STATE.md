@@ -150,3 +150,8 @@ All six active Edge Function entrypoints were retrieved from the live Supabase d
 | `ehos-tenant-isolation-tests` | 3 | Required | Exact |
 
 The public functions disclose only bounded commissioning diagnostics. They do not provide authenticated tenant data, credentials or write paths. The temporary tenant probe must be retired after a successful real-session test and independent cleanup verification.
+
+
+## Tenant isolation probe service-role grants — 5 December 2026
+
+Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` applied. service_role now has SELECT on `ehos_companies`, `ehos_audit_events`, `ehos_agents`, `ehos_release_gates`, plus SELECT/INSERT/DELETE on `ehos_memberships` and `ehos_exceptions`. It has no UPDATE grant on those fixture tables. Anon and authenticated permissions were not expanded; zero client DML/TRUNCATE grants remain across EHOS tables. The actual two-session tenant probe still awaits rerun.

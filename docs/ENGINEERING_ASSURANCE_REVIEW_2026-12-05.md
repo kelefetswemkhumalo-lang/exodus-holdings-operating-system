@@ -477,3 +477,16 @@ The lease acquire/deny/release behaviour was tested in the database: first acqui
 - Negative tests: expected origin preflight HTTP 204; hostile origin HTTP 403; anonymous POST HTTP 401.
 - The live database has zero synthetic probe users, memberships, sentinel exceptions, probe locks or test tasks; the persistent audit table remains at two records and the audit chain is valid.
 - **The real-session tenant probe has not been invoked.** It still requires the founder's existing AAL2 browser session to click the one-time test control. G11 remains PARTIAL until the response returns `ok=true`, cleanup completes, audit count remains unchanged, and residue is independently verified.
+
+
+## Tenant isolation probe defect and correction — 5 December 2026
+
+**Reported failure:** `EXODUS_COMPANY_LOOKUP_FAILED` from the temporary two-authenticated-user tenant-isolation probe.
+
+**Root cause proven from live PostgreSQL privileges:** the `service_role` had `BYPASSRLS = true` and public-schema USAGE, but had no table-level SELECT privilege on `public.ehos_companies`. Row-level security bypass does not imply SQL table privileges. The active `exodus` row was present and unique, so this was not missing master data or a founder-membership defect. The same grant gap would also have blocked later fixture creation/cleanup on memberships and exceptions.
+
+**Correction applied:** migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants service_role SELECT on companies, audit events, agents and release gates; and SELECT/INSERT/DELETE on memberships and exceptions. No UPDATE/UPSERT privileges were granted. The anon and authenticated grants were unchanged; a post-migration catalogue query reports zero client INSERT/UPDATE/DELETE/TRUNCATE privileges on EHOS tables.
+
+**Probe diagnostic improvement:** Edge Function version 4 separates PostgREST/API failures from a genuinely missing/inactive Exodus row and returns only a safe error class, upstream HTTP status and stage. It does not expose database error text, access tokens or secrets.
+
+**Verification still required:** the migration and function deployment are live, and PostgreSQL privilege checks pass. The real-auth tenant-isolation probe has not yet been rerun after the correction. Keep gate G11 PARTIAL until the founder's AAL2 browser invokes the probe and it returns `ok=true`, all RLS assertions pass, cleanup completes, audit count is unchanged, and independent SQL queries confirm zero temporary users, memberships, exceptions and active leases.

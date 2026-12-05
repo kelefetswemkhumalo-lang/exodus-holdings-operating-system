@@ -112,3 +112,8 @@ The manual logical backup script requires a supported POSIX shell, authenticated
 ## RLS isolation evidence
 
 A transaction-local simulation of separate AION and PHUNGA operators under the actual PostgreSQL `authenticated` role passed: each subject saw only its own company, membership and sentinel exception; neither could see the other company's records or founder-only release gates. The test was fully rolled back. A separate two-browser-authenticated-JWT test remains outstanding.
+
+
+## Tenant-isolation commissioning status
+
+The first two-auth probe attempt exposed a service-role table-grant gap, not missing Exodus company data. The gap is fixed by the minimum-grant migration. The probe now returns a safe diagnostic code and is ready for a founder-AAL2 rerun. Do not mark tenant isolation complete until the real probe passes and cleanup is independently verified.
