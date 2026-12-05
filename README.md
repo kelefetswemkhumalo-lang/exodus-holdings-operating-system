@@ -78,7 +78,7 @@ These diagnostics are not a security certification.
 ## Remaining before operational release
 
 1. Replay all recovered migrations against an isolated, clean database and prove deterministic rebuild. No production migration will be replayed for this test.
-2. Test company isolation with two separate authenticated users, including cross-company read denials and revoked membership. The internal `private` schema itself is confirmed not exposed through the Data API.
+2. Complete the final two-browser-Auth-JWT isolation test (a transaction-local AION/PHUNGA authenticated-role simulation has passed), including cross-company read denials and revoked membership. The internal `private` schema itself is confirmed not exposed through the Data API.
 3. Complete independent review of SECURITY DEFINER functions and AAL2 classification; the `private` schema has already been confirmed outside the PostgREST exposed-schema list.
 4. Enable leaked-password protection in Supabase Auth and re-run the security advisor.
 5. Complete backup/restore, watchdog, stale-run recovery, idempotency and concurrency tests.
@@ -107,3 +107,8 @@ The Supabase organization is on the Free plan, which does not provide automatic 
 ## Backup execution environment
 
 The manual logical backup script requires a supported POSIX shell, authenticated Supabase CLI session and Docker. It has not been executed from this Android-only commissioning environment; no backup artifact exists. The release gate remains BLOCKED until the export and an isolated restore drill pass.
+
+
+## RLS isolation evidence
+
+A transaction-local simulation of separate AION and PHUNGA operators under the actual PostgreSQL `authenticated` role passed: each subject saw only its own company, membership and sentinel exception; neither could see the other company's records or founder-only release gates. The test was fully rolled back. A separate two-browser-authenticated-JWT test remains outstanding.
