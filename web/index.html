@@ -203,7 +203,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 <div class="metric"><strong>OFF</strong><span>AI execution</span></div>
 <div class="metric"><strong>R0</strong><span>Incremental operating budget</span></div>
 </div>
-<p class="note" style="margin:14px 0 0">This is the identity and commissioning gateway, not the completed EHOS operating dashboard. It does not run agents or move money.</p>
+<p class="note" style="margin:14px 0 0">This Founder Gateway includes the first read-only Chief of Staff command dashboard. It does not execute agents, approve work, change controls, contact customers or move money.</p>
 </section>
 <div class="foot">EHOS · Founder control · Supabase Auth · TOTP/AAL2 · rollback-only acceptance tests</div>
 </main>
@@ -487,19 +487,40 @@ async function listTotpFactors() {
 }
 
 async function verifyMembership(userId) {
-  // Read-only lookup. RLS remains authoritative; inability to read this row
-  // does not grant privileges or block the founder from completing MFA.
+  // Resolve the canonical Exodus group row first; never infer group membership
+  // from a founder role attached to another company.
   try {
+    const { data: group, error: groupError } = await supabase
+      .from("ehos_companies")
+      .select("id")
+      .eq("slug", "exodus")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (groupError || !group) {
+      return { isFounder: false, message: "The active Exodus group record could not be verified. The command dashboard remains withheld." };
+    }
+
     const { data, error } = await supabase
       .from("ehos_memberships")
       .select("company_id,role_code,is_active")
       .eq("user_id", userId)
+      .eq("company_id", group.id)
       .eq("role_code", "founder")
-      .eq("is_active", true);
-    if (error || !Array.isArray(data)) return "Membership read is restricted; server-side governance checks remain authoritative.";
-    return data.length > 0 ? "Active founder membership visible under RLS." : "No active founder membership visible to this session.";
+      .eq("is_active", true)
+      .limit(1);
+
+    if (error || !Array.isArray(data)) {
+      return { isFounder: false, message: "Exodus founder membership could not be verified under RLS. The command dashboard remains withheld." };
+    }
+    const isFounder = data.length === 1;
+    return {
+      isFounder,
+      message: isFounder
+        ? "Active Exodus founder membership verified."
+        : "No active founder membership is visible for the Exodus Holdings entity."
+    };
   } catch (_) {
-    return "Membership read unavailable; server-side governance checks remain authoritative.";
+    return { isFounder: false, message: "Exodus founder membership verification is unavailable. The command dashboard remains withheld." };
   }
 }
 
@@ -550,19 +571,24 @@ async function renderSession(session) {
     $("enroll").classList.toggle("hidden", incomplete);
     $("replacePending").disabled = !pending;
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
-    $("runTests").disabled = aal !== "aal2";
-    show("workspacePanel", true);
-    $("dashIdentity").textContent = user.email + " · " + (aal === "aal2" ? "Founder AAL2 session" : "Founder AAL1 session");
-    await refreshDashboard();
     const membership = await verifyMembership(user.id);
-    if (factorReadError) {
+    const isFounder = membership.isFounder === true;
+    $("runTests").disabled = aal !== "aal2" || !isFounder;
+    show("workspacePanel", isFounder);
+    if (isFounder) {
+      $("dashIdentity").textContent = user.email + " · " + (aal === "aal2" ? "Founder AAL2 session" : "Founder AAL1 session");
+      await refreshDashboard();
+    }
+    if (!isFounder) {
+      setMessage("Founder identity authenticated, but access to the Exodus command workspace has not been confirmed. " + membership.message, "error");
+    } else if (factorReadError) {
       setMessage("Founder identity is authenticated, but the MFA-factor status could not be read. Your session is preserved. Use Refresh commissioning status or retry after checking Auth service health. Detail: " + explainAuthError(factorReadError), "error");
     } else if (aal === "aal2") {
-      setMessage("Founder identity verified. MFA assurance is AAL2. " + membership, "good");
+      setMessage("Founder identity verified. MFA assurance is AAL2. " + membership.message, "good");
     } else if (verified) {
-      setMessage("Founder identity verified. Complete the authenticator challenge to elevate this session to AAL2. " + membership, "warn");
+      setMessage("Founder identity verified. Complete the authenticator challenge to elevate this session to AAL2. " + membership.message, "warn");
     } else {
-      setMessage("Founder identity verified. Register a TOTP authenticator before governance tests can run. " + membership, "warn");
+      setMessage("Founder identity verified. Register a TOTP authenticator before governance tests can run. " + membership.message, "warn");
     }
   } finally {
     renderingSession = false;
