@@ -394,3 +394,43 @@ The live trigger and table catalogue were inspected directly.
 ### 11.11 Global read policies on reference/configuration tables
 
 The seven authenticated-wide read policies are on `ehos_agents`, `ehos_feature_flags`, `ehos_provider_circuits`, `ehos_roles`, `ehos_system_controls`, `ehos_workflow_steps` and `ehos_workflow_templates`. Their current columns are reference/control metadata, not customer financial records. The workflow-step configuration field is JSONB; its table currently contains zero rows, as do workflow templates and provider-circuit records. Before these tables are populated, classify every future configuration field and restrict it if it contains tenant-specific data, secrets, credentials, customer content or confidential workflow instructions. No secrets belong in these tables.
+
+
+### 11.12 Transaction-local two-company RLS simulation
+
+A controlled, rollback-only production-database simulation was executed using two synthetic Auth identities:
+- AION operator membership.
+- PHUNGA operator membership.
+
+The test created synthetic users, memberships and exception sentinel rows inside one transaction, switched into the actual PostgreSQL `authenticated` role, applied transaction-local JWT subject/claims for each operator, queried the real RLS-protected tables, and then rolled back the entire transaction.
+
+**AION operator result**
+- Visible company records: `["aion"]`
+- PHUNGA company visible: false
+- Visible sentinel exception: `RLS_SENTINEL_AION`
+- PHUNGA sentinel exception visible: false
+- Visible memberships: 1
+- Other operator membership visible: false
+- Founder-only release gates visible: 0
+- Group-wide agent definitions visible: 14 (intentional reference-data policy)
+
+**PHUNGA operator result**
+- Visible company records: `["phunga"]`
+- AION company visible: false
+- Visible sentinel exception: `RLS_SENTINEL_PHUNGA`
+- AION sentinel exception visible: false
+- Visible memberships: 1
+- Other operator membership visible: false
+- Founder-only release gates visible: 0
+- Group-wide agent definitions visible: 14 (intentional reference-data policy)
+
+**Post-rollback verification**
+- Synthetic users remaining: 0
+- Sentinel exceptions remaining: 0
+- Synthetic memberships remaining: 0
+- Tasks remaining: 0
+- Persistent audit records: 2
+- Audit verifier: valid=true, head_matches=true, records_checked=2
+- Database quickcheck: `ok=true`
+
+**Interpretation:** company-scoped SELECT RLS for the tested company, membership, exception and founder-only release-gate tables passed for two separate simulated authenticated subjects. This is materially stronger than inspecting policy text alone. It remains a transaction-local database-role simulation using synthetic JWT claims, not two separately issued Auth JWTs exercised through the real Data API/browser. The real-two-user HTTP test remains open.
