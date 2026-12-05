@@ -40,3 +40,8 @@ The live `ehos_release_gates` table contains 10 records, all currently `PENDING`
 
 - PostgREST private-schema exposure: negative check returned `PGRST106`, indicating only `public` and `graphql_public` are exposed.
 - Supabase security advisor warning `auth_leaked_password_protection` remains open. This must be addressed before password-based authentication is offered.
+
+
+## Database gate register state — 5 December 2026
+
+The live database `ehos_release_gates` table currently contains 10 records, all `PENDING`. The external engineering assurance and GitHub release register are evidence records only. They must not automatically rewrite database statuses. A governed verifier workflow must attach the named verifier, timestamp and evidence reference before any DB gate is promoted to PASS or WAIVED.
