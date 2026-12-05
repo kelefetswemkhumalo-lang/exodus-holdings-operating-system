@@ -253,3 +253,31 @@ The repository did not contain a package manifest, dependency lockfile or GitHub
 
 The database grants `USAGE` on the `private` schema to anon and authenticated roles. Anonymous EXECUTE was removed from the sensitive helper functions, but the project's PostgREST exposed-schema configuration was not available through the connected management tools. Confirm that `private` is not in the Data API exposed-schema list. Schema usage grants alone do not prove that PostgREST exposes the schema, but this boundary must be verified rather than assumed.
 \n\n### Authentication reference\n\nThe implementation follows Supabase's current JavaScript `signInWithOtp` and PKCE guidance. Supabase documents that email magic links support PKCE, redirect to the application with an auth code, and require the original browser's local code verifier for the one-time exchange. See: https://supabase.com/docs/reference/javascript/auth-signinwithotp and https://supabase.com/docs/guides/auth/sessions/pkce-flow.\n
+
+## 9. Founder AAL2 commissioning and protected-suite progress — 5 December 2026
+
+### Identity and TOTP
+- Supabase Auth confirms the founder identity `khumzi101@gmail.com` is confirmed.
+- Active Exodus membership is present with role `founder`.
+- Exactly one TOTP factor is now `verified`.
+- Supabase Auth recorded an MFA login using provider `totp` at **18:31:40 UTC / 20:31:40 SAST on 5 December 2026**.
+- The live `auth.sessions` query returned one current founder session with `aal = aal2`.
+
+### Database acceptance suite
+- The internal rollback-only acceptance suite was executed through the SQL connector with transaction-local synthetic JWT claims matching the verified founder UUID, authenticated role and AAL2 claim.
+- Result: `ok = true`; all **11/11 assertions passed**: global pause barrier, integration pause barrier, AI execution barrier, company-access predicate isolation, idempotency replay, dependency cycle rejection, unfinished dependency gate, verified evidence + independent approval completion, parent dependency release, founder self-approval rejection, and audit-chain validity.
+- The suite reported 37 chain records checked inside its isolated test scope.
+- Post-run verification showed only the two pre-existing audit records, zero temporary acceptance users, and all controls restored: global pause true, integration pause true, AI execution false, MFA required true, test mode true.
+- **Scope limitation:** this was a SQL-invoked test using synthetic transaction-local claims. It validates database function logic and rollback behavior; it does not replace the protected Edge Function invocation using the founder's real browser-issued JWT.
+
+### Protected Edge Function hardening
+- `ehos-acceptance-tests` version 2 is active with JWT verification enabled.
+- Runtime dependency pinned to `@supabase/supabase-js@2.120.0`.
+- CORS now allows only `https://exodus-holdings-operating-system.onrender.com`; wildcard CORS removed.
+- Live negative checks: expected origin preflight HTTP 204; untrusted origin HTTP 403; anonymous POST HTTP 401.
+- Anonymous Data API read of `ehos_companies` returned HTTP 401 / PostgreSQL permission denied. This confirms the anon role has no SELECT grant on that table; it is not a full tenant-isolation test.
+
+### Remaining founder-session test
+- The live Founder Gateway already has the genuine AAL2 session. Its **Run protected acceptance suite** control is enabled only for AAL2.
+- The protected Edge Function call from that browser has not yet been observed by this connector because the browser JWT remains in the user's private device session and is not accessible to the management tools.
+- One authenticated click in the existing gateway is still required to prove the entire browser → JWT verification → Edge Function → database RPC path.
