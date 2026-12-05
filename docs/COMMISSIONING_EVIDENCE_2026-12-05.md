@@ -49,7 +49,7 @@
 - `pg_cron` and `pg_net` are not installed; `cron.job` and `cron.job_run_details` are absent.
 - No periodic watchdog, stale-run recovery or alert schedule is active.
 - Backup/restore drill and long-running audit concurrency/tamper tests are not complete.
-- Two-user authenticated tenant-isolation test remains outstanding.
+- Two-company transaction-local RLS simulation passed; separate browser-issued JWT test remains outstanding.
 
 ## Interpretation
 Founder authentication and the protected browser-to-database acceptance path are proven. The first read-only command dashboard, exact migration-source recovery and several database security boundaries are delivered. EHOS remains on commissioning HOLD; autonomous execution and consequential business workflows remain disabled.
@@ -86,3 +86,9 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Both saw 14 group-wide agent definitions as intended.
 - After rollback: zero test users, memberships, sentinels or tasks; two persistent audit records; chain valid; quickcheck `ok=true`.
 - Qualification: this is a database-role simulation, not two independently issued browser JWTs through the real Data API. That test remains outstanding.
+
+
+## Final repository quality checks
+- Dependency-free static verification script executed in an isolated JavaScript harness against the exact current GitHub copies of the HTML, generated database types, backup script and restore runbook: **16/16 checks passed**.
+- The dashboard's 10 SELECT query column lists each match the generated Supabase public database type contract.
+- Manual backup script passes `bash -n`; Git tree mode is executable `100755`. The dump itself remains unexecuted because the connected environment has no Supabase CLI/Docker runtime.
