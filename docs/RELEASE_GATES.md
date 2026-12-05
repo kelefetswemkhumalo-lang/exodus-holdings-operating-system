@@ -9,24 +9,27 @@
 | G05 Rollback acceptance | SYNTHETIC PASS | 11 assertions passed in rollback-only transaction; real founder AAL2 invocation still required |
 | G06 Founder identity/membership | PASS | Founder email confirmed; active Exodus membership with founder role verified |
 | G07 Production Auth redirect | PASS — API VALIDATED | Supabase Auth accepted exact Render redirect; callback requests returned successfully |
-| G08 Founder Gateway SDK | PASS — BROWSER SMOKE | Pinned Supabase JS 2.120.0 loads; Auth client initialises; live browser smoke passed; invalid callback handled explicitly |
-| G09 Fresh PKCE founder sign-in | PENDING | Old email links were implicit-flow, successfully used and consumed; one fresh link from the corrected SDK must be completed in the same Chrome browser |
-| G10 Founder TOTP/AAL2 | BLOCKED | Four Auth sessions were observed, all AAL1; zero TOTP factors enrolled |
-| G11 Authenticated acceptance suite | BLOCKED | Requires genuine founder JWT and AAL2 session |
-| G12 Tenant isolation | BLOCKED | Two real Auth identities tested through actual Data API sessions |
-| G13 Web command UI | BLOCKED | Founder Gateway only; full role-aware Chief of Staff dashboard not built |
-| G14 AI runtime | OFF | No commissioned runtime; strict schemas, R0 quota enforcement, idempotency, approvals and kill-switch tests required |
-| G15 Watchdog/operations | BLOCKED | Recovery, deduplication, schedule, alerts, backup/restore and runbook not proven |
-| G16 Security and legal assurance | BLOCKED | Leaked-password protection warning; independent security review and workflow-specific legal/compliance review outstanding |
-| G17 Operational release | HOLD | Founder release approval required after all applicable gates pass |
+| G08 Founder Gateway PKCE | PASS — BROWSER SMOKE | Pinned Supabase JS 2.120.0 loads; Auth client initialises; browser smoke passed |
+| G09 Founder session | PASS — AAL1 | Fresh PKCE session established for the founder |
+| G10 TOTP enrollment | PENDING FACTOR RECOVERY | One unverified factor exists; first create/challenge succeeded; repeat create was blocked by name conflict; UI recovery fix is live |
+| G11 Founder AAL2 | BLOCKED | Complete TOTP verification and prove a genuine AAL2 session |
+| G12 Authenticated acceptance suite | BLOCKED | Requires genuine founder JWT and AAL2 session |
+| G13 Tenant isolation | BLOCKED | Two real Auth identities tested through actual Data API sessions |
+| G14 Web command UI | BLOCKED | Founder Gateway only; full role-aware Chief of Staff dashboard not built |
+| G15 AI runtime | OFF | No commissioned runtime; strict schemas, R0 quota enforcement, idempotency, approvals and kill-switch tests required |
+| G16 Watchdog/operations | BLOCKED | Recovery, deduplication, schedule, alerts, backup/restore and runbook not proven |
+| G17 Security and legal assurance | BLOCKED | Leaked-password protection warning; independent security review and workflow-specific legal/compliance review outstanding |
+| G18 Operational release | HOLD | Founder release approval required after all applicable gates pass |
 
-## Authentication diagnosis (5 December 2026)
+## TOTP recovery diagnosis (5 December 2026)
 
-- Supabase logged successful founder `login_method: implicit` events at 18:45:29 and 18:56:28 SAST, with `GET /verify` returning HTTP 303.
-- The 18:56 login produced an AAL1 Auth session, but the previous gateway failed to render/retain the signed-in state reliably.
-- The new gateway uses pinned `@supabase/supabase-js 2.120.0` with PKCE, automatic URL-code exchange and SDK-managed persistence.
-- Production smoke test: SDK initialised successfully; invalid callback was handled without sending email.
-- A fresh PKCE sign-in must still be completed by the founder in the same Chrome browser that requested the link.
+- An initial TOTP factor and challenge were created successfully at 20:20:11–20:20:12 SAST.
+- The factor remains `unverified`.
+- Two subsequent create attempts returned HTTP 422 `mfa_factor_name_conflict`.
+- Root cause was incomplete discovery of pending factors and a repeatable create action.
+- The live gateway now unions MFA factor response collections, renders a distinct pending-setup state, supports verification with a previously saved key, and provides an explicit replace-incomplete-setup action.
+- No new email is required for TOTP recovery.
+- Founder verification and AAL2 remain pending.
 
 ## Active fail-closed controls
 
