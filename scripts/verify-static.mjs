@@ -1,0 +1,97 @@
+import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
+import assert from "node:assert/strict";
+
+const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+const failures = [];
+const check = (name, fn) => {
+  try { fn(); process.stdout.write("PASS  " + name + "\n"); }
+  catch (error) { failures.push({ name, message: error.message }); process.stdout.write("FAIL  " + name + " — " + error.message + "\n"); }
+};
+
+check("HTML document and viewport metadata", () => {
+  assert.match(html, /^<!doctype html>/i);
+  assert.match(html, /<meta name="viewport"/i);
+  assert.match(html, /<title>EHOS/);
+});
+
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+check("DOM IDs are unique", () => {
+  assert.equal(ids.length, new Set(ids).size, "Duplicate HTML id attributes found");
+});
+
+check("All statically referenced gateway elements exist", () => {
+  const refs = [...html.matchAll(/\$\("([A-Za-z0-9_-]+)"\)/g)].map((match) => match[1]);
+  const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
+  assert.deepEqual(missing, [], "Missing DOM IDs: " + missing.join(", "));
+});
+
+const moduleScripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
+check("Exactly one application module exists", () => assert.equal(moduleScripts.length, 1));
+if (moduleScripts.length === 1) {
+  check("Application JavaScript parses without syntax errors", () => {
+    new Script(moduleScripts[0][1], { filename: "web/index.html#module" });
+  });
+}
+
+check("Official Supabase SDK is pinned", () => {
+  assert.match(html, /@supabase\/supabase-js@2\.120\.0/);
+  assert.match(html, /flowType:\s*"pkce"/);
+  assert.match(html, /detectSessionInUrl:\s*true/);
+  assert.match(html, /persistSession:\s*true/);
+});
+
+check("Founder identity and AAL2 gate are enforced in the UI", () => {
+  assert.match(html, /FOUNDER_EMAIL\s*=\s*"khumzi101@gmail\.com"/);
+  assert.match(html, /getUser\(\)/);
+  assert.match(html, /toLowerCase\(\)/);
+  assert.match(html, /runTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"/);
+});
+
+check("TOTP pending-factor recovery is present", () => {
+  assert.match(html, /data\?\.all/);
+  assert.match(html, /data\?\.totp/);
+  assert.match(html, /pendingRecovery/);
+  assert.match(html, /replacePending/);
+  assert.match(html, /verifyExisting/);
+});
+
+check("Chief of Staff read-only dashboard exists", () => {
+  for (const id of ["workspacePanel","dash-overview","dash-portfolio","dash-workforce","dash-governance","dash-operations"]) {
+    assert.ok(ids.includes(id), "Missing dashboard section: " + id);
+  }
+  for (const table of ["ehos_companies","ehos_agents","ehos_tasks","ehos_approval_requests","ehos_exceptions","ehos_release_gates","ehos_system_controls","ehos_feature_flags","ehos_agent_runs","ehos_audit_events"]) {
+    assert.ok(html.includes(table), "Dashboard data source missing: " + table);
+  }
+  assert.match(html, /RLS-scoped/);
+  assert.match(html, /does not run agents or move money/i);
+});
+
+check("Dashboard refresh path contains no direct database mutations", () => {
+  const start = html.indexOf("async function refreshDashboard()");
+  const end = html.indexOf("function activateDashView", start);
+  assert.ok(start >= 0 && end > start, "Dashboard refresh function not found");
+  const block = html.slice(start, end);
+  assert.doesNotMatch(block, /\.from\([^)]*\)\s*\.(?:insert|update|upsert|delete)\s*\(/);
+});
+
+check("No service-role or secret API key is embedded", () => {
+  assert.doesNotMatch(html, /service_role|sb_secret_[A-Za-z0-9_-]{12,}/i);
+  assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+check("Execution remains fail-closed in the visible commissioning posture", () => {
+  assert.match(html, /Global execution/);
+  assert.match(html, /Integrations/);
+  assert.match(html, /AI execution/);
+  assert.match(html, /Incremental operating budget/);
+  assert.match(html, /PAUSED/);
+  assert.match(html, /R0/);
+});
+
+if (failures.length) {
+  process.stderr.write("\n" + failures.length + " static verification check(s) failed.\n");
+  process.exitCode = 1;
+} else {
+  process.stdout.write("\nAll static EHOS checks passed. No package installation or network access was required.\n");
+}
