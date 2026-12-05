@@ -49,3 +49,14 @@ It does not replace browser integration tests, authenticated RLS tests, database
 - The overview uses bounded recent-row queries; use dedicated reports or paginated export workflows before relying on group-wide totals.
 - The dashboard is an initial command/oversight interface, not the complete EHOS task-execution or autonomous workforce platform.
 - Database release-gate rows remain governed records. This UI does not mark them PASS or WAIVED.
+
+
+## Formal release-gate register semantics
+
+The Governance view reads `ehos_release_gates` from the database. It displays the actual persisted state and does not infer PASS from the GitHub evidence register. At the 5 December 2026 review, the database contained 10 release-gate rows, all `PENDING`.
+
+GitHub's engineering assurance report records supporting commissioning evidence, but the two registers are intentionally separate until a governed database verification path records a named verifier, timestamp and evidence reference. The UI must never silently mark a database gate PASS.
+
+The Governance view also displays the current Supabase advisor warning that leaked-password protection is disabled. This is a platform Auth configuration warning, not a magic-link failure. Enable it before password-based sign-in is introduced.
+
+The Supabase Data API schema boundary was checked on 5 December 2026: a request with `Content-Profile: private` returned PostgREST `PGRST106` and stated that only `public` and `graphql_public` are exposed. This is direct negative evidence that the internal `private` schema is not exposed through the Data API.
