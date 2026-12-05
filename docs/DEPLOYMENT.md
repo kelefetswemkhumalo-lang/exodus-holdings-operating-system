@@ -8,39 +8,52 @@
 - Repository: `kelefetswemkhumalo-lang/exodus-holdings-operating-system`
 - Branch: `main`
 - Publish directory: `web`
-- Build command: blank (plain HTML/CSS/JS)
-- First deployment ID: `dep-dca1hkojo6nc739tgbdg`
-- First deployment event: `deploy_ended / succeeded`
-- Public verification: HTTP 200, `text/html; charset=utf-8`, expected Founder Gateway markup present.
+- Build command: blank (plain HTML/CSS/JavaScript)
+- Supabase project: `hcbavldplxzeetmvtymh`
 
-Render documents static sites as free to deploy. They still consume the workspace's included outbound bandwidth and build-pipeline allowances. Monitor usage; do not enable paid services, paid add-ons or overages. See https://render.com/docs/static-sites and https://render.com/docs/free.
+Render's static-site plan is used because it does not require a paid web service or dedicated database. Included bandwidth/build capacity is finite; monitor it and pause work before any paid overage. No paid add-ons, web services or databases are authorized.
 
-## Supabase Auth redirect configuration — REQUIRED
+## Frontend release
 
-The gateway requests passwordless email sign-in with `redirect_to` set to the exact current origin and path. Supabase only permits redirects matching the project's configured allow-list. This configuration has not been independently verified through the available management interface.
+The current static app contains:
+- Founder passwordless sign-in using the official Supabase JavaScript SDK (pinned version 2.120.0) and PKCE.
+- TOTP enrollment/recovery and AAL2 session checks.
+- Protected rollback-only acceptance-suite invocation.
+- First read-only Chief of Staff dashboard with Overview, Portfolio, Workforce, Governance and Operations sections.
 
-In Supabase Dashboard → Authentication → URL Configuration:
+The dashboard reads only. It does not expose task creation, evidence submission, approval decisions, system-control changes, financial mutations, customer messaging or AI execution.
 
-1. Set Site URL to `https://exodus-holdings-operating-system.onrender.com`.
-2. Add the exact Additional Redirect URL `https://exodus-holdings-operating-system.onrender.com/`.
-3. Save and verify the values remain present.
+## Supabase Auth redirect
 
-Official documentation: https://supabase.com/docs/guides/auth/redirect-urls
+Supabase Auth accepted the exact production redirect URL in a passwordless request:
+- Site URL: `https://exodus-holdings-operating-system.onrender.com`
+- Additional Redirect URL: `https://exodus-holdings-operating-system.onrender.com/`
 
-Then:
-1. Open the live gateway.
-2. Request a one-time sign-in link for the configured founder identity.
-3. Open the newest email and complete sign-in.
-4. Enrol TOTP and verify a current code.
-5. Confirm the session reports AAL2.
-6. Run the protected rollback-only acceptance suite and retain the result.
+Keep those values aligned with the canonical Render URL. Magic links must be opened in the same browser profile that requested them so the PKCE verifier is available.
 
-Do not expose a service-role key, user JWT, TOTP secret or recovery code. Never bypass MFA.
+## Verification
 
-## Application boundary
+From the repository root, run:
 
-The frontend is a commissioning gateway, not the complete EHOS operating dashboard. No agent execution or money movement is available from this UI. Keep global pause, integration pause and test mode enabled and AI execution disabled.
+```sh
+node scripts/verify-static.mjs
+```
+
+This is a dependency-free static check; it does not install packages or call external services. No hosted CI runner has been enabled because private GitHub Actions usage beyond the included allowance can be billable, contrary to the R0 rule.
+
+## Supabase backend
+
+All 14 applied migration SQL files have been restored into `supabase/migrations/` and verified byte-for-byte against the live migration ledger. A clean-database replay is still outstanding and must be performed only in an isolated disposable environment, never against production.
+
+## Safety posture
+
+- Global pause ON
+- Integration pause ON
+- AI execution OFF
+- Governance MFA required
+- Test mode ON
+- Incremental operating budget R0
 
 ## Rollback
 
-Unpublish the static site or revert the deployment. Do not delete the Supabase database or disable audit protections as a rollback shortcut.
+Render can be rolled back to a previous successful static deployment or the last known-good Git commit. Do not delete Supabase production data or disable audit protections as a rollback shortcut.

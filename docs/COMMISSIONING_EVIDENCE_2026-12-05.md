@@ -1,37 +1,44 @@
 # EHOS commissioning evidence — 5 December 2026
 
-## Hosting
-- Render static site: `srv-dca1hkgjo6nc739tgak0`.
-- Live URL: https://exodus-holdings-operating-system.onrender.com
-- Private GitHub repository; branch `main`; publish directory `web`; automatic deploy on commit.
-- Latest observed Render build and deploy events both reported `succeeded`.
-- Independent live scrape returned HTTP 200, `text/html; charset=utf-8`, title `EHOS · Founder Gateway`, and expected commissioning controls.
-- No paid web service or database was created. Monitor free workspace bandwidth and build allowances.
+## Identity and protected acceptance
+- Founder identity `khumzi101@gmail.com`: confirmed.
+- Exodus membership: active, role `founder`.
+- One verified TOTP factor and one AAL2 founder session.
+- Genuine founder Android browser request to `POST /functions/v1/ehos-acceptance-tests`: HTTP 200.
+- Authenticated database RPC `ehos_run_acceptance_tests`: HTTP 200.
+- Returned suite: `ok=true`; all 11 assertions true; rollback-only execution; audit chain valid; 37 records checked inside test scope.
+- Post-test state: zero residual tasks, zero temporary acceptance users, two persistent audit records, verified chain head.
 
-## Supabase identity and authentication
-- Project: `hcbavldplxzeetmvtymh`; status `ACTIVE_HEALTHY`.
-- Founder Auth identity `khumzi101@gmail.com` is email-confirmed.
-- Active membership exists for company slug `exodus`, role `founder`.
-- Public Auth settings previously showed passwordless email provider enabled.
-- A passwordless request using `redirect_to=https://exodus-holdings-operating-system.onrender.com/` returned HTTP 200 from Supabase Auth. This demonstrates that the redirect was accepted by the Auth endpoint; it does not prove mailbox delivery or successful sign-in.
-- A sign-in email request was accepted for the existing founder identity. User must open the newest message and complete the one-time sign-in.
-- TOTP factor query returned no factors for the founder at the latest verification. TOTP enrollment and AAL2 session are still outstanding.
-- Protected acceptance function requires JWT verification.
+## Database
+- 31 EHOS tables with RLS enabled and FORCE RLS.
+- 31 read policies.
+- No direct client table INSERT/UPDATE/DELETE/TRUNCATE privileges detected for anon/authenticated.
+- Four seeded entities; 14 specialist role definitions; 10 workflow RPCs.
+- Quickcheck: `ok=true`.
+- Active controls: global pause true, integration pause true, AI execution false, governance MFA required true, test mode true.
 
-## Database and safety
-- 31/31 EHOS tables report RLS enabled and FORCE RLS enabled.
-- Supabase critical security issues query returned no findings; this is not an independent penetration test.
-- Prior rollback-only acceptance harness: 11 assertions passed with test writes rolled back. This was not a real founder-session test.
-- Global pause, integration pause and AI execution-off controls remain in force per commissioning configuration.
-- R0 incremental operating budget remains mandatory.
+## Migration source recovery
+- 14 applied migration SQL payloads recovered from the Supabase migration ledger.
+- 140,469 SQL characters committed to `supabase/migrations/`.
+- All 14 GitHub files retrieved and compared exactly with the corresponding ledger values: **14/14 exact matches**.
+- No recovered migration was executed during recovery.
+- Clean replay against an isolated disposable database remains outstanding.
 
-## Outstanding configuration and tests
-1. Founder opens the newest passwordless sign-in email and completes sign-in.
-2. Enrol TOTP using the live Founder Gateway; verify a current code and confirm AAL2.
-3. Run the protected rollback-only acceptance suite with the genuine founder session.
-4. Test tenant isolation with two real Auth identities.
-5. Reconcile exact live migration and Edge Function source into Git.
-6. Complete the role-aware Chief of Staff dashboard, agent/task runtime, R0 quota controls, watchdog, restore drill, audit verification and independent security review.
+## Frontend
+- Render static URL: https://exodus-holdings-operating-system.onrender.com
+- Founder Gateway uses official Supabase JS v2.120.0 with PKCE and persistent session management.
+- First read-only Chief of Staff command dashboard committed; deployment follows latest repository commit.
+- Dashboard is RLS-scoped and exposes no direct table mutations or AI execution.
+- Static verification script added; no paid CI runner enabled.
+
+## Outstanding release risks
+- Two-user authenticated tenant-isolation test.
+- Clean migration replay and schema diff.
+- PostgREST private-schema exposure configuration confirmation.
+- Leaked-password protection warning.
+- Backup/restore and watchdog/stale-run recovery.
+- Independent application-security and workflow-specific legal/compliance reviews.
+- Full operational workflows and agent runtime are not commissioned.
 
 ## Interpretation
-The initial Render deployment and production redirect acceptance are verified. The founder's real authenticated AAL2 session and full EHOS operational readiness are not yet established. Autonomous execution remains disabled.
+The founder's authenticated acceptance path is proven. Migration source recovery and the first read-only dashboard are delivered. EHOS remains on commissioning HOLD; autonomous execution and consequential business workflows remain disabled.

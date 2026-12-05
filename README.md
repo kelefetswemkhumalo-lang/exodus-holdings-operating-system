@@ -4,60 +4,83 @@ Founder-controlled operating system for Exodus Holdings Group.
 
 ## Current release posture
 
-**Founder Gateway: deployed. EHOS operational release: HOLD.**
+**Founder authentication: commissioned. First read-only command dashboard: implemented. Operational release: HOLD.**
 
-Live gateway: https://exodus-holdings-operating-system.onrender.com
+Live application: https://exodus-holdings-operating-system.onrender.com
 
-The private GitHub repository is connected to a free Render Static Site. The first deployment completed successfully and the public HTTPS page returned HTTP 200. The current `web/` directory contains the founder identity and commissioning gateway only. It is **not** the full Chief of Staff command dashboard, and it does not execute agents, move money, or enable integrations.
+EHOS is the group's intended governance, coordination and management-information control plane. The current release contains a secure founder gateway and a first read-only Chief of Staff command dashboard. It is not yet the full task-orchestration platform and does not execute autonomous workers.
 
-The Supabase project `hcbavldplxzeetmvtymh` contains a hardened 31-table EHOS foundation, 14 specialist-agent definitions, governed database entry points, a rollback-only acceptance suite, and read-only diagnostics.
+## Verified production foundation
+
+- Supabase project: `hcbavldplxzeetmvtymh`
+- 31 EHOS public tables with RLS enabled and FORCE RLS.
+- 31 read policies; direct client table DML is denied for anon/authenticated roles.
+- 4 company/entity records and 14 configured specialist role definitions.
+- 10 governed workflow RPC entry points.
+- Founder email confirmed, active Exodus founder membership, verified TOTP and an AAL2 session.
+- Real founder browser request to the protected acceptance endpoint returned HTTP 200.
+- All 11 acceptance assertions passed in a rollback-only run; audit chain checked 37 records within the test transaction.
+- Post-test check: zero residual tasks, zero temporary acceptance users, two persistent audit records, valid chain head.
+- Fourteen applied migration SQL payloads recovered and compared byte-for-byte with the live Supabase migration ledger.
+
+These checks are commissioning evidence, not a penetration-test report or production certification.
+
+## Current application capabilities
+
+The read-only Founder Command dashboard displays RLS-permitted records from:
+- Company/entity register.
+- Specialist-role registry and any visible agent-run history.
+- Task queue, approval requests and exceptions.
+- Founder release-gate register.
+- Feature flags and live system controls.
+- Recent audit events.
+
+The dashboard uses bounded recent-row queries and clearly identifies unavailable data. It does not create or approve tasks, change controls, initiate payments, contact customers, make lending decisions or execute AI.
+
+## Specialist workforce status
+
+The database contains 14 role definitions. They are not 14 live autonomous workers. Provider execution, dual-pass review, customer messaging and finance mutations remain disabled.
 
 ## Non-negotiable safety controls
 
 - `global_pause = true`
 - `integration_pause = true`
 - `ai_execution_enabled = false`
+- `require_mfa_for_governance = true`
 - `test_mode = true`
-- R0 incremental operating budget: no paid AI/API/hosting/database/licence/overage or automatic billing.
-- When free capacity is unavailable, work must pause or queue.
-- Never commit Supabase service-role/secret keys, user JWTs, TOTP secrets, recovery codes, or personal data.
-- Public Supabase publishable key is intentionally used only with RLS and restricted database privileges; it is not a secret.
-- Founder TOTP enrollment and verification must be completed by the founder. Never bypass AAL2.
+- R0 incremental operating budget: no paid AI/API/hosting/database/licence/add-on/overage or automatic billing.
+- When free capacity is unavailable, work must queue or pause.
+- Never commit service-role/secret keys, user JWTs, TOTP secrets, recovery codes or personal data.
+- The Supabase publishable key is used with RLS and restricted database privileges; it is not a secret.
 
-## Repository layout
+## Repository map
 
-- `web/index.html` — static founder identity/commissioning gateway using pinned Supabase JS PKCE session handling.
-- `docs/DEPLOYMENT.md` — hosting and authentication configuration.
+- `web/index.html` — founder authentication, MFA commissioning and read-only command dashboard.
+- `supabase/migrations/` — all 14 applied migration SQL payloads recovered from the production migration ledger.
+- `supabase/functions/` — source snapshots of deployed Edge Functions.
+- `supabase/DEPLOYED_STATE.md` — live state and migration inventory.
+- `docs/MIGRATION_SOURCE_RECOVERY_2026-12-05.md` — byte-for-byte migration recovery evidence.
+- `docs/ENGINEERING_ASSURANCE_REVIEW_2026-12-05.md` — risk register and engineering disposition.
 - `docs/RELEASE_GATES.md` — release gates and evidence.
-- `docs/COMMISSIONING_EVIDENCE_2026-12-05.md` — deployment and backend verification record.\n- `docs/ENGINEERING_ASSURANCE_REVIEW_2026-12-05.md` — evidence-backed engineering review, risks and release disposition.\n- `supabase/DEPLOYED_STATE.md` — live migration history and deployed Edge Function inventory.\n- `supabase/functions/` — source snapshots of deployed Edge Functions.\n- `supabase/migrations/` — tracked migration SQL from the latest hardening change; earlier migration source recovery remains outstanding.
+- `docs/COMMAND_DASHBOARD.md` — dashboard data and safety contract.
+- `scripts/verify-static.mjs` — no-dependency frontend verification.
 
 ## Live diagnostics
 
 - Read-only quickcheck: https://hcbavldplxzeetmvtymh.supabase.co/functions/v1/ehos-quickcheck
 - Read-only assurance console: https://hcbavldplxzeetmvtymh.supabase.co/functions/v1/ehos-console
 
-These diagnostics are not a production security certification.
+These diagnostics are not a security certification.
 
-## Immediate commissioning gate
+## Remaining before operational release
 
-In Supabase Dashboard → Authentication → URL Configuration, set the Site URL to:
+1. Replay all recovered migrations against an isolated, clean database and prove deterministic rebuild. No production migration will be replayed for this test.
+2. Test company isolation with two separate authenticated users, including cross-company read denials and revoked membership.
+3. Complete independent review of SECURITY DEFINER functions, AAL2 classification and exposed-schema configuration.
+4. Enable leaked-password protection in Supabase Auth and re-run the security advisor.
+5. Complete backup/restore, watchdog, stale-run recovery, idempotency and concurrency tests.
+6. Build approved write workflows only after the read-only dashboard and tenant boundary are independently validated.
+7. Commission one low-risk read-only operational pilot before any agent execution.
+8. Obtain explicit founder release approval.
 
-`https://exodus-holdings-operating-system.onrender.com`
-
-Add this exact Additional Redirect URL:
-
-`https://exodus-holdings-operating-system.onrender.com/`
-
-Then use the live Founder Gateway to request a one-time link, complete TOTP enrollment, verify an AAL2 session, and run the protected rollback-only acceptance suite. The Auth redirect allow-list is not exposed through the connected Supabase management tools; do not assume it has been configured.
-
-## Required before operational activation
-
-1. Reconcile and commit the exact live database migration source and all Edge Function source.
-2. Complete the exact Supabase Auth redirect configuration and a real founder TOTP/AAL2 session.
-3. Run the authenticated rollback-only acceptance suite.
-4. Test two-user tenant isolation through real Auth-issued sessions.
-5. Build the full role-aware Chief of Staff dashboard and agent/task workflows.
-6. Verify cost enforcement, idempotency, watchdog recovery, backup/restore, audit verification and independent security review.
-7. Obtain explicit founder release authorization.
-
-Do not mark a gate PASS based on code presence alone. Each PASS requires dated, reviewable execution evidence.
+The full operating system remains on HOLD. Do not infer production readiness from a deployed frontend, successful login or passing acceptance suite alone.

@@ -1,54 +1,80 @@
 # Deployed Supabase state manifest
 
-Project ref: `hcbavldplxzeetmvtymh`
-Verification date: 2026-12-05
-This file records observed production state; it is not a substitute for migration SQL.
+Project ref: `hcbavldplxzeetmvtymh`  
+Verification date: 5 December 2026  
+This is a point-in-time production inventory. It must be kept aligned with the live project.
 
-## Applied migration history
+## Applied migration history and source recovery
 
-| Version | Name |
-|---|---|
-| 20261205122111 | ehos_quickcheck_foundation |
-| 20261205122453 | ehos_foundation_v1_fail_closed |
-| 20261205122609 | ehos_security_hardening_v1 |
-| 20261205122721 | ehos_diagnostic_assurance_v1 |
-| 20261205123455 | ehos_workforce_governance_v1 |
-| 20261205123538 | ehos_foreign_key_index_hardening_v1 |
-| 20261205123703 | ehos_workflow_safety_corrections_v1 |
-| 20261205124006 | ehos_approval_state_mapping_fix_v1 |
-| 20261205124240 | ehos_reusable_acceptance_and_quickcheck_v1 |
-| 20261205124500 | ehos_task_invariant_hardening_v1 |
-| 20261205124546 | ehos_rls_privilege_assurance_v1 |
-| 20261205133936 | ehos_web_one_time_publication_gate |
-| 20261205134141 | ehos_web_publication_permission_cleanup |\n| 20261205144036 | ehos_private_helper_anon_execute_restriction_v1 |
+All 14 applied migration SQL payloads have been recovered from `supabase_migrations.schema_migrations.statements[1]`, committed to `supabase/migrations/`, then fetched back from GitHub and compared byte-for-byte.
 
-**Source-of-truth gap:** the connected GitHub repository did not contain the SQL source files for these applied migrations when inspected. The live database records their versions and names, but the migration definitions have not yet been recovered into version control. Do not replay or recreate production schema from this manifest alone. Before further schema changes, reconstruct and independently diff the full schema, then commit an ordered, reviewed migration baseline suitable for a clean disposable database.
+| Version | Migration | SQL characters | Source file |
+|---|---|---:|---|
+| 20261205122111 | `ehos_quickcheck_foundation` | 921 | [20261205122111_ehos_quickcheck_foundation.sql](migrations/20261205122111_ehos_quickcheck_foundation.sql) |
+| 20261205122453 | `ehos_foundation_v1_fail_closed` | 18,848 | [20261205122453_ehos_foundation_v1_fail_closed.sql](migrations/20261205122453_ehos_foundation_v1_fail_closed.sql) |
+| 20261205122609 | `ehos_security_hardening_v1` | 13,259 | [20261205122609_ehos_security_hardening_v1.sql](migrations/20261205122609_ehos_security_hardening_v1.sql) |
+| 20261205122721 | `ehos_diagnostic_assurance_v1` | 4,548 | [20261205122721_ehos_diagnostic_assurance_v1.sql](migrations/20261205122721_ehos_diagnostic_assurance_v1.sql) |
+| 20261205123455 | `ehos_workforce_governance_v1` | 53,081 | [20261205123455_ehos_workforce_governance_v1.sql](migrations/20261205123455_ehos_workforce_governance_v1.sql) |
+| 20261205123538 | `ehos_foreign_key_index_hardening_v1` | 2,469 | [20261205123538_ehos_foreign_key_index_hardening_v1.sql](migrations/20261205123538_ehos_foreign_key_index_hardening_v1.sql) |
+| 20261205123703 | `ehos_workflow_safety_corrections_v1` | 12,740 | [20261205123703_ehos_workflow_safety_corrections_v1.sql](migrations/20261205123703_ehos_workflow_safety_corrections_v1.sql) |
+| 20261205124006 | `ehos_approval_state_mapping_fix_v1` | 2,950 | [20261205124006_ehos_approval_state_mapping_fix_v1.sql](migrations/20261205124006_ehos_approval_state_mapping_fix_v1.sql) |
+| 20261205124240 | `ehos_reusable_acceptance_and_quickcheck_v1` | 17,306 | [20261205124240_ehos_reusable_acceptance_and_quickcheck_v1.sql](migrations/20261205124240_ehos_reusable_acceptance_and_quickcheck_v1.sql) |
+| 20261205124500 | `ehos_task_invariant_hardening_v1` | 5,237 | [20261205124500_ehos_task_invariant_hardening_v1.sql](migrations/20261205124500_ehos_task_invariant_hardening_v1.sql) |
+| 20261205124546 | `ehos_rls_privilege_assurance_v1` | 7,723 | [20261205124546_ehos_rls_privilege_assurance_v1.sql](migrations/20261205124546_ehos_rls_privilege_assurance_v1.sql) |
+| 20261205133936 | `ehos_web_one_time_publication_gate` | 185 | [20261205133936_ehos_web_one_time_publication_gate.sql](migrations/20261205133936_ehos_web_one_time_publication_gate.sql) |
+| 20261205134141 | `ehos_web_publication_permission_cleanup` | 196 | [20261205134141_ehos_web_publication_permission_cleanup.sql](migrations/20261205134141_ehos_web_publication_permission_cleanup.sql) |
+| 20261205144036 | `ehos_private_helper_anon_execute_restriction_v1` | 1,006 | [20261205144036_ehos_private_helper_anon_execute_restriction_v1.sql](migrations/20261205144036_ehos_private_helper_anon_execute_restriction_v1.sql) |
+| **Total** | **14 migrations** | **140,469** | **14/14 exact matches** |
+
+**Verification method:** the original applied SQL text was selected directly from the Supabase migration ledger. Each committed file was retrieved from GitHub and compared with the ledger string; all 14 comparisons returned exact equality.
+
+**Important boundary:** the SQL was recovered and committed; none of the migrations was re-executed. A clean-database replay/rebuild has not yet been performed. Migration source recovery is therefore complete; deterministic rebuild validation remains open.
+
+The migration history includes a temporary one-file Storage publication permission and its subsequent cleanup migration. Preserve both in historical order; do not replay individual migrations out of sequence.
 
 ## Deployed Edge Functions captured
 
-Current production source snapshots are stored under `supabase/functions/`:
-- `ehos-app` (legacy endpoint retired; JWT verification enabled, returns 410 after authentication)
-- `ehos-console` (read-only HTML assurance console)
-- `ehos-founder-invite-once` (inert 410 endpoint; JWT verification enabled)
-- `ehos-quickcheck` (public read-only diagnostic; JWT verification disabled)
-- `ehos-acceptance-tests` version 2 (POST-only protected rollback suite; JWT verification enabled; SDK pinned to 2.120.0; strict EHOS-origin CORS)
+Current source snapshots are stored under `supabase/functions/`:
+- `ehos-app` — legacy endpoint retired; JWT verification enabled; returns 410 after authentication.
+- `ehos-console` — public, read-only assurance console.
+- `ehos-founder-invite-once` — inert 410 endpoint; JWT verification enabled.
+- `ehos-quickcheck` — public, read-only diagnostic; JWT verification disabled.
+- `ehos-acceptance-tests` — POST-only protected rollback suite; JWT verification enabled; Supabase JS runtime pinned to 2.120.0; strict EHOS-origin CORS.
 
-Snapshots are copied from the live Supabase function configuration at the verification time. They must be compared with deployed hashes before a future deployment.
+These are source snapshots from the deployed configuration. Compare deployed versions and hashes before future function releases.
 
-## Observed controls
+## Observed database controls
 
 - 31 EHOS public tables report RLS enabled and FORCE RLS enabled.
-- Direct INSERT/UPDATE/DELETE/TRUNCATE table privileges are absent for anon and authenticated roles across the 31 EHOS tables.
+- 31 RLS policies are present; observed policies are read policies.
+- Direct INSERT/UPDATE/DELETE/TRUNCATE table privileges are absent for anon and authenticated roles on EHOS tables.
 - Global pause = true.
 - Integration pause = true.
 - AI execution = false.
-- Test mode = true.
 - Governance MFA requirement = true.
-- Founder identity is confirmed and has an active Exodus founder membership.
-- Founder TOTP factor is now verified; one AAL2 founder session was present at the 5 December 2026, 18:31:40 UTC verification.
-- Supabase security advisor reported leaked-password protection disabled (warning).
-- No authenticated tenant-isolation proof with two independent real users is recorded.\n- Database acceptance suite: 11/11 assertions passed in SQL rollback-only execution with transaction-local synthetic founder/AAL2 claims. This is not the protected HTTP test using the real browser JWT.\n- Protected function CORS/identity negatives: approved origin preflight 204; foreign origin 403; anonymous POST 401. Anonymous SELECT on ehos_companies denied.\n- Anonymous EXECUTE was revoked from private audit-hash, company-access, founder-check and MFA helper functions; authenticated execution remains granted. The intentionally public read-only quickcheck helper remains callable by anon. Post-change privilege checks and the database quickcheck passed.\n- Founder Gateway now applies a 60-minute local cooldown after an accepted sign-in request or HTTP 429, respecting a server Retry-After value when present.
+- Test mode = true.
+- Four company/entity records and 14 specialist-role definitions are seeded.
+- Ten governed workflow RPC entry points are present.
+- Foreign-key index diagnostic reports zero unindexed foreign keys.
+- Founder identity confirmed; active Exodus founder membership; one verified TOTP factor; one AAL2 session at last check.
+- Real founder browser request to the protected acceptance Edge Function returned HTTP 200; the database RPC also returned HTTP 200.
+- All 11 acceptance assertions passed in rollback-only execution; post-test database had zero test users and zero task residue.
+- The public quickcheck returned `ok: true`.
+
+## Security and operational warnings
+
+- Supabase security advisor reports leaked-password protection disabled. It remains a configuration action.
+- Authenticated two-user tenant-isolation testing has not been performed.
+- The PostgREST exposed-schema configuration for the internal `private` schema has not been independently verified through the connected management interface.
+- No clean-database migration replay, backup/restore drill, watchdog recovery proof or independent penetration test is recorded.
+
+## Frontend
+
+- Render static site: https://exodus-holdings-operating-system.onrender.com
+- Private GitHub repository: `kelefetswemkhumalo-lang/exodus-holdings-operating-system`
+- Founder Gateway includes a first read-only Chief of Staff dashboard.
+- Dashboard reads are RLS-scoped and use bounded query limits; no direct table mutation controls are exposed.
 
 ## Limitations
 
-A successful migration history query is not proof that migrations can recreate the database. A deployed Edge Function snapshot is not proof of a reproducible local build. A diagnostic PASS is not a penetration test or production certification.
+A valid migration history and exact source recovery do not prove a clean rebuild. A deployed Edge Function snapshot is not proof of a reproducible build. A diagnostic PASS is not a penetration test or production certification.

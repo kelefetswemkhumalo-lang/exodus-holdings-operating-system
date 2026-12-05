@@ -2,8 +2,8 @@
 
 | Gate | State | Evidence required |
 |---|---|---|
-| G01 Git source control | PARTIAL | Deployed Edge Function snapshots and latest hardening migration committed; original SQL for first 13 applied migrations remains absent |
-| G02 Static hosting | PASS | Render static site live; public HTTPS smoke tests HTTP 200 |
+| G01 Source control and migration archive | PASS — SOURCE RECOVERED | Deployed Edge Function snapshots captured; all 14 applied migration files recovered and compared byte-for-byte with the production ledger |
+| G02 Static hosting | PASS — INITIAL DEPLOY | Render static site live; public HTTPS smoke tests HTTP 200 |
 | G03 Database foundation | PASS — DIAGNOSTIC | 31 EHOS tables; all report RLS enabled and forced; 31 SELECT policies; direct client DML denied |
 | G04 RPC privilege boundary | PASS — CHECKED | Anonymous EXECUTE removed from private helper RPCs not requiring it; authenticated grants preserved |
 | G05 Founder identity/membership | PASS | Confirmed founder identity and active Exodus founder membership |
@@ -13,12 +13,12 @@
 | G09 CORS / unauthenticated boundary | PASS — NEGATIVE TESTS | Approved origin preflight 204; untrusted origin 403; anonymous protected POST 401 |
 | G10 Anonymous data boundary | PASS — NEGATIVE TEST | Anonymous SELECT on company table denied |
 | G11 Tenant isolation | PARTIAL | Founder-vs-anonymous boundary tested; two independent authenticated users and cross-tenant access remain untested |
-| G12 Founder Command Dashboard | PASS — READ-ONLY FIRST RELEASE | Live dashboard reads RLS-scoped entities, roles, tasks, approvals, exceptions, release gates, feature flags, controls, runs and audit events; no direct table mutations |
+| G12 Founder Command Dashboard | PASS — READ-ONLY FIRST RELEASE | Overview, Portfolio, Workforce, Governance and Operations; RLS-scoped SELECT queries; no direct table mutation controls |
 | G13 Full command workflows | BLOCKED | Task creation, evidence submission, approval actions and controlled workflow execution are not exposed in the command dashboard |
 | G14 AI runtime | OFF | No commissioned runtime; strict schemas, R0 quotas, idempotency, approvals and kill-switch tests required |
 | G15 Watchdog/operations | BLOCKED | Recovery, deduplication, schedule, alerts, backup/restore and runbook not proven |
-| G16 Migration reproducibility | BLOCKED | Original SQL source for first 13 production migrations still needs recovery or reviewed reconstruction |
-| G17 Security/legal assurance | BLOCKED | Leaked-password protection warning; independent security review and workflow-specific legal review outstanding |
+| G16 Clean migration replay | BLOCKED — SOURCE AVAILABLE | All 14 source files exact-match production ledger; isolated disposable-database replay and schema diff remain pending |
+| G17 Security/legal assurance | BLOCKED | Leaked-password protection warning; private-schema exposure check, independent security review and workflow-specific legal review outstanding |
 | G18 Operational release | HOLD | Founder release approval after all applicable gates pass |
 
 ## Active fail-closed controls

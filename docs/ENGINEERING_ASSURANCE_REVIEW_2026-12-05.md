@@ -180,7 +180,9 @@ Supabase Auth logs and the live `auth.mfa_factors` table were inspected after th
 10. Long-running audit-chain concurrency and tamper tests.
 11. Independent application-security review / penetration test.
 12. Legal and regulatory review for each business workflow and data category.
-13. Complete, reproducible migration baseline in Git.\n13. Confirm Supabase Data API exposed-schema configuration excludes the internal `private` schema.\n14. Establish automated CI checks and pin Edge Function dependency versions; the inspected acceptance function imports `@supabase/supabase-js@2` by major version rather than an exact tested version.
+13. Complete, reproducible migration baseline in Git.
+13. Confirm Supabase Data API exposed-schema configuration excludes the internal `private` schema.
+14. Establish automated CI checks and pin Edge Function dependency versions; the inspected acceptance function imports `@supabase/supabase-js@2` by major version rather than an exact tested version.
 
 ## 4. Risk register and required treatment
 
@@ -226,7 +228,14 @@ No paid AI/API/hosting/database/licence/add-on/overage or automatic billing is a
 6. Verified helper grants after migration.
 7. Re-ran the database quickcheck successfully.
 8. Re-ran public smoke tests: gateway HTTP 200; anonymous acceptance and retired endpoint requests rejected with HTTP 401.
-9. Recorded the current migration-source reproducibility gap and remaining release gates.\n10. Diagnosed successful implicit-flow sign-in events and consumed email-link replays from Supabase Auth logs.\n11. Replaced the handwritten browser Auth flow with pinned Supabase JS 2.120.0 PKCE handling and legacy-session migration.\n12. Corrected AAL claim normalization and made MFA-factor inspection non-destructive to an authenticated session.\n13. Verified the live SDK initialization and invalid-callback error path in an isolated production browser without sending email.\n14. Diagnosed the unverified TOTP factor and HTTP 422 friendly-name conflict from Supabase Auth logs.\n15. Fixed pending-factor enumeration and added explicit verify-existing / replace-incomplete enrollment recovery controls.\n16. Verified the new Render release and unauthenticated production browser smoke test.
+9. Recorded the current migration-source reproducibility gap and remaining release gates.
+10. Diagnosed successful implicit-flow sign-in events and consumed email-link replays from Supabase Auth logs.
+11. Replaced the handwritten browser Auth flow with pinned Supabase JS 2.120.0 PKCE handling and legacy-session migration.
+12. Corrected AAL claim normalization and made MFA-factor inspection non-destructive to an authenticated session.
+13. Verified the live SDK initialization and invalid-callback error path in an isolated production browser without sending email.
+14. Diagnosed the unverified TOTP factor and HTTP 422 friendly-name conflict from Supabase Auth logs.
+15. Fixed pending-factor enumeration and added explicit verify-existing / replace-incomplete enrollment recovery controls.
+16. Verified the new Render release and unauthenticated production browser smoke test.
 
 ## 8. Final disposition
 
@@ -252,7 +261,12 @@ The review's central release principle is evidence-based assurance: controls mus
 The repository did not contain a package manifest, dependency lockfile or GitHub Actions CI workflow at the time of review. A package manifest is not required for the current plain static HTML gateway, but Edge Function dependencies still need explicit version pinning and automated validation before the runtime is expanded.
 
 The database grants `USAGE` on the `private` schema to anon and authenticated roles. Anonymous EXECUTE was removed from the sensitive helper functions, but the project's PostgREST exposed-schema configuration was not available through the connected management tools. Confirm that `private` is not in the Data API exposed-schema list. Schema usage grants alone do not prove that PostgREST exposes the schema, but this boundary must be verified rather than assumed.
-\n\n### Authentication reference\n\nThe implementation follows Supabase's current JavaScript `signInWithOtp` and PKCE guidance. Supabase documents that email magic links support PKCE, redirect to the application with an auth code, and require the original browser's local code verifier for the one-time exchange. See: https://supabase.com/docs/reference/javascript/auth-signinwithotp and https://supabase.com/docs/guides/auth/sessions/pkce-flow.\n
+
+
+### Authentication reference
+
+The implementation follows Supabase's current JavaScript `signInWithOtp` and PKCE guidance. Supabase documents that email magic links support PKCE, redirect to the application with an auth code, and require the original browser's local code verifier for the one-time exchange. See: https://supabase.com/docs/reference/javascript/auth-signinwithotp and https://supabase.com/docs/guides/auth/sessions/pkce-flow.
+
 
 ## 9. Founder AAL2 commissioning and protected-suite progress — 5 December 2026
 
@@ -292,3 +306,32 @@ The database grants `USAGE` on the `private` schema to anon and authenticated ro
 - Post-test database verification at **18:41:11 UTC**: quickcheck `ok=true`; 31/31 EHOS tables have RLS and FORCE RLS; 31 policies; 14 agents; 4 companies; 10 workflow RPCs; zero detected unindexed foreign keys; one active founder membership; audit chain valid with 2 persistent records; zero tasks; zero temporary acceptance users; one verified founder TOTP factor; one AAL2 founder session.
 - Active controls remain `global_pause=true`, `integration_pause=true`, `ai_execution_enabled=false`, `require_mfa_for_governance=true`, `test_mode=true`.
 - **Conclusion:** founder identity and the protected browser → Edge Function → authenticated database RPC acceptance path are commissioned and verified. This does not certify the wider EHOS as production-ready; multi-user tenant isolation, complete dashboard, runtime orchestration, operational recovery, migration reproducibility, and independent security review remain open gates.
+
+
+## 11. Subsequent delivery update — 5 December 2026
+
+This section supersedes earlier point-in-time findings where later work has closed the identified gap.
+
+### 11.1 Founder protected acceptance is complete
+
+The founder's genuine Android browser session called the protected `ehos-acceptance-tests` Edge Function. Supabase recorded HTTP 200 for the request and HTTP 200 for the authenticated database RPC. The returned result was `ok=true`; all 11 assertions passed; execution was rollback-only. Post-test checks found zero residual tasks and zero temporary test users. The founder remains at AAL2 with a verified TOTP factor.
+
+### 11.2 First read-only Chief of Staff command dashboard delivered
+
+The Founder Gateway now includes Overview, Portfolio, Workforce, Governance and Operations views. The views use read-only SELECT queries against the existing EHOS tables and rely on RLS for row visibility. They do not expose direct table mutations, approval decisions, money movement, customer contact or AI execution.
+
+The dashboard deliberately labels seeded agents as configured roles, not running workers. Queue counts are bounded to recent records (up to 100 per queue; 10 audit events) and are not presented as complete accounting totals. Query errors are shown as unavailable rather than being silently converted to zero.
+
+### 11.3 Migration source recovery complete; rebuild proof still pending
+
+All 14 applied migration SQL payloads were recovered from `supabase_migrations.schema_migrations.statements[1]`, committed under their original versioned filenames, then retrieved from GitHub and compared byte-for-byte with the live ledger. Result: **14/14 exact matches; 140,469 SQL characters**.
+
+This closes the earlier source-file absence. It does not prove that a clean database can be rebuilt. A replay against an isolated disposable PostgreSQL/Supabase environment remains outstanding; no recovered migration was re-executed against production.
+
+### 11.4 Frontend verification and build cost policy
+
+A dependency-free verification script now checks HTML structure, unique IDs, static DOM references, JavaScript syntax, pinned Supabase SDK configuration, founder/AAL2 gating, TOTP recovery UI, dashboard data sources, absence of direct dashboard writes and absence of service-role secrets. No hosted GitHub Actions workflow was enabled because private-runner usage beyond included quotas can be billable; verification must remain within the R0 constraint.
+
+### 11.5 Updated disposition
+
+**COMMISSIONING HOLD remains.** Source recovery and the first read-only command interface are now materially stronger. The outstanding critical work is clean migration replay, real two-user tenant-isolation testing, private-schema exposure verification, leaked-password protection, backup/restore, watchdog recovery and independent security review. No autonomous execution is authorized.
