@@ -76,3 +76,13 @@ Founder authentication and the protected browser-to-database acceptance path are
 ## Backup role-catalogue decision
 - Live PostgreSQL role inventory contains only Supabase-managed roles; no custom EHOS PostgreSQL roles were identified.
 - Backup tooling does not export cluster roles or password hashes. Supabase platform roles are provided by the restore target; EHOS business roles/memberships are application-table data and are included in data.sql.
+
+
+## Two-company RLS isolation simulation — 5 December 2026
+- Simulated separate AION and PHUNGA operators inside a single rollback-only transaction.
+- Switched to actual PostgreSQL `authenticated` role and set transaction-local JWT subject/claims per synthetic operator.
+- AION operator saw only `aion`, its single membership and `RLS_SENTINEL_AION`; could not see `phunga`, the other membership, PHUNGA sentinel or founder release gates.
+- PHUNGA operator saw only `phunga`, its single membership and `RLS_SENTINEL_PHUNGA`; could not see `aion`, the other membership, AION sentinel or founder release gates.
+- Both saw 14 group-wide agent definitions as intended.
+- After rollback: zero test users, memberships, sentinels or tasks; two persistent audit records; chain valid; quickcheck `ok=true`.
+- Qualification: this is a database-role simulation, not two independently issued browser JWTs through the real Data API. That test remains outstanding.
