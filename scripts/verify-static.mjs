@@ -129,8 +129,8 @@ check("Future public database objects fail closed by default", () => {
 
 check("Tenant-probe single-flight lock is isolated and service-role only", () => {
   assert.match(tenantLockMigration, /commissioning_probe_locks/);
-  assert.match(tenantLockMigration, /ENABLE ROW LEVEL SECURITY/);
-  assert.match(tenantLockMigration, /FORCE ROW LEVEL SECURITY/);
+  assert.match(tenantLockMigration, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(tenantLockMigration, /FORCE ROW LEVEL SECURITY/i);
   assert.match(tenantLockMigration, /REVOKE ALL ON TABLE public\.commissioning_probe_locks FROM public, anon, authenticated/i);
   assert.match(tenantLockMigration, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public\.commissioning_probe_locks TO service_role/i);
   assert.match(tenantLockMigration, /lease_expires_at/);
@@ -146,7 +146,7 @@ check("Chief of Staff read-only dashboard exists", () => {
     assert.ok(html.includes(table), "Dashboard data source missing: " + table);
   }
   assert.match(html, /RLS-scoped/);
-  assert.match(html, /does not run agents or move money/i);
+  assert.match(html, /does not execute agents, approve work, change controls, contact customers or move money/i);
   assert.match(html, /AURA is not present in the current EHOS company register/);
   assert.ok(ids.includes("dashGateRegisterNotice"), "Formal release-register notice missing");
   assert.match(html, /must only change through a governed verification workflow/i);
