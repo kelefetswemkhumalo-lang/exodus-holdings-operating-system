@@ -20,14 +20,14 @@ This file records observed production state; it is not a substitute for migratio
 | 20261205124500 | ehos_task_invariant_hardening_v1 |
 | 20261205124546 | ehos_rls_privilege_assurance_v1 |
 | 20261205133936 | ehos_web_one_time_publication_gate |
-| 20261205134141 | ehos_web_publication_permission_cleanup |
+| 20261205134141 | ehos_web_publication_permission_cleanup |\n| 20261205144036 | ehos_private_helper_anon_execute_restriction_v1 |
 
 **Source-of-truth gap:** the connected GitHub repository did not contain the SQL source files for these applied migrations when inspected. The live database records their versions and names, but the migration definitions have not yet been recovered into version control. Do not replay or recreate production schema from this manifest alone. Before further schema changes, reconstruct and independently diff the full schema, then commit an ordered, reviewed migration baseline suitable for a clean disposable database.
 
 ## Deployed Edge Functions captured
 
 Current production source snapshots are stored under `supabase/functions/`:
-- `ehos-app` (legacy status endpoint; public JWT verification disabled)
+- `ehos-app` (legacy endpoint retired; JWT verification enabled, returns 410 after authentication)
 - `ehos-console` (read-only HTML assurance console)
 - `ehos-founder-invite-once` (inert 410 endpoint; JWT verification enabled)
 - `ehos-quickcheck` (public read-only diagnostic; JWT verification disabled)
@@ -47,7 +47,7 @@ Snapshots are copied from the live Supabase function configuration at the verifi
 - Founder identity is confirmed and has an active Exodus founder membership.
 - No TOTP factor was present at last verification.
 - Supabase security advisor reported leaked-password protection disabled (warning).
-- No authenticated tenant-isolation proof with two independent real users is recorded.
+- No authenticated tenant-isolation proof with two independent real users is recorded.\n- Anonymous EXECUTE was revoked from private audit-hash, company-access, founder-check and MFA helper functions; authenticated execution remains granted. The intentionally public read-only quickcheck helper remains callable by anon. Post-change privilege checks and the database quickcheck passed.\n- Founder Gateway now applies a 60-minute local cooldown after an accepted sign-in request or HTTP 429, respecting a server Retry-After value when present.
 
 ## Limitations
 
