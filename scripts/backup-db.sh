@@ -54,12 +54,9 @@ supabase db dump --remote="$PROJECT_REF" --schema=public,private --file="$OUT/sc
 echo "Creating application data export..."
 supabase db dump --remote="$PROJECT_REF" --schema=public,private --data-only --use-copy --file="$OUT/data.sql"
 
-echo "Creating custom-role export..."
-supabase db dump --remote="$PROJECT_REF" --role-only --file="$OUT/roles.sql"
-
 (
   cd "$OUT"
-  sha256sum schema.sql data.sql roles.sql > SHA256SUMS
+  sha256sum schema.sql data.sql > SHA256SUMS
 )
 
 cat > "$OUT/README.txt" <<EOF
@@ -70,7 +67,6 @@ Source project ref: $PROJECT_REF
 Files:
 - schema.sql
 - data.sql
-- roles.sql
 - SHA256SUMS
 
 Supabase-managed Auth and Storage schemas and Storage object bytes are excluded
