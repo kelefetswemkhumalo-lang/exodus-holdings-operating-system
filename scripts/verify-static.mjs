@@ -68,11 +68,18 @@ check("Official Supabase SDK is pinned", () => {
   assert.match(html, /persistSession:\s*true/);
 });
 
-check("Founder identity and AAL2 gate are enforced in the UI", () => {
+check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
   assert.match(html, /FOUNDER_EMAIL\s*=\s*"khumzi101@gmail\.com"/);
   assert.match(html, /getUser\(\)/);
   assert.match(html, /toLowerCase\(\)/);
-  assert.match(html, /runTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"/);
+  assert.match(html, /\.from\("ehos_companies"\)/);
+  assert.match(html, /\.eq\("slug",\s*"exodus"\)/);
+  assert.match(html, /\.eq\("company_id",\s*group\.id\)/);
+  assert.match(html, /\.eq\("role_code",\s*"founder"\)/);
+  assert.match(html, /\.eq\("is_active",\s*true\)/);
+  assert.match(html, /const isFounder = membership\.isFounder === true/);
+  assert.match(html, /runTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"\s*\|\|\s*!isFounder/);
+  assert.match(html, /show\("workspacePanel",\s*isFounder\)/);
 });
 
 check("TOTP pending-factor recovery is present", () => {
