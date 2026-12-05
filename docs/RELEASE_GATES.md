@@ -57,3 +57,8 @@ The current live `ehos_companies` table contains Exodus Holdings, AION, PHUNGA a
 - Evidence submission and dependency preparation are role-gated operational inputs; evidence verification and approval decisions are AAL2 founder actions.
 - Task dependency table uses same-company composite foreign keys on both task references; the RPC serializes dependency graph writes and rejects cycles.
 - AURA is not yet provisioned in the company register. It must not be routed through another entity; separate provisioning is pending founder-confirmed legal/operating classification and ownership/control.
+
+
+## Watchdog evidence boundary
+
+The live project currently has no `pg_cron` or `pg_net` extension and no `cron.job` or `cron.job_run_details` relation. No scheduled watchdog, stale-run recovery or periodic alerting is active. The watchdog/operations gate remains BLOCKED; do not infer active monitoring from the presence of read-only quickcheck endpoints.
