@@ -117,3 +117,8 @@ The live `ehos_release_gates` table was queried on 5 December 2026: 10 rows, all
 - Supabase Free projects may pause after seven days of insufficient database activity.
 - Automatic database backups are not included. The manual backup script requires CLI + Docker and remains unexecuted.
 - Render static-site bandwidth and build usage are finite and should be monitored in the Render Dashboard; no paid overage is authorized.
+
+
+## Tenant-isolation simulation
+
+A rollback-only transaction-local RLS simulation used two synthetic operator subjects (AION and PHUNGA) under the real `authenticated` Postgres role. Each saw only its own company, own membership and own exception; neither could see the other company/exception/membership or founder-only release gates. Both saw group-wide agent reference data (14 rows). Rollback left zero synthetic users, memberships, sentinels or tasks; the audit chain remained valid with two persistent records. This is not a substitute for two independently issued browser Auth JWTs through the Data API.
