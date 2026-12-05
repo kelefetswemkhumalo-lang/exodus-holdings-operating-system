@@ -23,7 +23,7 @@ The manual logical backup has three separate artifacts:
 |---|---|---|
 | schema.sql | Application-owned schema and definitions | Tables, policies, functions, triggers, indexes |
 | data.sql | Application-owned records | EHOS operational data |
-| roles.sql | Custom database roles | Role definitions |
+
 | SHA256SUMS | SHA-256 manifest | Integrity validation |
 
 The official Supabase CLI reference states that db dump excludes Supabase-managed schemas, including Auth, Storage and extension-owned schemas. The default schema dump does not contain data or custom roles unless separately requested. See https://supabase.com/docs/reference/cli/supabase-db-dump.
@@ -65,7 +65,7 @@ Before restore:
 2. Verify the target project reference and region.
 3. Confirm no production connection string, service key or credential is present in shell history or logs.
 4. Verify the backup SHA256SUMS file.
-5. Review schema and role exports.
+5. Review schema and role export.
 6. Revoke broad target default privileges before restoring schema. Supabase documents this requirement because objects created in the target may inherit target defaults:
 
     ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
@@ -119,3 +119,8 @@ No statement in this document should be read as proof of a completed backup or r
 ## Execution environment limitation
 
 The manual script requires a Supabase CLI installation and Docker because the CLI dump command runs pg_dump in a container. The current EHOS commissioning workflow is operated from an Android device and the connected tool environment does not provide a Docker-backed database dump. The script has therefore been committed but not executed. Do not attempt an incomplete SQL-editor export and call it a full backup.
+
+
+## Role export decision
+
+A live query of pg_roles found only Supabase-managed PostgreSQL roles (for example anon, authenticated, service_role, authenticator, pgbouncer and supabase_* platform roles). No custom EHOS PostgreSQL roles were found. Do not export or restore this managed role catalogue; it can contain platform-specific privileges and password material. EHOS business roles are stored in public.ehos_roles and memberships in public.ehos_memberships, both part of the application data export.
