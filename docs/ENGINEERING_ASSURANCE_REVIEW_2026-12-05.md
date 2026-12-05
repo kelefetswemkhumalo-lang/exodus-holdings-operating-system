@@ -112,20 +112,51 @@ The performance advisor reported 41 unused indexes. Given the small commissionin
 
 **Critical reproducibility gap:** the repository did not contain the SQL source files for the first 13 applied migrations when inspected. The live migration history records names and versions, but not enough information to reconstruct the schema. A manifest is not a substitute for migration SQL. Do not make further structural changes until the original migration source is recovered or a reviewed baseline is reconstructed and proven against a clean disposable database.
 
+### 2.8 Founder authentication trace and corrected callback architecture
+
+The Supabase Auth logs were inspected after the founder reported that opening the magic-link email returned to the unchanged sign-in screen.
+
+**Evidence from the live project log:**
+- At **18:45:29 SAST on 5 December 2026**, Supabase logged an account login for the founder identity. The Auth API completed `GET /verify` with HTTP 303 and recorded `login_method: implicit`.
+- At **18:55:41 SAST**, Supabase recorded a new `magic_link` email send for the founder identity.
+- At **18:56:28 SAST**, Supabase again logged an account login, completed `GET /verify` with HTTP 303, and recorded `login_method: implicit`.
+- A replay at **18:46:05 SAST** returned HTTP 403 with `One-time token not found`, consistent with an expired or already-consumed single-use link.
+- The Auth session table contained four founder sessions at the time of inspection. The latest was created at 18:56:28 SAST and had assurance level `aal1`.
+- The founder had zero TOTP factors at the same inspection time.
+
+**Diagnosis:** email delivery and token verification were not the core failure in the 18:56 attempt. Supabase successfully created an AAL1 session and redirected to the Render application. The previous gateway's custom token parsing, storage and post-login factor checks did not reliably restore and display that session. The old implementation therefore made a successful Supabase login appear to the founder as an unchanged sign-in screen. The already-used email link could not be replayed.
+
+**Correction deployed:**
+- Replaced the hand-written Auth REST/token flow with the official `@supabase/supabase-js` client, pinned to `2.120.0`.
+- Configured `flowType: "pkce"`, `detectSessionInUrl: true`, `persistSession: true`, and `autoRefreshToken: true`.
+- Delegated verifier generation, callback-code exchange, refresh-token rotation and browser session persistence to the supported SDK.
+- Added one-time migration from the prior gateway's two legacy localStorage token keys into the SDK-managed session store; legacy copies are erased after migration attempt.
+- Normalized the JWT assurance claim before comparing `aal1` / `aal2`; earlier uppercase comparisons could never match the lowercase claims.
+- Changed post-login rendering so an optional MFA-factor read failure cannot erase or hide a valid authenticated founder session.
+- Captured callback presence before SDK initialization and added explicit error messages for invalid, expired, reused or wrong-browser callbacks.
+
+**Production verification:**
+- Render deployment `dep-dca58b3tqb8s73fmlskg` for commit `e56c867f01efbf692ff444be722196711f05b84e` reached `live`.
+- Production browser smoke test loaded the pinned SDK, initialised the Supabase client, and reached Auth without module/CORS errors. It displayed `Secure authentication engine ready. No saved founder session was found.` in the isolated test browser.
+- A negative test using a deliberately invalid authorisation code returned the explicit callback-failure message. It did not send email or create a session.
+- No new founder email was sent during this correction.
+
+**Remaining proof:** the founder must request one new link using this deployed SDK build, then open the newest link in the same Chrome browser that initiated the request. Supabase PKCE stores the code verifier locally and exchanges a single-use authorisation code; the previous implicit-flow links are consumed and cannot validate the new PKCE path. A genuine founder AAL2 session and TOTP factor remain unproven.
+
 ## 3. What is not yet proven or built
 
-1. Founder TOTP enrolment and a genuine AAL2 session.
-2. Protected acceptance suite run with the genuine founder session.
-3. Tenant isolation using two separate real Auth identities.
-4. Full role-aware Chief of Staff dashboard.
-5. Live specialist-agent execution runtime and provider orchestration.
-6. Idempotent end-to-end task execution under concurrent requests.
-7. Watchdog scheduling, overlap protection, stale-run recovery and alert delivery.
-8. Backup and restore drill.
-9. Long-running audit-chain concurrency and tamper tests.
-10. Independent application-security review / penetration test.
-11. Legal and regulatory review for each business workflow and data category.
-12. Complete, reproducible migration baseline in Git.\n13. Confirm Supabase Data API exposed-schema configuration excludes the internal `private` schema.\n14. Establish automated CI checks and pin Edge Function dependency versions; the inspected acceptance function imports `@supabase/supabase-js@2` by major version rather than an exact tested version.
+1. A fresh successful founder sign-in through the corrected PKCE SDK flow; existing successful sessions are AAL1 and do not prove the new browser flow.\n2. Founder TOTP enrolment and a genuine AAL2 session.
+3. Protected acceptance suite run with the genuine founder session.
+4. Tenant isolation using two separate real Auth identities.
+5. Full role-aware Chief of Staff dashboard.
+6. Live specialist-agent execution runtime and provider orchestration.
+7. Idempotent end-to-end task execution under concurrent requests.
+8. Watchdog scheduling, overlap protection, stale-run recovery and alert delivery.
+9. Backup and restore drill.
+10. Long-running audit-chain concurrency and tamper tests.
+11. Independent application-security review / penetration test.
+12. Legal and regulatory review for each business workflow and data category.
+13. Complete, reproducible migration baseline in Git.\n13. Confirm Supabase Data API exposed-schema configuration excludes the internal `private` schema.\n14. Establish automated CI checks and pin Edge Function dependency versions; the inspected acceptance function imports `@supabase/supabase-js@2` by major version rather than an exact tested version.
 
 ## 4. Risk register and required treatment
 
@@ -171,7 +202,7 @@ No paid AI/API/hosting/database/licence/add-on/overage or automatic billing is a
 6. Verified helper grants after migration.
 7. Re-ran the database quickcheck successfully.
 8. Re-ran public smoke tests: gateway HTTP 200; anonymous acceptance and retired endpoint requests rejected with HTTP 401.
-9. Recorded the current migration-source reproducibility gap and remaining release gates.
+9. Recorded the current migration-source reproducibility gap and remaining release gates.\n10. Diagnosed successful implicit-flow sign-in events and consumed email-link replays from Supabase Auth logs.\n11. Replaced the handwritten browser Auth flow with pinned Supabase JS 2.120.0 PKCE handling and legacy-session migration.\n12. Corrected AAL claim normalization and made MFA-factor inspection non-destructive to an authenticated session.\n13. Verified the live SDK initialization and invalid-callback error path in an isolated production browser without sending email.
 
 ## 8. Final disposition
 
@@ -197,3 +228,4 @@ The review's central release principle is evidence-based assurance: controls mus
 The repository did not contain a package manifest, dependency lockfile or GitHub Actions CI workflow at the time of review. A package manifest is not required for the current plain static HTML gateway, but Edge Function dependencies still need explicit version pinning and automated validation before the runtime is expanded.
 
 The database grants `USAGE` on the `private` schema to anon and authenticated roles. Anonymous EXECUTE was removed from the sensitive helper functions, but the project's PostgREST exposed-schema configuration was not available through the connected management tools. Confirm that `private` is not in the Data API exposed-schema list. Schema usage grants alone do not prove that PostgREST exposes the schema, but this boundary must be verified rather than assumed.
+\n\n### Authentication reference\n\nThe implementation follows Supabase's current JavaScript `signInWithOtp` and PKCE guidance. Supabase documents that email magic links support PKCE, redirect to the application with an auth code, and require the original browser's local code verifier for the one-time exchange. See: https://supabase.com/docs/reference/javascript/auth-signinwithotp and https://supabase.com/docs/guides/auth/sessions/pkce-flow.\n
