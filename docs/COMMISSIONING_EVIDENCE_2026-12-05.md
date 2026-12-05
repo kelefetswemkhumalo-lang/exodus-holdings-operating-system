@@ -53,3 +53,11 @@
 
 ## Interpretation
 Founder authentication and the protected browser-to-database acceptance path are proven. The first read-only command dashboard, exact migration-source recovery and several database security boundaries are delivered. EHOS remains on commissioning HOLD; autonomous execution and consequential business workflows remain disabled.
+
+
+## Final static source verification and backup tooling
+- Manual source checks: 20/20 frontend/dashboard/security assertions passed; additional dashboard status pill tests 6/6 passed.
+- Generated TypeScript public database types committed at `src/types/database.types.ts` from the live Supabase schema (45,825 characters; schema only, no row data).
+- Manual backup script `scripts/backup-db.sh` and restore standard `docs/BACKUP_AND_RESTORE.md` committed under the R0 rule.
+- Backup script not executed; no backup artifact created; restore drill not executed. This is deliberately recorded as BLOCKED.
+- Supabase Free does not include automatic database backups; manual CLI logical exports are required. Managed Auth/Storage and secrets need separate recovery.
