@@ -7,6 +7,8 @@
 
 ## Executive result
 
+**Current archive status (20:30 UTC): 16 of 16 applied migration files, totalling 143,971 SQL characters, are committed and compare exactly with the production migration ledger.** The first-stage 14-file recovery is preserved below as historical evidence; migrations 15 and 16 are recorded in the subsequent-migrations section.
+
 The initial repository inspection found that the first 13 applied production migration files were not present in Git. The live Supabase migration ledger retained the original SQL in `supabase_migrations.schema_migrations.statements[1]`.
 
 The SQL payloads were recovered directly from that ledger, committed under their original versioned filenames in `supabase/migrations/`, then fetched back from GitHub and compared against the database ledger.
@@ -72,7 +74,7 @@ After the original 14-file recovery, two further migrations were applied and arc
 
 | Version | Name | SQL characters | Verification |
 |---|---|---:|---|
-| 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 | Exact source archived from ledger |
-| 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | Exact source archived from ledger |
+| 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 | Fetched from GitHub and compared byte-for-byte with the live migration ledger |
+| 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | Fetched from GitHub and compared byte-for-byte with the live migration ledger |
 
 These are migrations 15 and 16 in the live sequence. Combined repository migration archive: **16 files, 143,971 SQL characters**. Source recovery does not imply that a clean disposable database replay has been completed; that rebuild gate remains blocked. Neither migration was replayed against production after application.
