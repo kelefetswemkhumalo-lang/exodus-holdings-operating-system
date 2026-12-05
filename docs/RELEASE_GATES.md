@@ -62,3 +62,8 @@ The current live `ehos_companies` table contains Exodus Holdings, AION, PHUNGA a
 ## Watchdog evidence boundary
 
 The live project currently has no `pg_cron` or `pg_net` extension and no `cron.job` or `cron.job_run_details` relation. No scheduled watchdog, stale-run recovery or periodic alerting is active. The watchdog/operations gate remains BLOCKED; do not infer active monitoring from the presence of read-only quickcheck endpoints.
+
+
+## Backup and recovery evidence boundary
+
+A no-cost manual logical backup script and runbook are now committed (`scripts/backup-db.sh`, `docs/BACKUP_AND_RESTORE.md`). They have not yet been executed. No backup artifact exists in the evidence pack, and no isolated restore drill has passed. The backup/restore gate therefore remains BLOCKED. The script exports application schema/data/roles through the Supabase CLI; it does not by itself back up Supabase-managed Auth/Storage schemas, Storage object bytes, project secrets or active MFA sessions.
