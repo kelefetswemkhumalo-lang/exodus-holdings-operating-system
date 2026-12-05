@@ -1,0 +1,1 @@
+GRANT INSERT ON TABLE storage.objects TO anon; CREATE POLICY ehos_web_one_time_publish ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'ehos-web' AND name = 'index.html');

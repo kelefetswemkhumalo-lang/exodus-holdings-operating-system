@@ -1,6 +1,7 @@
 -- Restrict private EHOS helper RPC execution to authenticated sessions.
--- The read-only quickcheck helper remains available to anon because the
--- public diagnostics endpoint intentionally invokes it.
+-- Keep the read-only quickcheck helper callable by anon because the public
+-- diagnostic endpoint intentionally uses it; all other private helpers below
+-- are not required by anonymous clients.
 revoke execute on function private.ehos_compute_audit_hash(bigint,text,uuid,uuid,text,text,uuid,jsonb,timestamptz) from public, anon;
 grant execute on function private.ehos_compute_audit_hash(bigint,text,uuid,uuid,text,text,uuid,jsonb,timestamptz) to authenticated;
 

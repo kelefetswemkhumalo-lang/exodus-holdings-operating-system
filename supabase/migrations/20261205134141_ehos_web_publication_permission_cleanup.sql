@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS ehos_web_one_time_publish ON storage.objects; REVOKE INSERT ON TABLE storage.objects FROM anon; UPDATE storage.buckets SET public=false, updated_at=now() WHERE id='ehos-web';

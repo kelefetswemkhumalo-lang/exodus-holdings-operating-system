@@ -1,0 +1,23 @@
+
+create index if not exists ehos_task_dependencies_created_by_idx on public.ehos_task_dependencies(created_by);
+create index if not exists ehos_evidence_items_submitted_by_idx on public.ehos_evidence_items(submitted_by);
+create index if not exists ehos_evidence_items_verified_by_idx on public.ehos_evidence_items(verified_by);
+create index if not exists ehos_agent_runs_agent_number_idx on public.ehos_agent_runs(agent_number);
+create index if not exists ehos_agent_artifacts_company_run_idx on public.ehos_agent_artifacts(company_id,agent_run_id);
+create index if not exists ehos_approval_requests_decided_by_idx on public.ehos_approval_requests(decided_by_user_id);
+create index if not exists ehos_approval_requests_proposed_by_idx on public.ehos_approval_requests(proposed_by_user_id);
+create index if not exists ehos_compliance_reviews_resolved_by_idx on public.ehos_compliance_reviews(resolved_by);
+create index if not exists ehos_compliance_reviews_reviewer_idx on public.ehos_compliance_reviews(reviewer_agent_number);
+create index if not exists ehos_exceptions_company_task_idx on public.ehos_exceptions(company_id,task_id);
+create index if not exists ehos_exceptions_resolved_by_idx on public.ehos_exceptions(resolved_by);
+create index if not exists ehos_documents_approved_by_idx on public.ehos_documents(approved_by);
+create index if not exists ehos_documents_created_by_idx on public.ehos_documents(created_by);
+create index if not exists ehos_knowledge_versions_approved_by_idx on public.ehos_knowledge_versions(approved_by);
+create index if not exists ehos_reconciliation_batches_created_by_idx on public.ehos_reconciliation_batches(created_by);
+create index if not exists ehos_reconciliation_matches_company_finance_idx on public.ehos_reconciliation_matches(company_id,finance_record_id);
+create index if not exists ehos_reconciliation_matches_reviewed_by_idx on public.ehos_reconciliation_matches(reviewed_by);
+create index if not exists ehos_report_snapshots_approved_by_idx on public.ehos_report_snapshots(approved_by);
+create index if not exists ehos_report_snapshots_generated_by_idx on public.ehos_report_snapshots(generated_by);
+create index if not exists ehos_control_tests_tester_idx on public.ehos_control_tests(tester_user_id);
+create index if not exists ehos_workflow_steps_agent_number_idx on public.ehos_workflow_steps(agent_number);
+create index if not exists ehos_release_gates_verified_by_idx on public.ehos_release_gates(verified_by);
