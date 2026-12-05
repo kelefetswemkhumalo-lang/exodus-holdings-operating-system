@@ -43,7 +43,7 @@ check("Dashboard SELECT columns match generated live database types", () => {
   const specsStart = app.indexOf("const specs = [");
   const specsEnd = app.indexOf("];", specsStart);
   assert.ok(specsStart >= 0 && specsEnd > specsStart, "Dashboard query specifications not found");
-  const specs = [...app.slice(specsStart, specsEnd).matchAll(/\["([^"]+)","(ehos_[^"]+)","([^"]+)"\]/g)]
+  const specs = [...app.slice(specsStart, specsEnd).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"\s*\]/g)]
     .map((match) => ({ table: match[2], columns: match[3].split(",") }));
   assert.equal(specs.length, 10, "Expected exactly 10 dashboard data sources");
   for (const spec of specs) {
@@ -95,7 +95,7 @@ check("Chief of Staff read-only dashboard exists", () => {
   assert.match(html, /AURA is not present in the current EHOS company register/);
   assert.ok(ids.includes("dashGateRegisterNotice"), "Formal release-register notice missing");
   assert.match(html, /must only change through a governed verification workflow/i);
-  assert.match(html, /leaked-password protection is disabled/i);
+  assert.match(html, /leaked-password protection disabled/i);
   assert.match(html, /scheduled watchdog is NOT COMMISSIONED/i);
   assert.match(html, /pg_cron/);
   assert.match(html, /pg_net/);
@@ -146,7 +146,7 @@ check("Backup runbook records incomplete backup and restore state", () => {
   assert.match(backupDoc, /has NOT been executed/i);
   assert.match(backupDoc, /no backup artifact/i);
   assert.match(backupDoc, /isolated disposable/i);
-  assert.match(backupDoc, /Auth and Storage schemas/i);
+  assert.match(backupDoc, /Auth, Storage and extension-owned schemas/i);
   assert.match(backupDoc, /BLOCKED/);
   assert.match(backupDoc, /SUPABASE_PROJECT_REF/);
   assert.match(backupDoc, /Docker daemon/);
