@@ -40,13 +40,13 @@ Those require separate controlled configuration and identity recovery. Never exp
 
 The repository includes scripts/backup-db.sh.
 
-It requires a Supabase project reference, an authenticated Supabase CLI session and Docker. It exports the application-owned schema and data separately, sets restrictive filesystem permissions, and generates a SHA-256 manifest. It does not export Supabase-managed PostgreSQL roles. It writes outside the Git repository and does not upload files to any service.
+It requires a Supabase project reference, an authenticated Supabase CLI session and Docker. It initialises a temporary CLI workspace, links the target project with `supabase link --project-ref`, then runs linked `supabase db dump` schema and data exports. The database password is requested interactively by the CLI and is never passed as a process argument. The application repository's config is not modified. It sets restrictive file permissions and generates a SHA-256 manifest. It does not export Supabase-managed PostgreSQL roles. It writes outside the Git repository and does not upload files to any service.
 
 Run from a trusted POSIX shell with the Supabase CLI authenticated by `supabase login` and a running Docker daemon:
 
     SUPABASE_PROJECT_REF=hcbavldplxzeetmvtymh ./scripts/backup-db.sh
 
-The CLI may request the database password in its interactive terminal prompt. The project reference, not a password-bearing connection URL, is passed to the process. Do not pass a full connection URL or password as a command-line argument, put it in shell history, shared chat, GitHub, a public issue or the backup archive. Never paste credentials to the assistant. The script checks that Docker is running before starting.
+The CLI may request the database password in its interactive terminal prompt. The project reference is passed to `supabase link`; no password-bearing connection URL or `--remote` flag is used. Do not pass a full connection URL or password as a command-line argument, put it in shell history, shared chat, GitHub, a public issue or the backup archive. Never paste credentials to the assistant. The script checks that Docker is running before starting.
 
 The script has been committed but has NOT been executed. No backup artifact currently exists.
 
