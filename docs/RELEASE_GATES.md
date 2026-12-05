@@ -21,7 +21,7 @@
 | G17 Security/legal assurance | BLOCKED — R0 PLATFORM LIMIT | Leaked-password protection is Pro+ only and unavailable on Free; EHOS must remain passwordless-only. Independent security review and workflow-specific legal review remain outstanding |
 | G18 Operational release | HOLD | Founder release approval after all applicable gates pass |
 | G19 Future public object privileges | PASS — DEFAULT ACL HARDENED | `postgres`-owned future `public` tables, sequences and functions no longer inherit privileges for PUBLIC/anon/authenticated; current EHOS client DML remains zero |
-| G20 Static frontend assurance | PASS — ISOLATED V8 HARNESS | 19 source-level assertions passed; exact GitHub files tested; native Node CLI and paid CI remain unrun by design in this session |
+| G20 Static frontend assurance | PASS — ISOLATED V8 HARNESS | 20 source-level assertions passed; exact GitHub files tested; native Node CLI and paid CI remain unrun by design in this session |
 
 ## Active fail-closed controls
 
