@@ -73,6 +73,8 @@ check("Chief of Staff read-only dashboard exists", () => {
   assert.match(html, /scheduled watchdog is NOT COMMISSIONED/i);
   assert.match(html, /pg_cron/);
   assert.match(html, /pg_net/);
+  assert.match(html, /lower.startsWith\("not "\)/);
+  assert.match(html, /inactive/);
 });
 
 check("Dashboard refresh path contains no direct database mutations", () => {
