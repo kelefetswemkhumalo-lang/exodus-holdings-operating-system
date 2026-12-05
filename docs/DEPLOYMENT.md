@@ -57,3 +57,8 @@ All 14 applied migration SQL files have been restored into `supabase/migrations/
 ## Rollback
 
 Render can be rolled back to a previous successful static deployment or the last known-good Git commit. Do not delete Supabase production data or disable audit protections as a rollback shortcut.
+
+
+## Backup and recovery constraint
+
+The Supabase organization is on the Free plan. Supabase does not provide automatic daily backups on this plan. The repository contains a manual logical export script and restore runbook, but neither has been executed. Do not describe production data as backed up or recoverable until an encrypted export is created and restored successfully to an isolated target. The Supabase CLI dump excludes managed Auth/Storage schemas and Storage file bytes; see docs/BACKUP_AND_RESTORE.md.
