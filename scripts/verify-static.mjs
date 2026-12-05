@@ -35,7 +35,8 @@ if (moduleScripts.length === 1) {
 }
 
 check("Official Supabase SDK is pinned", () => {
-  assert.match(html, /@supabase\\/supabase-js@/);\n  assert.match(html, /SDK_VERSION\\s*=\\s*"2\\.120\\.0"/);
+  assert.match(html, /@supabase\/supabase-js@/);
+  assert.match(html, /SDK_VERSION\s*=\s*"2\.120\.0"/);
   assert.match(html, /flowType:\s*"pkce"/);
   assert.match(html, /detectSessionInUrl:\s*true/);
   assert.match(html, /persistSession:\s*true/);
