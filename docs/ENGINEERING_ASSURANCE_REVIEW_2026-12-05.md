@@ -487,7 +487,7 @@ The lease acquire/deny/release behaviour was tested in the database: first acqui
 
 **Correction applied:** migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants service_role SELECT on companies, audit events, agents and release gates; and SELECT/INSERT/DELETE on memberships and exceptions. No UPDATE/UPSERT privileges were granted. The anon and authenticated grants were unchanged; a post-migration catalogue query reports zero client INSERT/UPDATE/DELETE/TRUNCATE privileges on EHOS tables.
 
-**Probe diagnostic improvement:** Edge Function version 5 separates PostgREST/API failures from a genuinely missing/inactive Exodus row and returns only a safe error class, upstream HTTP status and stage. It does not expose database error text, access tokens or secrets.
+**Probe diagnostic improvement:** Edge Function version 6 separates PostgREST/API failures from a genuinely missing/inactive Exodus row and returns only a safe error class, upstream HTTP status and stage. It does not expose database error text, access tokens or secrets.
 
 **Verification still required:** the migration and function deployment are live, and PostgreSQL privilege checks pass. The real-auth tenant-isolation probe has not yet been rerun after the correction. Keep gate G11 PARTIAL until the founder's AAL2 browser invokes the probe and it returns `ok=true`, all RLS assertions pass, cleanup completes, audit count is unchanged, and independent SQL queries confirm zero temporary users, memberships, exceptions and active leases.
 
@@ -503,3 +503,8 @@ The lease acquire/deny/release behaviour was tested in the database: first acqui
 ### Tenant probe v6 cleanup verification
 
 The temporary tenant probe was upgraded to version 6. Exception cleanup now uses the unique run-scoped sentinel descriptions so it can remove a row even where an insert response did not return its generated ID. The probe verifies zero matching exception and membership rows after deletion. Cleanup verification errors or residual rows force the test to fail. The real founder invocation remains outstanding.
+
+
+### Tenant isolation documentation reconciliation
+
+The deployment manifest now records 17 exact-matched production migrations (144,647 SQL characters) and tenant probe Edge Function v6. The earlier v3/v5 references in the release record were historical notes and have been updated to identify v6 as the current live version. No tenant-isolation PASS is claimed until the real founder AAL2 probe completes successfully.

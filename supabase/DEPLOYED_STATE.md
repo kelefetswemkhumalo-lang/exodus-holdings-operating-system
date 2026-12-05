@@ -28,7 +28,7 @@ All 17 applied migration SQL payloads have been recovered from `supabase_migrati
 | 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | [20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql](migrations/20261205195656_ehos_tenant_probe_single_flight_lock_v1.sql) |
 | 20261205204732 | `ehos_tenant_probe_service_role_minimum_grants_v1` | 676 | [20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1.sql](migrations/20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1.sql) |\n| **Total** | **17 migrations** | **144,647** | **17/17 exact matches** |
 
-**Verification method:** the original applied SQL text was selected directly from the Supabase migration ledger. Each committed file was retrieved from GitHub and compared with the ledger string; all 16 comparisons returned exact equality.
+**Verification method:** the original applied SQL text was selected directly from the Supabase migration ledger. Each committed file was retrieved from GitHub and compared with the ledger string; all 17 comparisons returned exact equality.
 
 **Important boundary:** the SQL was recovered and committed; none of the migrations was re-executed. A clean-database replay/rebuild has not yet been performed. Migration source recovery is therefore complete; deterministic rebuild validation remains open.
 

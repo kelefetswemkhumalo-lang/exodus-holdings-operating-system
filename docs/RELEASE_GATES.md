@@ -115,7 +115,7 @@ Founder authentication and the protected browser-to-database acceptance path are
 - Current safety controls unchanged: global pause ON, integrations paused, AI execution OFF, governance MFA required, test mode ON, R0 incremental budget.
 
 ## Real-session tenant isolation probe — current disposition
-- Tenant probe version 3 is active, JWT verification enabled, founder AAL2 and active Exodus membership gated, and the deployed source matches the repository exactly.
+- Tenant probe version 6 is active, JWT verification enabled, founder AAL2 and active Exodus membership gated, with run-scoped sentinel cleanup and post-delete verification; deployed source matches the repository exactly.
 - It creates two temporary AION/PHUNGA operator Auth identities with confirmed synthetic `@example.invalid` addresses, creates one membership and one sentinel exception per identity, and obtains real Supabase Auth sessions using Admin `generateLink` and `verifyOtp`; no email is sent.
 - It tests company, membership, exception and founder-only release-gate visibility through the real Data API using the two separate Auth JWTs. It also verifies the shared agent reference registry remains visible.
 - Cleanup is staged in `finally`: delete exceptions, delete memberships, delete Auth users, compare audit counts and release the single-flight lease. The server code reports cleanup errors instead of hiding them.
@@ -132,10 +132,10 @@ Founder authentication and the protected browser-to-database acceptance path are
 
 ## Tenant-isolation probe incident — 5 December 2026
 
-The first real-Auth probe stopped before creating test fixtures with `EXODUS_COMPANY_LOOKUP_FAILED`. Live PostgreSQL confirmed the active Exodus row existed. The service_role had BYPASSRLS but lacked table SELECT/INSERT/DELETE privileges on the probe's required EHOS relations. Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants only the minimum probe permissions; no client write grants and no UPDATE privileges were added. Edge Function v6 adds run-scoped sentinel cleanup with post-delete verification; v5 diagnostics remain and marks only pre-fixture failures retryable. G11 remains PARTIAL pending a successful founder-AAL2 browser rerun and independent cleanup verification.
+The first real-Auth probe stopped before creating test fixtures with `EXODUS_COMPANY_LOOKUP_FAILED`. Live PostgreSQL confirmed the active Exodus row existed. The service_role had BYPASSRLS but lacked table SELECT/INSERT/DELETE privileges on the probe's required EHOS relations. Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants only the minimum probe permissions; no client write grants and no UPDATE privileges were added. Edge Function v6 adds run-scoped sentinel cleanup with post-delete verification and retains the safe v5 pre-fixture diagnostic contract. Only explicitly pre-fixture failures are retryable. G11 remains PARTIAL pending a successful founder-AAL2 browser rerun and independent cleanup verification.
 
 
-## Tenant probe v5 and founder UI authorization gate
+## Tenant probe v6 and founder UI authorization gate
 
 - Tenant-isolation Edge Function live version: **5**, JWT verification required.
 - Pre-fixture service-role errors are explicitly marked retryable only when `fixtures_created=false`; missing entities, existing leases and any post-fixture failure are not retryable by default.
