@@ -366,8 +366,12 @@ async function refreshDashboard() {
     if(err("companies")) {dashUnavailable("dashCompanyPreview",err("companies"));dashUnavailable("dashCompanies",err("companies"));}
     else {
       const renderCompany=(x)=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(x.name)+'</div><div class="dash-row-meta">'+dashEscape(x.slug)+' · '+dashEscape(x.entity_type)+' · '+(x.is_active?"Active":"Inactive")+'</div></div>'+dashPill(x.is_paused?"PAUSED":"ACTIVE")+'</div>';
-      $("dashCompanyPreview").innerHTML=companies.length?companies.slice(0,4).map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>';
-      $("dashCompanies").innerHTML=companies.length?companies.map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>';
+      const auraMissing = !companies.some(company => company.slug === "aura");
+      const auraNotice = auraMissing
+        ? '<div class="dash-callout"><strong>Portfolio exception:</strong> AURA is not present in the current EHOS company register. Do not route AURA records or operations through another entity. Provision its workspace only after its legal/operating classification, ownership and control model are confirmed.</div>'
+        : "";
+      $("dashCompanyPreview").innerHTML = auraNotice + (companies.length?companies.slice(0,4).map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>');
+      $("dashCompanies").innerHTML = auraNotice + (companies.length?companies.map(renderCompany).join(""):'<div class="dash-empty">No company records are visible under this session’s RLS scope.</div>');
     }
     if(err("agents"))dashUnavailable("dashAgents",err("agents"));
     else dashRows("dashAgents",agents,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,x=>x.code+" — "+x.purpose,x=>x.is_paused?"PAUSED":x.is_enabled?"CONFIGURED":"DISABLED","No specialist-role definitions are visible.");
