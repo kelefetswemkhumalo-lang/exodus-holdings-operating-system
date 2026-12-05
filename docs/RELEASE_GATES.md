@@ -126,7 +126,7 @@ Founder authentication and the protected browser-to-database acceptance path are
 
 ## Deployed Edge Function source parity
 - All six active Supabase Edge Function source entrypoints were retrieved from the deployed project and compared to the corresponding GitHub files: **6/6 exact matches**.
-- Versions: ehos-app v4 (JWT required), ehos-console v5 (public read-only), ehos-founder-invite-once v2 (JWT required, inert), ehos-quickcheck v3 (public read-only), ehos-acceptance-tests v2 (JWT required), ehos-tenant-isolation-tests v6 (JWT required).
+- Versions: ehos-app v4 (JWT required), ehos-console v5 (public read-only), ehos-founder-invite-once v2 (JWT required, inert), ehos-quickcheck v3 (public read-only), ehos-acceptance-tests v2 (JWT required), ehos-tenant-isolation-tests v7 (JWT required).
 - The real-session tenant-isolation function remains temporary and not yet invoked; retire after successful proof and residue verification.
 
 
@@ -135,7 +135,7 @@ Founder authentication and the protected browser-to-database acceptance path are
 The first real-Auth probe stopped before creating test fixtures with `EXODUS_COMPANY_LOOKUP_FAILED`. Live PostgreSQL confirmed the active Exodus row existed. The service_role had BYPASSRLS but lacked table SELECT/INSERT/DELETE privileges on the probe's required EHOS relations. Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` grants only the minimum probe permissions; no client write grants and no UPDATE privileges were added. Edge Function v6 adds run-scoped sentinel cleanup with post-delete verification and retains the safe v5 pre-fixture diagnostic contract. Only explicitly pre-fixture failures are retryable. G11 remains PARTIAL pending a successful founder-AAL2 browser rerun and independent cleanup verification.
 
 
-## Tenant probe v6 and founder UI authorization gate
+## Tenant probe v7 and founder UI authorization gate
 
 - Tenant-isolation Edge Function live version: **5**, JWT verification required.
 - Pre-fixture service-role errors are explicitly marked retryable only when `fixtures_created=false`; missing entities, existing leases and any post-fixture failure are not retryable by default.
@@ -150,3 +150,8 @@ The first real-Auth probe stopped before creating test fixtures with `EXODUS_COM
 - Exception sentinels are deleted by the two exact run-scoped descriptions, not solely by IDs returned from insert requests. This handles ambiguous insert responses.
 - The probe then performs exact-count post-delete checks for both sentinels and memberships; any remaining rows or lookup error marks cleanup incomplete and keeps G11 blocked.
 - This is source/runtime hardening only. The founder's real-session probe has not yet passed after the grant correction.
+
+
+## Tenant probe v7 identity-cleanup assurance
+
+The current temporary Edge Function is version **7**. Its cleanup now recovers users created under the unique run ID by scanning a bounded number of Auth user pages for the exact metadata marker and synthetic email namespace. It deletes each matched user and verifies absence through the Supabase Auth Admin API. Any incomplete scan or uncertain deletion keeps the probe failed. The real founder-authenticated isolation run remains pending.

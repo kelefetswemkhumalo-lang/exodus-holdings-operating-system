@@ -508,3 +508,8 @@ The temporary tenant probe was upgraded to version 6. Exception cleanup now uses
 ### Tenant isolation documentation reconciliation
 
 The deployment manifest now records 17 exact-matched production migrations (144,647 SQL characters) and tenant probe Edge Function v6. The earlier v3/v5 references in the release record were historical notes and have been updated to identify v6 as the current live version. No tenant-isolation PASS is claimed until the real founder AAL2 probe completes successfully.
+
+
+### Tenant probe v7 Auth-user cleanup recovery
+
+The tenant test now guards against a lost Auth-user creation response. During cleanup it scans up to 10 pages of Supabase Auth users and selects only identities whose temporary-test marker, exact run ID, company scope and synthetic email namespace all match the active probe. Every discovered identity is deleted and checked again through `auth.admin.getUserById`. A bounded-scan failure, user still present or verification error is a cleanup failure, not a PASS. The actual two-identity founder-triggered run is still outstanding.

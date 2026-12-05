@@ -42,7 +42,7 @@ Current source snapshots are stored under `supabase/functions/`:
 - `ehos-founder-invite-once` — inert 410 endpoint; JWT verification enabled.
 - `ehos-quickcheck` — public, read-only diagnostic; JWT verification disabled.
 - `ehos-acceptance-tests` — POST-only protected rollback suite; JWT verification enabled; Supabase JS runtime pinned to 2.120.0; strict EHOS-origin CORS.
-- `ehos-tenant-isolation-tests` version 6 — temporary founder AAL2-only test probe; JWT verification enabled; minimum service-role table grants; single-flight lease; bounded exact-count RLS reads; stage-safe diagnostics; retryable only for pre-fixture transient errors; no email delivery; retire after successful real-session proof.
+- `ehos-tenant-isolation-tests` version 7 — temporary founder AAL2-only test probe; JWT verification enabled; minimum service-role table grants; single-flight lease; bounded exact-count RLS reads; stage-safe diagnostics; retryable only for pre-fixture transient errors; no email delivery; retire after successful real-session proof.
 
 These are source snapshots from the deployed configuration. Compare deployed versions and hashes before future function releases.
 
@@ -131,7 +131,7 @@ A rollback-only transaction-local RLS simulation used two synthetic operator sub
 
 ## Temporary controlled test endpoint
 
-- `ehos-tenant-isolation-tests` — current version 6; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and performs automatic cleanup in a `finally` block.
+- `ehos-tenant-isolation-tests` — current version 7; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and performs automatic cleanup in a `finally` block.
 - Endpoint negative checks: allowed origin preflight 204; hostile origin 403; anonymous POST 401.
 - **Not yet executed with a genuine founder browser JWT.** Database inspection currently shows zero temporary users, memberships or sentinel exceptions. Retire the endpoint and remove the UI control immediately after the successful real-session test and cleanup verification.
 
@@ -147,7 +147,7 @@ All six active Edge Function entrypoints were retrieved from the live Supabase d
 | `ehos-founder-invite-once` | 2 | Required — inert 410 | Exact |
 | `ehos-quickcheck` | 3 | Disabled — public read-only diagnostic | Exact |
 | `ehos-acceptance-tests` | 2 | Required | Exact |
-| `ehos-tenant-isolation-tests` | 6 | Required | Exact |
+| `ehos-tenant-isolation-tests` | 7 | Required | Exact |
 
 The public functions disclose only bounded commissioning diagnostics. They do not provide authenticated tenant data, credentials or write paths. The temporary tenant probe must be retired after a successful real-session test and independent cleanup verification.
 
@@ -157,7 +157,7 @@ The public functions disclose only bounded commissioning diagnostics. They do no
 Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` applied. service_role now has SELECT on `ehos_companies`, `ehos_audit_events`, `ehos_agents`, `ehos_release_gates`, plus SELECT/INSERT/DELETE on `ehos_memberships` and `ehos_exceptions`. It has no UPDATE grant on those fixture tables. Anon and authenticated permissions were not expanded; zero client DML/TRUNCATE grants remain across EHOS tables. The actual two-session tenant probe still awaits rerun.
 
 
-## Tenant probe v6 retry and cleanup controls — 5 December 2026
+## Tenant probe v7 retry and cleanup controls — 5 December 2026
 
 - Live tenant probe Edge Function version 6; `verify_jwt=true`; committed source synchronised with deployed source.
 - Transient lookup failures before fixture creation return safe diagnostic code, upstream status, stage, `retryable=true`, and `fixtures_created=false`. A missing/inactive entity and missing founder membership remain non-retryable. The response does not contain SQL text or secrets.
@@ -166,6 +166,11 @@ Migration `20261205204732_ehos_tenant_probe_service_role_minimum_grants_v1` appl
 - Exception cleanup now uses unique run-scoped descriptions and verifies zero remaining sentinel exceptions and memberships.\n- Real two-tenant Auth probe remains pending founder browser invocation.
 
 
-## Tenant probe v6 cleanup contract
+## Tenant probe v7 cleanup contract
 
 The current probe deletes its temporary exception rows using run-scoped sentinel descriptions, then counts remaining sentinels and memberships. Any cleanup verification error or nonzero remainder returns an unsuccessful result. Deployed source version 6 is JWT-protected and committed in Git.
+
+
+## Tenant probe v7 Auth identity recovery and deletion proof
+
+Current live Edge Function version: **7**; JWT verification required. In addition to v6 run-scoped exception and membership cleanup, the function now performs a bounded scan (maximum 10 pages × 1,000 users) for exact per-run Auth metadata plus the synthetic `ehos-rls-*@example.invalid` namespace. It recovers a temporary user whose create response may have been lost, then deletes every matching run-scoped identity and verifies its absence with `auth.admin.getUserById`. Scan limits, lookup failures, failed deletion verification or remaining users all fail the test; no cleanup success is reported by assumption. This remains a temporary test endpoint and must be retired after the founder's successful real-session isolation run.
