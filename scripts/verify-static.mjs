@@ -128,7 +128,11 @@ check("Generated public database types exist and cover live EHOS contracts", () 
 
 check("Backup script is no-cost, split-scope and secret-safe", () => {
   assert.match(backupScript, /supabase db dump/);
+  assert.match(backupScript, /supabase init --force/);
+  assert.match(backupScript, /supabase link --project-ref/);
+  assert.match(backupScript, /supabase db dump --schema=public,private/);
   assert.match(backupScript, /--data-only/);
+  assert.doesNotMatch(backupScript, /--remote/);
   assert.match(backupScript, /SHA256SUMS/);
   assert.doesNotMatch(backupScript, /--role-only/);
   assert.match(backupScript, /umask 077/);
