@@ -30,3 +30,13 @@
 - `test_mode = true`
 
 **Release rule:** no operational or autonomous activation until gates have dated, reviewable evidence. A source file, successful schema diagnostic or synthetic test alone does not prove production readiness.
+
+
+## Current database register reconciliation
+
+The live `ehos_release_gates` table contains 10 records, all currently `PENDING`. This is intentionally not overwritten by the GitHub engineering report. The GitHub report documents evidence-based commissioning results; the database gate register is the formal application record and requires a named verifier, timestamp and evidence reference through a governed workflow before any record is changed to PASS or WAIVED.
+
+## Additional security verification
+
+- PostgREST private-schema exposure: negative check returned `PGRST106`, indicating only `public` and `graphql_public` are exposed.
+- Supabase security advisor warning `auth_leaked_password_protection` remains open. This must be addressed before password-based authentication is offered.
