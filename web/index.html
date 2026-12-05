@@ -231,7 +231,7 @@ async function renderSession(session) {
 
     clearCooldown();
     $("identity").textContent = user.email + " · " + user.id;
-    const aal = decodeAal(session.access_token);
+    const aal = String(decodeAal(session.access_token)).toLowerCase();
     $("aal").textContent = aal.toUpperCase();
     const factors = await listTotpFactors();
     const verified = factors.find((factor) => factor.status === "verified");
@@ -242,16 +242,16 @@ async function renderSession(session) {
     show("authPanel", false);
     show("accountPanel", true);
     show("factorSetup", !verified);
-    show("factorChallenge", !!verified && aal !== "AAL2");
-    $("runTests").disabled = aal !== "AAL2";
-    $("sessionStatus").textContent = aal === "AAL2" ? "FOUNDER · AAL2" : "FOUNDER · AAL1";
-    $("sessionStatus").className = aal === "AAL2" ? "status ok" : "status warn";
+    show("factorChallenge", !!verified && aal !== "aal2");
+    $("runTests").disabled = aal !== "aal2";
+    $("sessionStatus").textContent = aal === "aal2" ? "FOUNDER · AAL2" : "FOUNDER · AAL1";
+    $("sessionStatus").className = aal === "aal2" ? "status ok" : "status warn";
     const membership = await verifyMembership(user.id);
-    if (aal === "AAL2") {
+    if (aal === "aal2") {
       setMessage("Founder identity verified. MFA assurance is AAL2. " + membership, "good");
     } else if (verified) {
       setMessage("Founder identity verified. Complete the authenticator challenge to elevate this session to AAL2. " + membership, "warn");
-      await createChallenge(currentFactorId);
+      // Challenge is created only when the founder submits a current authenticator code.
     } else {
       setMessage("Founder identity verified. Register a TOTP authenticator before governance tests can run. " + membership, "warn");
     }
@@ -319,7 +319,7 @@ async function runAcceptanceSuite() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     const session = sessionData.session;
-    if (!session || decodeAal(session.access_token) !== "AAL2") {
+    if (!session || String(decodeAal(session.access_token)).toLowerCase() !== "aal2") {
       throw new Error("A genuine founder AAL2 session is required.");
     }
     const response = await fetch(PROJECT_URL + "/functions/v1/ehos-acceptance-tests", {
@@ -340,7 +340,7 @@ async function runAcceptanceSuite() {
     setMessage("Acceptance suite did not pass: " + explainAuthError(error), "error");
   } finally {
     const { data } = await supabase.auth.getSession();
-    button.disabled = !data.session || decodeAal(data.session.access_token) !== "AAL2";
+    button.disabled = !data.session || String(decodeAal(data.session.access_token)).toLowerCase() !== "aal2";
   }
 }
 
