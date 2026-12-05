@@ -229,6 +229,7 @@ let pendingFactorId = null;
 let activeChallengeId = null;
 let renderingSession = false;
 let tenantTestStarted = false;
+let founderMembershipVerified = false;
 const CALLBACK_QUERY = new URLSearchParams(window.location.search);
 const CALLBACK_HASH = new URLSearchParams(window.location.hash.slice(1));
 const CALLBACK_PRESENT_AT_LOAD = CALLBACK_QUERY.has("code") || CALLBACK_HASH.has("access_token") || CALLBACK_QUERY.has("token_hash");
@@ -580,6 +581,7 @@ async function renderSession(session) {
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     const membership = await verifyMembership(user.id);
     const isFounder = membership.isFounder === true;
+    founderMembershipVerified = isFounder;
     $("runTests").disabled = aal !== "aal2" || !isFounder;
     $("runTenantTests").disabled = aal !== "aal2" || !isFounder || tenantTestStarted;
     show("workspacePanel", isFounder);
@@ -701,7 +703,9 @@ async function runAcceptanceSuite() {
     setMessage("Acceptance suite did not pass: " + explainAuthError(error), "error");
   } finally {
     const { data } = await supabase.auth.getSession();
-    button.disabled = !data.session || String(decodeAal(data.session.access_token)).toLowerCase() !== "aal2";
+    button.disabled = !data.session
+      || String(decodeAal(data.session.access_token)).toLowerCase() !== "aal2"
+      || !founderMembershipVerified;
   }
 }
 
@@ -719,6 +723,9 @@ async function runTenantIsolationTests() {
     const session = sessionData.session;
     if (!session || String(decodeAal(session.access_token)).toLowerCase() !== "aal2") {
       throw new Error("A genuine founder AAL2 session is required.");
+    }
+    if (!founderMembershipVerified) {
+      throw new Error("An active Exodus founder membership is required.");
     }
 
     tenantTestStarted = true;
@@ -738,8 +745,11 @@ async function runTenantIsolationTests() {
       const cleanup = body.cleanup || {};
       const detail = cleanup.complete === false
         ? " Test cleanup reported an error; do not retry. Review cleanup.errors and server logs."
-        : " The probe did not pass. Review the exact result; no release gate will be promoted automatically.";
-      setMessage("Tenant-isolation probe failed: " + (body.error || body.status || ("HTTP " + response.status)) + "." + detail, "error");
+        : body.retryable === true && body.fixtures_created === false
+          ? " No fixtures were created. A retry is safe after the transient preflight error is resolved."
+          : " Review the exact result. Do not retry unless cleanup is explicitly complete; no release gate is promoted automatically.";
+      if (body.retryable === true && body.fixtures_created === false) tenantTestStarted = false;
+      setMessage("Tenant-isolation probe failed: " + (body.error || body.status || ("HTTP " + response.status)) + (body.diagnostic ? " [" + body.diagnostic + "]" : "") + "." + detail, "error");
       return;
     }
     setMessage("Two-identity tenant-isolation test passed. Cleanup and audit invariance are confirmed; review the result below.", "good");
@@ -748,10 +758,12 @@ async function runTenantIsolationTests() {
     setMessage("Tenant-isolation test could not complete: " + explainAuthError(error), "error");
   } finally {
     button.disabled = true;
-    button.textContent = tenantTestStarted ? "Tenant isolation test already run" : "Retry after restoring AAL2";
+    button.textContent = tenantTestStarted ? "Tenant isolation test already run" : "Retry after safe preflight failure";
     if (!tenantTestStarted) {
       const { data } = await supabase.auth.getSession();
-      button.disabled = !data.session || String(decodeAal(data.session.access_token)).toLowerCase() !== "aal2";
+      button.disabled = !data.session
+        || String(decodeAal(data.session.access_token)).toLowerCase() !== "aal2"
+        || !founderMembershipVerified;
       button.textContent = "Run two-identity tenant isolation test";
     }
   }
@@ -778,6 +790,7 @@ async function signOut() {
     return;
   }
   clearCooldown();
+  founderMembershipVerified = false;
   show("workspacePanel", false);
   show("accountPanel", false);
   show("authPanel", true);
@@ -828,6 +841,7 @@ async function boot() {
         }));
       }
       if (event === "SIGNED_OUT") {
+        founderMembershipVerified = false;
         show("workspacePanel", false);
         show("accountPanel", false);
         show("authPanel", true);
