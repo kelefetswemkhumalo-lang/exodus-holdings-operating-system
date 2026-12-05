@@ -179,6 +179,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div id="dashGates"><div class="dash-empty">Loading release gates…</div></div>
     <div class="dash-callout">Separate security observation: Supabase currently reports leaked-password protection disabled. This must be enabled before password-based authentication is introduced. Passwordless founder login is currently used.</div>
     <div class="dash-callout">PostgREST API boundary verified on 5 December 2026: requesting the internal <code>private</code> schema returned <code>PGRST106</code>; only <code>public</code> and <code>graphql_public</code> are exposed.</div>
+    <div class="dash-callout">Operations readiness: the scheduled watchdog is NOT COMMISSIONED. The current database has no <code>pg_cron</code> or <code>pg_net</code> extension and no <code>cron.job</code> schedule table. No periodic stale-run recovery or scheduled alert job is active.</div>
     <div class="dash-card"><h3>Feature flags</h3><div id="dashFlags"><div class="dash-empty">Loading feature flags…</div></div></div>
     <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
   </div>
