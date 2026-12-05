@@ -73,3 +73,8 @@ The dashboard is read-only. In the current database, AAL2 is enforced for task c
 ## Portfolio exception
 
 AURA is absent from the current company register. The dashboard flags this explicitly; it does not silently place AURA under AION, PHUNGA or another entity. Provision only after legal/operating classification and ownership/control are confirmed.
+
+
+## Scheduled operations status
+
+The live database does not have `pg_cron` or `pg_net` installed. Relations `cron.job` and `cron.job_run_details` are absent. The project has no scheduled watchdog job, stale-run recovery schedule or periodic alert job commissioned. This must remain explicitly BLOCKED until a no-cost, platform-supported scheduling design is proven and operationally tested. No extension or schedule was installed during this review.
