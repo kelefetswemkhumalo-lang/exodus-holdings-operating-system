@@ -42,7 +42,7 @@ Current source snapshots are stored under `supabase/functions/`:
 - `ehos-founder-invite-once` — inert 410 endpoint; JWT verification enabled.
 - `ehos-quickcheck` — public, read-only diagnostic; JWT verification disabled.
 - `ehos-acceptance-tests` — POST-only protected rollback suite; JWT verification enabled; Supabase JS runtime pinned to 2.120.0; strict EHOS-origin CORS.
-- `ehos-tenant-isolation-tests` version 3 — temporary founder AAL2-only test probe; JWT verification enabled; server-side synthetic identities; service-role single-flight lease; bounded exact-count RLS reads; no email delivery; retire after successful real-session proof.
+- `ehos-tenant-isolation-tests` version 5 — temporary founder AAL2-only test probe; JWT verification enabled; minimum service-role table grants; single-flight lease; bounded exact-count RLS reads; stage-safe diagnostics; retryable only for pre-fixture transient errors; no email delivery; retire after successful real-session proof.
 
 These are source snapshots from the deployed configuration. Compare deployed versions and hashes before future function releases.
 
@@ -131,7 +131,7 @@ A rollback-only transaction-local RLS simulation used two synthetic operator sub
 
 ## Temporary controlled test endpoint
 
-- `ehos-tenant-isolation-tests` — version 2; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and attempts automatic cleanup in a `finally` block.
+- `ehos-tenant-isolation-tests` — current version 5; JWT verification enabled; strict Render-origin CORS; temporary founder-only two-identity RLS probe. It uses the server-side service-role secret only within the Edge Function, requires verified founder identity + AAL2 + active Exodus founder membership, creates synthetic `@example.invalid` users without email delivery, and performs automatic cleanup in a `finally` block.
 - Endpoint negative checks: allowed origin preflight 204; hostile origin 403; anonymous POST 401.
 - **Not yet executed with a genuine founder browser JWT.** Database inspection currently shows zero temporary users, memberships or sentinel exceptions. Retire the endpoint and remove the UI control immediately after the successful real-session test and cleanup verification.
 
@@ -147,7 +147,7 @@ All six active Edge Function entrypoints were retrieved from the live Supabase d
 | `ehos-founder-invite-once` | 2 | Required — inert 410 | Exact |
 | `ehos-quickcheck` | 3 | Disabled — public read-only diagnostic | Exact |
 | `ehos-acceptance-tests` | 2 | Required | Exact |
-| `ehos-tenant-isolation-tests` | 3 | Required | Exact |
+| `ehos-tenant-isolation-tests` | 5 | Required | Exact |
 
 The public functions disclose only bounded commissioning diagnostics. They do not provide authenticated tenant data, credentials or write paths. The temporary tenant probe must be retired after a successful real-session test and independent cleanup verification.
 
