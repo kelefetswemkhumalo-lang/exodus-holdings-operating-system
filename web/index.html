@@ -53,6 +53,16 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 .dash-refresh{width:auto;padding:9px 12px;margin:0;font-size:11px}
 .dash-section-title{font-size:16px;margin:6px 0 10px}
 @media(min-width:620px){.dash-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dash-title{font-size:28px}}
+
+.dash-form-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.dash-form-grid select,.dash-form-grid textarea{display:block;width:100%;border:1px solid #435570;background:#091625;color:var(--text);border-radius:10px;padding:12px;font:inherit;font-size:14px;min-width:0}
+.dash-form-grid textarea{min-height:108px;resize:vertical}
+.dash-form-grid select:focus,.dash-form-grid textarea:focus{outline:2px solid var(--gold);outline-offset:2px}
+.dash-confirm{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:12px;line-height:1.4}
+.dash-confirm input{width:auto;flex:0 0 auto;margin:2px 0 0;accent-color:var(--gold)}
+.dash-action-status{font-size:12px;white-space:pre-wrap;color:var(--muted);margin-top:10px}
+.dash-action-status.good{color:var(--green)}.dash-action-status.error{color:var(--red)}.dash-action-status.warn{color:var(--amber)}
+@media(min-width:620px){.dash-form-grid.two{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body><main>
@@ -192,6 +202,20 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 
   <div id="dash-operations" class="dash-view hidden">
     <h2 class="dash-section-title">Operational queues</h2>
+    <div class="dash-card" id="taskIntakeCard">
+      <h3>Task intake · governed RPC</h3>
+      <p class="dash-callout">This form uses <code>ehos_create_task</code>; it does not write directly to tables. The database independently enforces founder identity, AAL2, company membership, workspace readiness, idempotency and every kill switch. Creating a task does not start an AI worker.</p>
+      <div class="dash-form-grid two">
+        <div><label for="taskCompany">Entity / company</label><select id="taskCompany" disabled><option value="">Loading permitted entities…</option></select></div>
+        <div><label for="taskAgent">Responsible specialist role</label><select id="taskAgent" disabled><option value="">Loading enabled roles…</option></select></div>
+        <div><label for="taskPriority">Priority</label><select id="taskPriority"><option value="LOW">Low</option><option value="MEDIUM" selected>Medium</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option></select></div>
+      </div>
+      <label for="taskInstruction">Work request / required outcome</label>
+      <textarea id="taskInstruction" maxlength="10000" minlength="5" placeholder="State the required outcome, scope, constraints and acceptance criteria…" disabled></textarea>
+      <label class="dash-confirm"><input type="checkbox" id="taskConfirm" disabled><span>I have checked the entity, scope, assigned role and acceptance criteria. I understand this records a task request; it does not authorise AI execution, money movement, customer contact or a regulated decision.</span></label>
+      <button id="taskSubmit" disabled>Submit guarded task request</button>
+      <div id="taskIntakeStatus" class="dash-action-status" role="status" aria-live="polite">Checking live controls and founder assurance…</div>
+    </div>
     <div class="dash-card"><h3>Tasks</h3><div id="dashTasks"><div class="dash-empty">Loading task records…</div></div></div>
     <div class="dash-card"><h3>Approval requests</h3><div id="dashApprovals"><div class="dash-empty">Loading approval records…</div></div></div>
     <div class="dash-card"><h3>Exceptions</h3><div id="dashExceptions"><div class="dash-empty">Loading exception records…</div></div></div>
@@ -314,6 +338,125 @@ function dashUnavailable(containerId, error) {
   if(node) node.innerHTML='<div class="dash-empty">Not available to this session: '+dashEscape(error || "Read permission or query unavailable")+'</div>';
 }
 let dashRefreshing = false;
+let founderAal = "unknown";
+let founderIsActive = false;
+let taskIdempotencyKey = null;
+let taskSubmitting = false;
+function setTaskIntakeStatus(message, kind = "") {
+  const node = $("taskIntakeStatus");
+  node.textContent = message;
+  node.className = "dash-action-status " + kind;
+}
+function dashPopulateSelect(node, rows, valueFn, labelFn, emptyText, previousValue) {
+  node.replaceChildren();
+  node.add(new Option(emptyText, ""));
+  for (const row of rows || []) node.add(new Option(labelFn(row), String(valueFn(row))));
+  if (previousValue && [...node.options].some(option => option.value === previousValue)) node.value = previousValue;
+  else if (node.options.length > 1) node.selectedIndex = 1;
+}
+function updateTaskIntake(companies, agents, controls, errors) {
+  const companySelect = $("taskCompany");
+  const agentSelect = $("taskAgent");
+  const previousCompany = companySelect.value;
+  const previousAgent = agentSelect.value;
+  const safeCompanies = (companies || []).filter(x => x.is_active && !x.is_paused);
+  const safeAgents = (agents || []).filter(x => x.is_enabled && !x.is_paused);
+  const problem = errors?.companies || errors?.agents || errors?.controls;
+  if (errors?.companies) dashPopulateSelect(companySelect, [], x=>x.id,x=>x.name,"Entity list unavailable");
+  else dashPopulateSelect(companySelect,safeCompanies,x=>x.id,x=>x.name,"No active entity available",previousCompany);
+  if (errors?.agents) dashPopulateSelect(agentSelect, [], x=>x.agent_number,x=>x.name,"Specialist registry unavailable");
+  else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name, "No enabled specialist available",previousAgent);
+
+  const controlMap = new Map((controls || []).map(x=>[x.key,Boolean(x.enabled)]));
+  const blockers = [];
+  if (problem) blockers.push("Live company, specialist or control state could not be verified.");
+  if (founderAal !== "aal2") blockers.push("A genuine founder AAL2 session is required.");
+  if (!founderIsActive) blockers.push("Active Exodus founder membership has not been confirmed.");
+  if (controlMap.get("global_pause") !== false) blockers.push("Global pause is ON; task intake is held.");
+  if (controlMap.get("integration_pause") !== false) blockers.push("Integration pause is ON; task intake is held.");
+  if (controlMap.get("ai_execution_enabled") !== false) blockers.push("The current server RPC blocks task intake while the AI execution control is ON.");
+  if (!safeCompanies.length) blockers.push("No active, unpaused entity is available to this founder session.");
+  if (!safeAgents.length) blockers.push("No enabled, unpaused specialist role is available.");
+  const enabled = blockers.length === 0 && !taskSubmitting;
+  companySelect.disabled = !safeCompanies.length || !!errors?.companies;
+  agentSelect.disabled = !safeAgents.length || !!errors?.agents;
+  $("taskInstruction").disabled = !enabled;
+  $("taskPriority").disabled = !enabled;
+  $("taskConfirm").disabled = !enabled;
+  $("taskSubmit").disabled = !enabled || !$("taskConfirm").checked;
+  $("taskSubmit").textContent = taskSubmitting ? "Submitting…" : "Submit guarded task request";
+  if (blockers.length) setTaskIntakeStatus(blockers.join("\n"),"warn");
+  else setTaskIntakeStatus("All current preconditions are satisfied. The database RPC remains authoritative and may still reject a request if any server-side condition changes.","good");
+}
+async function submitGuardedTask() {
+  if (taskSubmitting) return;
+  const companyId = $("taskCompany").value;
+  const agentNumber = Number($("taskAgent").value);
+  const instruction = $("taskInstruction").value.trim();
+  const priority = $("taskPriority").value;
+  if (!founderIsActive || founderAal !== "aal2") {
+    setTaskIntakeStatus("Submission blocked: active Exodus founder membership and AAL2 are required.","error");
+    return;
+  }
+  if (!companyId || !Number.isInteger(agentNumber) || agentNumber < 1 || instruction.length < 5 || instruction.length > 10000 || !$("taskConfirm").checked) {
+    setTaskIntakeStatus("Complete the entity, specialist, work request and explicit acknowledgement before submitting.","warn");
+    return;
+  }
+  if (!taskIdempotencyKey) {
+    if (!globalThis.crypto?.randomUUID) {
+      setTaskIntakeStatus("Secure idempotency generation is unavailable in this browser. No request was sent.","error");
+      return;
+    }
+    taskIdempotencyKey = globalThis.crypto.randomUUID();
+  }
+  taskSubmitting = true;
+  $("taskSubmit").disabled = true;
+  $("taskSubmit").textContent = "Submitting…";
+  setTaskIntakeStatus("Submitting through the database's governed task RPC…");
+  try {
+    const {data,error} = await supabase.rpc("ehos_create_task",{
+      p_company_id:companyId,
+      p_instruction:instruction,
+      p_agent_number:agentNumber,
+      p_priority:priority,
+      p_idempotency_key:taskIdempotencyKey
+    });
+    if(error) throw error;
+    if(!data || (data.created !== true && data.idempotent_replay !== true)) {
+      throw new Error("The task RPC returned an unexpected response. Preserve the request key and inspect the returned result before retrying.");
+    }
+    const task = data.task || {};
+    setTaskIntakeStatus(
+      data.idempotent_replay
+        ? "Existing task returned by idempotency replay. No duplicate was created. Task ID: "+(task.id || "not returned")
+        : "Task request recorded successfully. Task ID: "+(task.id || "not returned")+". No AI provider was called.",
+      "good"
+    );
+    taskIdempotencyKey = null;
+    $("taskInstruction").value = "";
+    $("taskConfirm").checked = false;
+  } catch(error) {
+    const raw = String(error?.message || error || "Unknown task intake error");
+    const known = {
+      GLOBAL_PAUSE_ACTIVE:"Global pause is ON. No task was created.",
+      INTEGRATION_PAUSE_ACTIVE:"Integration pause is ON. No task was created.",
+      AI_EXECUTION_NOT_YET_APPROVED:"The server's current AI-execution control rule blocked task creation. No task was created.",
+      COMPANY_PAUSED:"The selected entity is paused.",
+      COMPANY_NOT_FOUND_OR_INACTIVE:"The selected entity is no longer active.",
+      ACTIVE_DEFAULT_WORKSPACE_REQUIRED:"The selected entity does not have an active default workspace.",
+      COMPANY_EXECUTION_ROLE_REQUIRED:"Your current membership does not permit task intake for this entity.",
+      MFA_AAL2_REQUIRED:"The server did not accept this session as AAL2.",
+      AGENT_DISABLED_OR_PAUSED:"The selected specialist role is disabled or paused.",
+      INVALID_TASK_INPUT:"The server rejected the task fields. Review the request and priority."
+    };
+    const match = Object.entries(known).find(([code])=>raw.includes(code));
+    setTaskIntakeStatus((match ? match[1] : "Task request was not accepted: "+raw)+"\nThe idempotency key is retained for a safe retry if the outcome was uncertain.","error");
+  } finally {
+    taskSubmitting = false;
+    await refreshDashboard();
+  }
+}
+
 async function refreshDashboard() {
   if (!supabase || dashRefreshing) return;
   dashRefreshing = true;
@@ -365,6 +508,7 @@ async function refreshDashboard() {
       if(item.key==="ai_execution_enabled") return item.enabled?"ON":"OFF";
       return item.enabled?"ENABLED":"DISABLED";
     };
+    updateTaskIntake(companies,agents,controls,{companies:err("companies"),agents:err("agents"),controls:err("controls")});
     if(err("controls")) { dashUnavailable("dashControls",err("controls")); dashUnavailable("dashControlsFull",err("controls")); }
     else {
       const markup=controls.map(x=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(controlLabel(x.key))+'</div></div>'+dashPill(controlValue(x))+'</div>').join("");
@@ -550,6 +694,7 @@ async function renderSession(session) {
     clearCooldown();
     $("identity").textContent = user.email + " · " + user.id;
     const aal = String(decodeAal(session.access_token)).toLowerCase();
+    founderAal = aal;
     $("aal").textContent = aal.toUpperCase();
     // Establish the authenticated account view before optional commissioning checks.
     // A factor-list or membership-read failure must never erase a valid Supabase session.
@@ -579,6 +724,7 @@ async function renderSession(session) {
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     const membership = await verifyMembership(user.id);
     const isFounder = membership.isFounder === true;
+    founderIsActive = isFounder;
     founderMembershipVerified = isFounder;
     $("runTests").disabled = aal !== "aal2" || !isFounder;
     show("workspacePanel", isFounder);
@@ -737,6 +883,8 @@ async function signOut() {
 async function boot() {
   document.querySelectorAll("[data-dash-view]").forEach(button => button.addEventListener("click", () => activateDashView(button.dataset.dashView)));
   $("dashRefresh").addEventListener("click", refreshDashboard);
+  $("taskConfirm").addEventListener("change", () => $("taskSubmit").disabled = !$("taskConfirm").checked || $("taskInstruction").disabled);
+  $("taskSubmit").addEventListener("click", submitGuardedTask);
   $("sendLink").addEventListener("click", signIn);
   $("enroll").addEventListener("click", enrollTotp);
   $("replacePending").addEventListener("click", enrollTotp);
