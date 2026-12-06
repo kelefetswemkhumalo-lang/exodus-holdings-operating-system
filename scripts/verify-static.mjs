@@ -617,6 +617,8 @@ check("All fifteen EHOS role playbooks are versioned, complete and aligned to th
     assert.ok(Array.isArray(profile.expertise) && profile.expertise.length >= 3, "Role " + i + " lacks expertise domains");
     assert.ok(Array.isArray(profile.deliverables) && profile.deliverables.length >= 3, "Role " + i + " lacks defined deliverables");
     assert.ok(Array.isArray(profile.acceptance || profile.acceptance_checks), "Role " + i + " lacks acceptance checks");
+    assert.ok(Array.isArray(profile.lenses), "Role " + i + " lacks an explicit decision-lens list");
+    assert.ok(profile.lenses.every(lens => specialistOperatingProfiles.decision_lenses[lens]), "Role " + i + " references an unknown decision lens");
     assert.ok(Array.isArray(profile.collaborates) || Array.isArray(profile.collaboration_contract), "Role " + i + " lacks collaboration rules");
     assert.ok(profile.boundaries || profile.authority_boundaries, "Role " + i + " lacks authority boundaries");
   }
@@ -647,8 +649,14 @@ check("Chief of Staff must research before planning and use both decision lenses
   assert.ok(cos.research_before_planning?.some(step => step.includes("primary sources")));
   assert.ok(cos.orchestration?.some(step => step.includes("Inspect the selected entity")));
   assert.ok(cos.plan_contract?.some(step => step.includes("acceptance criteria")));
-  assert.ok(cos.lenses.includes("strategic_capital_competitive_intelligence"));
-  assert.ok(cos.lenses.includes("human_systems_executive_coaching"));
+  assert.deepEqual(cos.lenses, [
+    "strategic_capital_competitive_intelligence",
+    "human_systems_executive_coaching"
+  ]);
+  assert.match(cos.research_before_planning.join("\\n"), /primary sources/i);
+  assert.match(cos.research_before_planning.join("\\n"), /disconfirming evidence/i);
+  assert.match(cos.orchestration.join("\\n"), /assigned to that entity/i);
+  assert.match(cos.plan_contract.join("\\n"), /acceptance criteria/i);
   assert.ok(specialistOperatingProfiles.decision_lenses.strategic_capital_competitive_intelligence);
   assert.ok(specialistOperatingProfiles.decision_lenses.human_systems_executive_coaching);
   assert.match(html, /CHIEF OF STAFF — RESEARCH BEFORE PLANNING — MANDATORY/);
