@@ -83,7 +83,7 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 - No direct anon/authenticated table DML grants (verified zero tables with direct INSERT/UPDATE/DELETE privileges for either API role).
 - 5 company/entity records: Exodus Holdings, AION, AURA and PHUNGA as four operating entities, plus Future Ventures as a template. AURA has an active default workspace.
 - 15 configured workforce roles: 14 specialist roles plus group Chief of Staff.
-- 10 governed workflow RPC entry points.
+- 15 founder-UI RPC call routes covering task, evidence, approval, manual execution/review, command intake, lane governance and optional company membership.
 - Foreign-key index diagnostic: zero unindexed foreign keys.
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Audit table: two persistent records; chain valid and head matches.
@@ -140,7 +140,7 @@ The previous public quick-check returned the full diagnostic payload and the pub
 - Added manual-only run metadata to ehos_agent_runs: execution mode, claimant, idempotency key, heartbeat, 30-minute lease, checkpoint, result summary/hash, declared ZAR cost, zero-cost attestation and metering state.
 - Added four AAL2-protected manual execution RPCs: ehos_start_manual_execution, ehos_heartbeat_manual_execution, ehos_complete_manual_execution and ehos_recover_expired_manual_execution.
 - A manual run is recorded as MANUAL_FREE_TIER, provider MANUAL_FREE_TIER, model USER_SELECTED_FREE_UI, zero prompt/completion tokens, NOT_METERED and declared R0.00. No model API is called.
-- Completion creates a manual artifact and HUMAN_ATTESTATION evidence with PENDING status, changes the task to WAITING FOR REVIEW, and requires a distinct group-founder AAL2 review/approval. Self-verification and self-approval remain prohibited.
+- Completion creates a manual artifact and HUMAN_ATTESTATION evidence with PENDING status, then changes the task to WAITING FOR REVIEW. Founder-claimed manual runs use the separate `FOUNDER_REVIEW_OF_AGENT_OUTPUT` provenance path and founder AAL2 review; the audit explicitly records `independent_second_person_review=false`. This is founder acceptance, not independent assurance. When another person performs delegated work, the conventional maker-checker evidence/approval path keeps founder verification and approval separate.
 - Added founder-only AAL2 membership grant/revoke for existing Auth users. No self-signup or Auth user creation is provided by EHOS.
 - Added founder-only AAL2 manual-lane activation/deactivation. Activation checks test mode, governance MFA, integration pause and AI/customer/finance flags. It changes only global pause, task intake and manual execution. Deactivation raises global pause and closes both manual switches.
 - The pre-founder-only manual-lane acceptance version passed 28/28 rollback-only assertions. The current suite has five additional founder-only Chief of Staff execution/review assertions (33 expected total); it has not yet been re-run through a genuine founder AAL2 session. Do not carry forward the earlier 28/28 pass as a result for the current suite. Last-operator revocation remains a defence-in-depth emergency pause for delegated access.
@@ -170,7 +170,7 @@ Founder authentication, protected acceptance and the tested tenant-isolation Dat
 
 ## Command workspace integration — 6 December 2026
 
-The Founder Gateway exposes the authenticated Chief of Staff command workspace with 11 RLS-scoped SELECT sources and six manually invoked workflow actions:
+The Founder Gateway exposes the authenticated Chief of Staff command workspace with 13 RLS-scoped SELECT sources, including the company-to-specialist assignment register, and 15 founder-UI RPC call routes covering six core task/evidence/approval actions, the Chief of Staff command channel, manual execution/review, lane activation and optional membership administration:
 - `ehos_create_task`: task intake with idempotency key and server-side pause/company/MFA/workspace/agent checks.
 - `ehos_add_evidence`: evidence submission for open tasks; records remain PENDING.
 - `ehos_verify_evidence`: AAL2 group-founder verification; self-verification denied; rejection reason required by the UI.
@@ -205,3 +205,20 @@ The `public.ehos_company_agent_assignments` register contains 60 assignment rows
 These are configured specialist roles and assignment records, not 60 running agents or autonomous workers. The current R0 mode is human-bridged: the founder manually uses a genuinely free external interface, then records and reviews the result in EHOS. EHOS does not call a model API, browse external services on the founder's behalf, or autonomously execute business actions.
 
 The `ehos_activate_manual_lane` RPC now accepts the authenticated group founder without a second human account, but continues to require founder identity, AAL2, test mode, governance MFA, integrations paused, and AI/API, customer-messaging and finance-mutation controls OFF. Current switches remain CLOSED.
+
+## Founder-only acceptance and current command-line assurance — 6 December 2026
+
+The protected database acceptance suite was run after the founder-only redesign. It returned `ok=true` with **38/38 rollback-only assertions true**, including:
+- Founder-only manual-lane activation with a synthetic inactive second operator;
+- Chief of Staff role-15 task creation under the founder identity;
+- Manual run start, zero-cost completion, pending evidence and provenance;
+- Founder APPROVE decision, task completion, evidence verification and idempotent replay;
+- No false claim of independent second-person review;
+- Continuous integration-pause guards, last-eligible delegated-operator auto-pause and valid audit chain.
+
+**Test boundary:** the run used transaction-scoped synthetic founder/AAL2 claim settings to invoke the protected database acceptance wrapper. It validates database function branches and rollback behavior, but not a signed JWT, Supabase PostgREST authentication, the Edge Function HTTP path or the browser's authenticated session. A real Founder Gateway AAL2 acceptance request remains a separate commissioning test.
+
+After the test, persistent business counts remained zero: tasks, runs, artifacts, approvals and evidence. Two persistent audit events remain, and the audit chain was verified as valid. The ten release gates remain PENDING. All live execution controls remain fail-closed: global pause ON, task intake OFF, manual execution OFF, integration pause ON, AI execution OFF, AI-provider execution OFF, customer messaging OFF, finance mutations OFF, governance MFA required and test mode ON.
+
+The Founder Gateway currently contains the Chief of Staff command card, venture assignment register, founder review controls and founder-only activation/deactivation. **The command card is an intake and governance queue, not yet an autonomous agent orchestrator.** No model API, automatic task decomposition, unattended specialist execution or external action is enabled in the R0 operating mode.
+
