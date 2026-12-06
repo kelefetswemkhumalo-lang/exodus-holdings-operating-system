@@ -436,6 +436,8 @@ let workspaceAccess = false;
 let workspaceCanOperate = false;
 let currentMemberships = [];
 let dashboardCompanies = [];
+let dashboardControls = [];
+let dashboardFlags = [];
 let dashboardAgents = [];
 let dashboardTasks = [];
 let dashboardRuns = [];
@@ -1508,6 +1510,8 @@ async function refreshDashboard() {
     const data = Object.fromEntries(results);
     const rows = (key) => data[key]?.rows;
     dashboardCompanies=rows("companies")||[];
+    dashboardControls=rows("controls")||[];
+    dashboardFlags=rows("flags")||[];
     const err = (key) => data[key]?.error;
     const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
       exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
@@ -1988,9 +1992,9 @@ async function boot() {
     $("taskSubmit").disabled = !ready;
   });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
-  $("cosConfirm").addEventListener("change",()=>updateChiefOfStaffCommand(dashboardCompanies,[],[],{}));
-  $("cosCompany").addEventListener("change",()=>{$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,[],[],{});});
-  $("cosInstruction").addEventListener("input",()=>{if($("cosConfirm").checked){$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,[],[],{});}});
+  $("cosConfirm").addEventListener("change",()=>updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{}));
+  $("cosCompany").addEventListener("change",()=>{$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{});});
+  $("cosInstruction").addEventListener("input",()=>{if($("cosConfirm").checked){$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{});}});
   $("cosSubmit").addEventListener("click",submitChiefOfStaffCommand);
   $("memberGrant").addEventListener("click",grantCompanyMembership);
   $("manualLaneActivate").addEventListener("click",activateManualLane);
