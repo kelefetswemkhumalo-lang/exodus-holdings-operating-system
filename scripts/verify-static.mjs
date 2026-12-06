@@ -619,6 +619,8 @@ check("All fifteen EHOS role playbooks are versioned, complete and aligned to th
     assert.ok(Array.isArray(profile.acceptance || profile.acceptance_checks), "Role " + i + " lacks acceptance checks");
     assert.ok(Array.isArray(profile.lenses), "Role " + i + " lacks an explicit decision-lens list");
     assert.ok(profile.lenses.every(lens => specialistOperatingProfiles.decision_lenses[lens]), "Role " + i + " references an unknown decision lens");
+    assert.ok(profile.department_code && specialistOperatingProfiles.departments[profile.department_code], "Role " + i + " has no valid department mapping");
+    assert.ok(Array.isArray(specialistOperatingProfiles.departments[profile.department_code].standard_work), "Department standard work missing for role " + i);
     assert.ok(Array.isArray(profile.collaborates) || Array.isArray(profile.collaboration_contract), "Role " + i + " lacks collaboration rules");
     assert.ok(profile.boundaries || profile.authority_boundaries, "Role " + i + " lacks authority boundaries");
   }
@@ -626,6 +628,9 @@ check("All fifteen EHOS role playbooks are versioned, complete and aligned to th
   assert.ok(Array.isArray(specialistOperatingProfiles.doctrine.research_protocol.rules));
   assert.equal(specialistOperatingProfiles.doctrine.authority.incremental_budget_zar, 0);
   assert.equal(specialistOperatingProfiles.doctrine.capability_evolution.mode, "PROPOSAL_ONLY");
+  assert.equal(specialistOperatingProfiles.department_adaptation.mode, "TASK_AND_DEPARTMENT_ADAPTIVE");
+  assert.equal(Object.keys(specialistOperatingProfiles.departments).length, 15);
+  assert.ok(specialistOperatingProfiles.department_adaptation.rules.length >= 5);
   assert.ok(specialistOperatingStandardDoc.includes("Research before planning"));
   assert.ok(specialistOperatingStandardDoc.includes("Controlled capability evolution"));
 });
@@ -635,6 +640,10 @@ check("Manual work packets load and validate assigned role playbooks before copy
   assert.match(html, /fetch\("\.\/specialist-operating-profiles\.json"/);
   assert.match(html, /standard_version !== "1\.0\.0"/);
   assert.match(html, /profile\.code !== agent\.code/);
+  assert.match(html, /profile\.department_code/);
+  assert.match(html, /Department mandate:/);
+  assert.match(html, /Department standard work:/);
+  assert.match(html, /department_code: specialistProfile\.department_code/);
   assert.match(html, /!roleIsAssigned/);
   assert.match(html, /No work packet was generated/);
   assert.match(html, /const packet = await buildManualWorkPacket\(task\)/);
@@ -660,6 +669,7 @@ check("Chief of Staff must research before planning and use both decision lenses
   assert.ok(specialistOperatingProfiles.decision_lenses.strategic_capital_competitive_intelligence);
   assert.ok(specialistOperatingProfiles.decision_lenses.human_systems_executive_coaching);
   assert.match(html, /CHIEF OF STAFF — RESEARCH BEFORE PLANNING — MANDATORY/);
+  assert.match(html, /DEPARTMENT AND CROSS-FUNCTIONAL ADAPTATION — MANDATORY/);
   assert.match(html, /APPLICABLE EXECUTIVE ANALYSIS LENSES/);
   assert.match(html, /PLAN JSON TEMPLATE/);
   assert.match(html, /CAPABILITY EXTENSION PROPOSAL — SEPARATE FROM THE PLAN JSON/);
