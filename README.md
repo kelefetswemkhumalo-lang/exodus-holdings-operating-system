@@ -10,7 +10,7 @@ Founder-controlled governance, coordination and management-information control p
 
 **Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. Governed command workspace: deployed. Task intake and lifecycle: integrated, with production execution held. Operational release: HOLD.**
 
-EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway now includes a five-section Chief of Staff workspace and four manually invoked, server-governed RPC workflows. The 14 specialist-role definitions are not 14 live autonomous workers.
+EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway now includes a five-section Chief of Staff workspace and six manually invoked, server-governed workflow actions. The 14 specialist-role definitions are not 14 live autonomous workers.
 
 ## Verified foundation
 
@@ -88,7 +88,7 @@ The script requires no package installation or network access. Its logic has bee
 
 1. Replay all 20 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
-3. Exercise the four governed workflows with separate test identities and isolated fixtures before live operational use.
+3. Exercise all six governed workflow actions with separate test identities and isolated fixtures before live operational use.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
 5. Produce an encrypted manual backup and complete an isolated restore drill. The CLI script remains unexecuted; no backup artifact exists.
 6. Design a no-cost watchdog/stale-run recovery strategy. `pg_cron` and `pg_net` are not installed; no watchdog is active.
