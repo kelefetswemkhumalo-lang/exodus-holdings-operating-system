@@ -78,7 +78,7 @@ If browsing or system evidence is unavailable, the work packet must say so. Mode
 
 ## 5. Role playbooks
 
-The authoritative machine-readable profile for each role is `web/specialist-operating-profiles.json`. It contains the full mission, expertise, routine, research focus, deliverables, acceptance checks, collaboration expectations, escalation triggers, authority boundaries and applicable decision lenses.
+The authoritative machine-readable profile for each role is `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`. It contains the full mission, expertise, routine, research focus, deliverables, acceptance checks, collaboration expectations, escalation triggers, authority boundaries and applicable decision lenses.
 
 | Role | Specialist | Primary contribution |
 |---:|---|---|
@@ -211,3 +211,7 @@ Every department has a mandate, standard work, interfaces, intended outcomes and
 The existing database schema does not contain a task-level department column. EHOS therefore does not fabricate one or add an unapproved field to the version 1.0 plan JSON. Department context is carried in the work packet, plan objective/title, role profile and handoff. A future task-level department field would require a separately approved schema and API migration, source-controlled tests and rollback.
 
 Task adaptation is allowed to change research questions, methods, output structure and collaboration participants. It cannot change role authority, the entity assignment register, safety controls, department mandate or founder approval requirements. Recurring gaps use the proposal-only capability evolution process in section 9.
+
+## Protected delivery
+
+The machine-readable registry is maintained under `specs/`, outside the static site's `web/` publish root. Its production copy resides in the private Supabase table `private.ehos_specialist_operating_standards`, protected by RLS and FORCE RLS with no direct client or service-role SELECT grants. The Founder Gateway calls `public.ehos_get_specialist_operating_standard()`; the SECURITY DEFINER function uses an empty search path and requires an active Exodus group-founder identity plus an AAL2 JWT claim. Anonymous EXECUTE is revoked. The static web root contains no copy of the registry. A real signed-JWT/browser test and independent security review remain required before release. This is not a claim of formal classified-system accreditation.
