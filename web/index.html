@@ -295,6 +295,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
       <div id="taskIntakeStatus" class="dash-action-status" role="status" aria-live="polite">Checking live controls and founder assurance…</div>
     </div>
     <div class="dash-callout">Zero-cost execution is manual and user-operated. External integrations remain paused; AI provider/API execution, customer messaging and finance mutations remain disabled. The human operator must use only a genuinely free interface and must not paste customer personal data, credentials, confidential documents or financial account data into an external model.</div>
+    <div class="dash-card" id="chiefOfStaffPlansCard">
+      <h3>Chief of Staff plans &amp; specialist delegation</h3>
+      <p class="dash-callout">Founder-approved plans become venture-scoped specialist tasks with explicit dependency gates and a synthesis task. Only ready work can be queued. All execution remains manually operated through the R0 free-interface lane.</p>
+      <div id="dashCoSPlans"><div class="dash-empty">Loading approved Chief of Staff plans…</div></div>
+    </div>
     <div class="dash-card"><h3>Tasks & execution queue</h3><div id="dashTasks"><div class="dash-empty">Loading task records…</div></div></div>
     <div class="dash-evidence-form" id="evidenceIntakeCard">
       <h3>Evidence submission · governed RPC</h3>
@@ -443,6 +448,9 @@ let dashboardFlags = [];
 let dashboardAgents = [];
 let dashboardTasks = [];
 let dashboardRuns = [];
+let dashboardPlans = [];
+let cosPlanPendingPayloads = new Map();
+let cosPlanSubmitting = new Set();
 let manualExecutionBusy = new Set();
 let manualIdempotencyKeys = new Map();
 let manualExecutionState = {
@@ -565,6 +573,11 @@ const TASK_TRANSITIONS = Object.freeze({
 function buildManualWorkPacket(task) {
   const company=dashboardCompanies.find(row=>row.id===task.company_id);
   const agent=dashboardAgents.find(row=>Number(row.agent_number)===Number(task.assigned_agent_number));
+  const assignedSpecialists=dashboardAssignments
+    .filter(row=>row.company_id===task.company_id&&row.is_enabled&&Number(row.agent_number)>=1&&Number(row.agent_number)<=14)
+    .map(row=>{const specialist=dashboardAgents.find(item=>Number(item.agent_number)===Number(row.agent_number));return specialist?{agent_number:specialist.agent_number,name:specialist.name,mandate:specialist.purpose}:null;})
+    .filter(Boolean);
+  const chiefOfStaffPlanTemplate=defaultChiefOfStaffPlanTemplate();
   return [
     "EHOS — MANUAL ZERO-COST WORK PACKET",
     "Task ID: "+task.id,
@@ -595,7 +608,17 @@ function buildManualWorkPacket(task) {
     "H. Statement confirming no external system actions were taken",
     "",
     "Acceptance criteria: answer the stated objective, distinguish verified facts from assumptions, provide reproducible evidence, identify failure modes, and do not overstate completion.",
-    "Return the complete result to EHOS for recording and independent founder review. A result is not approved merely because a model produced it."
+    "Return the complete result to EHOS for recording and founder review. A result is not approved merely because a model produced it.",
+    ...(Number(task.assigned_agent_number)===15?[
+      "",
+      "CHIEF OF STAFF — FOUNDER-REVIEWED PLAN OUTPUT",
+      "Return one valid JSON object only after the executive result and evidence analysis. Do not invent specialist roles; use only these venture-assigned specialists: "+JSON.stringify(assignedSpecialists),
+      "Use plan version 1.0. Create 1–12 specific work items. Each item must contain ref (lowercase stable identifier), title, objective, agent_number, priority (LOW/MEDIUM/HIGH), acceptance_criteria (1–8 measurable strings), and depends_on (array of refs, empty for root work). Do not create dependency cycles.",
+      "A root work item has depends_on: []. Later work depends on predecessor refs. Every objective must be actionable, evidence-led, within scope and non-regulated.",
+      "Return the plan JSON under a separate heading so the founder can paste it into EHOS. Do not claim that specialist tasks were already created.",
+      "Plan JSON template:",
+      chiefOfStaffPlanTemplate
+    ]:[])
   ].join("\n");
 }
 async function copyManualWorkPacket(taskId) {
@@ -713,6 +736,187 @@ async function completeManualExecution(taskId,runId) {
     if(!button?.textContent?.startsWith("Retry exact same result")) await refreshDashboard();
   }
 }
+function defaultChiefOfStaffPlanTemplate() {
+  return JSON.stringify({
+    version:"1.0",
+    objective:"State the overall outcome that the Chief of Staff must coordinate and report to the founder.",
+    work_items:[
+      {
+        ref:"ops",
+        title:"Operating workflow review",
+        objective:"Define the workflow stages, accountable roles, dependencies and measurable operational completion criteria.",
+        agent_number:1,
+        priority:"MEDIUM",
+        acceptance_criteria:[
+          "The workflow stages and owner responsibilities are identified.",
+          "Control points, dependencies and unresolved assumptions are recorded."
+        ],
+        depends_on:[]
+      },
+      {
+        ref:"risk",
+        title:"Risk and control review",
+        objective:"Assess operational, information-integrity and compliance risks in the proposed workflow after the operations review.",
+        agent_number:5,
+        priority:"MEDIUM",
+        acceptance_criteria:[
+          "Material risks and control gaps are documented with severity.",
+          "Every mitigation has an accountable owner and a testable acceptance criterion."
+        ],
+        depends_on:["ops"]
+      }
+    ]
+  },null,2);
+}
+async function acceptChiefOfStaffPlan(taskId,runId) {
+  const lock="cos-plan:"+runId;
+  if(cosPlanSubmitting.has(lock))return;
+  if(!founderIsActive||founderAal!=="aal2"){
+    setManualRunStatus(taskId,"Only the authenticated group founder with AAL2 can accept a Chief of Staff plan.","error");return;
+  }
+  const card=$("dashTasks").querySelector('[data-task-card="'+taskId+'"]');
+  if(!card){setManualRunStatus(taskId,"Chief of Staff task card is no longer available. Refresh before retrying.","error");return;}
+  let payload=cosPlanPendingPayloads.get(runId);
+  if(!payload){
+    const raw=card.querySelector("[data-cos-plan]")?.value||"";
+    const rationale=card.querySelector("[data-cos-plan-rationale]")?.value.trim()||"";
+    if(raw.length<10||raw.length>60000||rationale.length<5||rationale.length>2000){
+      setManualRunStatus(taskId,"Provide a valid JSON plan (10–60,000 characters) and a founder rationale (5–2,000 characters).","warn");return;
+    }
+    let plan;
+    try{plan=JSON.parse(raw);}catch(error){
+      setManualRunStatus(taskId,"Plan JSON is not valid: "+String(error?.message||error),"warn");return;
+    }
+    if(!plan||typeof plan!=="object"||Array.isArray(plan)||plan.version!=="1.0"||
+       typeof plan.objective!=="string"||!Array.isArray(plan.work_items)||
+       plan.work_items.length<1||plan.work_items.length>12){
+      setManualRunStatus(taskId,"Plan schema must use version 1.0, a non-empty objective and 1–12 work_items. The database performs the authoritative validation.","warn");return;
+    }
+    payload=Object.freeze({p_run_id:runId,p_plan:plan,p_rationale:rationale});
+    cosPlanPendingPayloads.set(runId,payload);
+    const planField=card.querySelector("[data-cos-plan]");
+    const rationaleField=card.querySelector("[data-cos-plan-rationale]");
+    if(planField)planField.disabled=true;
+    if(rationaleField)rationaleField.disabled=true;
+  }
+  cosPlanSubmitting.add(lock);
+  const button=card.querySelector("[data-cos-plan-accept]");
+  if(button){button.disabled=true;button.textContent="Validating and delegating…";}
+  setManualRunStatus(taskId,"Submitting the exact founder-approved plan. The database validates roles, assignments, dependencies and idempotency before creating the task graph…");
+  let accepted=false;
+  try{
+    const {data,error}=await supabase.rpc("ehos_accept_chief_of_staff_plan",payload);
+    if(error)throw error;
+    if(!data||data.ok!==true||!data.plan_id||!data.synthesis_task_id||
+       data.independent_second_person_review!==false||!data.child_task_map?.work_items){
+      throw new Error("The plan-delegation response did not satisfy its governed output contract.");
+    }
+    accepted=true;
+    cosPlanPendingPayloads.delete(runId);
+    setManualRunStatus(taskId,
+      (data.idempotent_replay?"Existing approved plan recovered by idempotent replay. ":"Founder-approved plan accepted. ")+
+      data.task_count+" specialist work items recorded; synthesis task "+data.synthesis_task_id+
+      ". Root tasks are queued only after your approval; dependent tasks remain held until prerequisites complete.","good");
+  }catch(error){
+    const message=String(error?.message||error||"Unknown plan submission error");
+    const code=error?.code||error?.status;
+    const definitive=!!code||/CHIEF_OF_STAFF_|SPECIALIST_NOT_ASSIGNED_TO_ENTITY|MFA_AAL2_REQUIRED|GROUP_FOUNDER_REQUIRED|GLOBAL_PAUSE_ACTIVE|TASK_INTAKE_DISABLED|MANUAL_EXECUTION_DISABLED|EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED|AI_PROVIDER|CUSTOMER_MESSAGING|FINANCE_MUTATIONS/.test(message);
+    if(definitive){
+      cosPlanPendingPayloads.delete(runId);
+      const planField=card.querySelector("[data-cos-plan]");
+      const rationaleField=card.querySelector("[data-cos-plan-rationale]");
+      if(planField)planField.disabled=false;
+      if(rationaleField)rationaleField.disabled=false;
+      setManualRunStatus(taskId,"Plan was rejected by a database validation or safety gate: "+message+". Correct the plan or wait for the required controls before resubmitting.","error");
+      if(button){button.disabled=false;button.textContent="Correct plan and retry";}
+    }else{
+      setManualRunStatus(taskId,"The plan submission outcome is uncertain: "+message+". The original JSON, rationale and run key are frozen; retry will submit exactly the same plan.","error");
+      if(button){button.disabled=false;button.textContent="Retry exact same plan";}
+    }
+  }finally{
+    cosPlanSubmitting.delete(lock);
+    if(accepted)await refreshDashboard();
+  }
+}
+function renderChiefOfStaffPlans(plans,tasks,error) {
+  const node=$("dashCoSPlans");
+  if(!node)return;
+  if(error){dashUnavailable("dashCoSPlans",error);return;}
+  if(!Array.isArray(plans)||plans.length===0){
+    node.innerHTML='<div class="dash-empty">No founder-approved Chief of Staff plans are recorded yet.</div>';return;
+  }
+  const taskMap=new Map((tasks||[]).map(task=>[task.id,task]));
+  const agentMap=new Map((dashboardAgents||[]).map(agent=>[Number(agent.agent_number),agent]));
+  const companyMap=new Map((dashboardCompanies||[]).map(company=>[company.id,company]));
+  const controlMap=new Map((dashboardControls||[]).map(item=>[item.key,Boolean(item.enabled)]));
+  const flagMap=new Map((dashboardFlags||[]).map(item=>[item.key,Boolean(item.enabled)]));
+  const safeToRelease=founderIsActive&&founderAal==="aal2"&&
+    controlMap.get("global_pause")===false&&
+    controlMap.get("task_intake_enabled")===true&&
+    controlMap.get("manual_execution_enabled")===true&&
+    controlMap.get("integration_pause")===true&&
+    controlMap.get("ai_execution_enabled")===false&&
+    flagMap.get("ai_provider_execution")===false&&
+    flagMap.get("external_customer_messaging")===false&&
+    flagMap.get("finance_mutations")===false;
+  const ordered=plans.slice().sort((a,b)=>String(b.accepted_at).localeCompare(String(a.accepted_at)));
+  node.innerHTML=ordered.map(plan=>{
+    const planId=dashEscape(plan.id);
+    const company=companyMap.get(plan.company_id);
+    const workItems=Object.entries(plan.child_task_map?.work_items||{});
+    const rows=workItems.map(([ref,taskId])=>{
+      const task=taskMap.get(taskId);
+      const role=task?agentMap.get(Number(task.assigned_agent_number)):null;
+      return '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+
+        dashEscape(ref)+' · '+dashEscape(task?.title||taskId)+
+        '</div><div class="dash-row-meta">'+dashEscape(role?.name||"Specialist")+' · '+dashEscape(task?.status||"Not in current task projection")+'</div></div>'+
+        dashPill(task?.status||"UNKNOWN")+'</div>';
+    }).join("");
+    const synthesis=taskMap.get(plan.synthesis_task_id);
+    const synthesisStatus=synthesis?.status||"Not in current task projection";
+    return '<div class="dash-card" data-cos-plan-card="'+planId+'">'+
+      '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(company?.name||plan.company_id)+' · '+dashEscape(plan.plan_json?.objective||"Chief of Staff plan")+'</div>'+
+      '<div class="dash-row-meta">Accepted '+dashEscape(dashDate(plan.accepted_at))+' · '+workItems.length+' specialist work items · Founder approval recorded</div></div>'+dashPill("APPROVED")+'</div>'+
+      rows+
+      '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">Chief of Staff synthesis</div><div class="dash-row-meta">'+dashEscape(synthesis?.title||plan.synthesis_task_id)+' · '+dashEscape(synthesisStatus)+'</div></div>'+dashPill(synthesisStatus)+'</div>'+
+      '<div class="dash-small-note">Release-ready checks run again on the server. Only tasks whose dependency records all point to COMPLETED tasks can move from SCOPED to QUEUED.</div>'+
+      '<button type="button" data-release-cos-plan="'+planId+'" '+(!safeToRelease?'disabled title="Founder AAL2 and the closed-safe manual execution controls are required"':'')+'>Release dependency-ready work</button>'+
+      '<div class="dash-workflow-status" data-cos-plan-release-status="'+planId+'"></div>'+
+      '</div>';
+  }).join("");
+  node.querySelectorAll("button[data-release-cos-plan]").forEach(button=>
+    button.addEventListener("click",()=>releaseReadyChiefOfStaffTasks(button.dataset.releaseCosPlan))
+  );
+}
+async function releaseReadyChiefOfStaffTasks(planId) {
+  if(!founderIsActive||founderAal!=="aal2"){
+    const card=$("dashCoSPlans").querySelector('[data-cos-plan-card="'+planId+'"]');
+    const status=card?.querySelector("[data-cos-plan-release-status]");
+    if(status)status.textContent="Only the group founder with AAL2 can release plan tasks.";
+    return;
+  }
+  const lock="cos-plan-release:"+planId;
+  if(cosPlanSubmitting.has(lock))return;
+  cosPlanSubmitting.add(lock);
+  const card=$("dashCoSPlans").querySelector('[data-cos-plan-card="'+planId+'"]');
+  const button=card?.querySelector("[data-release-cos-plan]");
+  if(button){button.disabled=true;button.textContent="Checking dependencies…";}
+  const status=card?.querySelector("[data-cos-plan-release-status]");
+  if(status)status.textContent="Server is rechecking global pause, manual lane, task intake, integration pause and AI/customer/finance restrictions…";
+  try{
+    const {data,error}=await supabase.rpc("ehos_release_ready_chief_of_staff_tasks",{p_plan_id:planId});
+    if(error)throw error;
+    if(!data||data.ok!==true||!Array.isArray(data.queued_task_ids))throw new Error("Release response did not satisfy the guarded task-queue contract.");
+    if(status)status.textContent=(data.queued_count?"Queued "+data.queued_count+" dependency-ready task(s).":"No additional tasks were ready; this is an idempotent no-op.")+
+      " Any remaining task stays held until every dependency has completed.";
+  }catch(error){
+    if(status)status.textContent="Release was refused or not confirmed: "+String(error?.message||error);
+  }finally{
+    cosPlanSubmitting.delete(lock);
+    await refreshDashboard();
+  }
+}
+
 async function founderReviewManualResult(taskId,runId) {
   const lock="founder-agent-review:"+runId;
   if(manualExecutionBusy.has(lock))return;
@@ -831,13 +1035,28 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
       if(status==="WAITING FOR REVIEW"&&latestRun.claimed_by_user_id===founderUserId&&canOperate&&
          !latestRun.last_checkpoint?.founder_review_request_id) {
         const runId=dashEscape(latestRun.id);
-        actionHtml+='<div class="dash-manual-panel">'+
-          '<h4>Founder review · specialist output</h4>'+
-          '<div class="dash-small-note">Review the returned deliverable, source references, assumptions and limitations. This is your founder acceptance of an agent-generated output, not independent second-person assurance.</div>'+
-          '<label>Decision</label><select data-founder-manual-decision="'+id+'"><option value="">Choose your decision…</option><option value="APPROVE">Approve and complete</option><option value="REVISE">Return for further work</option><option value="REJECT">Reject and close</option></select>'+
-          '<label>Founder rationale</label><textarea data-founder-manual-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Record what you checked, why this decision is justified and any remaining limitations…"></textarea>'+
-          '<button type="button" data-founder-manual-review="'+id+'" data-run-id="'+runId+'">Record founder decision</button>'+
-        '</div>';
+        if(Number(task.assigned_agent_number)===15) {
+          const planPending=cosPlanPendingPayloads.has(latestRun.id);
+          const template=dashEscape(defaultChiefOfStaffPlanTemplate());
+          actionHtml+='<div class="dash-manual-panel">'+
+            '<h4>Founder approval · Chief of Staff work plan</h4>'+
+            '<div class="dash-small-note">Review the plan against the original directive, source evidence, scope, venture assignment roster, risk boundaries and acceptance criteria. Approval creates specialist tasks and a synthesis task. This is your founder decision, not independent second-person assurance.</div>'+
+            '<label>Version 1.0 plan JSON (1–12 work items)</label>'+
+            '<textarea data-cos-plan="'+id+'" rows="14" maxlength="60000" placeholder="Paste the structured Chief of Staff plan JSON here…" '+(planPending?'disabled':'')+'>'+template+'</textarea>'+
+            '<label>Founder approval rationale</label>'+
+            '<textarea data-cos-plan-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Record the scope, risk checks and why the plan is authorised…"'+(planPending?' disabled':'')+'></textarea>'+
+            '<button type="button" data-cos-plan-accept="'+id+'" data-run-id="'+runId+'">'+(planPending?'Retry exact same plan':'Approve plan and create specialist tasks')+'</button>'+
+            '<div class="dash-small-note">The database validates every assigned role and dependency, records your approval, queues only root tasks and holds downstream tasks and synthesis until prerequisite work is complete.</div>'+
+          '</div>';
+        } else {
+          actionHtml+='<div class="dash-manual-panel">'+
+            '<h4>Founder review · specialist output</h4>'+
+            '<div class="dash-small-note">Review the returned deliverable, source references, assumptions and limitations. This is your founder acceptance of an agent-generated output, not independent second-person assurance.</div>'+
+            '<label>Decision</label><select data-founder-manual-decision="'+id+'"><option value="">Choose your decision…</option><option value="APPROVE">Approve and complete</option><option value="REVISE">Return for further work</option><option value="REJECT">Reject and close</option></select>'+
+            '<label>Founder rationale</label><textarea data-founder-manual-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Record what you checked, why this decision is justified and any remaining limitations…"></textarea>'+
+            '<button type="button" data-founder-manual-review="'+id+'" data-run-id="'+runId+'">Record founder decision</button>'+
+          '</div>';
+        }
       } else {
         actionHtml+='<div class="dash-callout">Latest manual run: SUCCEEDED · declared cost R0.00 · '+dashEscape(dashDate(latestRun.ended_at||latestRun.created_at))+'. '+(latestRun.last_checkpoint?.founder_review_request_id?"Founder review has already been recorded.":"Founder review is not available to this session.")+'</div>';
       }
@@ -880,6 +1099,7 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
   node.querySelectorAll("button[data-manual-heartbeat]").forEach(button=>button.addEventListener("click",()=>heartbeatManualExecution(button.dataset.manualHeartbeat,button.dataset.runId)));
   node.querySelectorAll("button[data-manual-complete]").forEach(button=>button.addEventListener("click",()=>completeManualExecution(button.dataset.manualComplete,button.dataset.runId)));
   node.querySelectorAll("button[data-founder-manual-review]").forEach(button=>button.addEventListener("click",()=>founderReviewManualResult(button.dataset.founderManualReview,button.dataset.runId)));
+  node.querySelectorAll("button[data-cos-plan-accept]").forEach(button=>button.addEventListener("click",()=>acceptChiefOfStaffPlan(button.dataset.cosPlanAccept,button.dataset.runId)));
   node.querySelectorAll("button[data-manual-recover]").forEach(button=>button.addEventListener("click",()=>recoverExpiredManualExecution(button.dataset.manualRecover,button.dataset.runId)));
 }
 
@@ -1590,6 +1810,7 @@ async function refreshDashboard() {
       ["companies","ehos_companies","id,slug,name,entity_type,is_active,is_paused,created_at","name",false,100],
       ["agents","ehos_agents","agent_number,code,name,purpose,is_enabled,is_paused","agent_number",true,100],
       ["assignments","ehos_company_agent_assignments","company_id,agent_number,assignment_scope,is_enabled,created_at","created_at",false,500],
+      ["plans","ehos_chief_of_staff_plans","id,company_id,parent_task_id,parent_run_id,approval_request_id,synthesis_task_id,plan_version,plan_json,child_task_map,accepted_by,acceptance_rationale,accepted_at,created_at","accepted_at",false,100],
       ["tasks","ehos_tasks","id,company_id,assigned_agent_number,title,objective,priority,status,requires_evidence,blocked_since,completed_at,created_at,updated_at","created_at",false,100],
       ["approvals","ehos_approval_requests","id,company_id,task_id,proposed_by_user_id,proposal_summary,why_required,unresolved_risks,status,decided_by_user_id,decided_at,created_at","created_at",false,100],
       ["evidence","ehos_evidence_items","id,company_id,task_id,submitted_by,evidence_type,source_uri,sha256_hex,description,verification_status,verified_by,verified_at,created_at","created_at",false,100],
@@ -1611,10 +1832,11 @@ async function refreshDashboard() {
     dashboardAssignments=rows("assignments")||[];
     dashboardControls=rows("controls")||[];
     dashboardFlags=rows("flags")||[];
+    dashboardPlans=rows("plans")||[];
     const err = (key) => data[key]?.error;
     const companies=rows("companies"),agents=rows("agents"),assignments=rows("assignments"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
       exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
-      runs=rows("runs"),memberships=rows("memberships"),audit=rows("audit");
+      runs=rows("runs"),memberships=rows("memberships"),plans=rows("plans"),audit=rows("audit");
     dashboardCompanies=companies||[];
     dashboardAgents=agents||[];
     dashboardTasks=tasks||[];
@@ -1685,6 +1907,7 @@ async function refreshDashboard() {
     if(err("flags"))dashUnavailable("dashFlags",err("flags"));
     else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
     renderTaskQueue(tasks,agents,runs,err("tasks"),err("runs"));
+    renderChiefOfStaffPlans(plans,tasks,err("plans"));
     renderApprovalDesk(approvals,err("approvals"));
     updateEvidenceIntake(tasks,companies,err("tasks"));
     renderEvidenceRegister(evidence,err("evidence"));
