@@ -149,6 +149,7 @@ check("Founder-visible live workload snapshot is wired to the governed database 
   assert.match(html, /No open tasks are currently recorded/);
   assert.match(html, /founder reviews the Chief of Staff output and explicitly accepts the work breakdown/);
   assert.match(html, /No AI\/API execution, external customer messaging or finance mutations are enabled/);
+  assert.match(html, /latest 100 task records visible to this authenticated session/);
 });
 
 check("Dashboard projections match generated database types", () => {
