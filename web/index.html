@@ -859,6 +859,11 @@ async function renderSession(session) {
   renderingSession = true;
   try {
     if (!session || !session.access_token) {
+      founderAal = "unknown";
+      founderIsActive = false;
+      founderMembershipVerified = false;
+      founderUserId = null;
+      show("workspacePanel", false);
       show("accountPanel", false);
       show("authPanel", true);
       return;
@@ -1054,7 +1059,10 @@ async function signOut() {
     return;
   }
   clearCooldown();
+  founderAal = "unknown";
+  founderIsActive = false;
   founderMembershipVerified = false;
+  founderUserId = null;
   show("workspacePanel", false);
   show("accountPanel", false);
   show("authPanel", true);
@@ -1108,7 +1116,10 @@ async function boot() {
         }));
       }
       if (event === "SIGNED_OUT") {
+        founderAal = "unknown";
+        founderIsActive = false;
         founderMembershipVerified = false;
+        founderUserId = null;
         show("workspacePanel", false);
         show("accountPanel", false);
         show("authPanel", true);
