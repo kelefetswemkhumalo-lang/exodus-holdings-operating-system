@@ -232,7 +232,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 
   <div id="dash-workforce" class="dash-view hidden">
     <h2 class="dash-section-title">Specialist workforce registry</h2>
-    <div class="dash-callout">The registry describes the 15 configured roles, including the group Chief of Staff. Each operating venture has a dedicated assignment register. These are configured roles, not autonomous workers. Runtime execution remains disabled globally.</div>
+    <div class="dash-callout">The registry describes the 15 configured roles, including the group Chief of Staff. Each operating venture has a dedicated assignment register. Assignments are entity-scoped. These are configured roles, not autonomous workers; free manual execution is founder-operated and API execution remains disabled.</div>
+    <div id="dashAssignments"><div class="dash-empty">Loading venture-specific specialist assignments…</div></div>
     <div id="dashAgents"><div class="dash-empty">Loading agent definitions…</div></div>
     <div id="dashAgentRuns"><div class="dash-empty">Loading execution history…</div></div>
     <div class="dash-card"><h3>Execution model</h3><div id="dashManualExecutionStatus" class="dash-callout">The manual zero-cost execution lane is being checked…</div><p class="dash-small-note">This is a human-bridged execution model. EHOS does not call model APIs or run unattended agents. The founder claims the work, uses a manually operated free interface without sending restricted EHOS data or incurring usage charges, returns the result and personally reviews the specialist output. This is founder acceptance, not independent second-person assurance.</p></div>
@@ -436,6 +437,7 @@ let workspaceAccess = false;
 let workspaceCanOperate = false;
 let currentMemberships = [];
 let dashboardCompanies = [];
+let dashboardAssignments = [];
 let dashboardControls = [];
 let dashboardFlags = [];
 let dashboardAgents = [];
@@ -1075,15 +1077,17 @@ function dashPopulateSelect(node, rows, valueFn, labelFn, emptyText, previousVal
   if (previousValue && [...node.options].some(option => option.value === previousValue)) node.value = previousValue;
   else if (node.options.length > 1) node.selectedIndex = 1;
 }
-function updateTaskIntake(companies, agents, controls, flags, errors) {
+function updateTaskIntake(companies, agents, assignments, controls, flags, errors) {
   const companySelect=$("taskCompany"),agentSelect=$("taskAgent");
   const previousCompany=companySelect.value,previousAgent=agentSelect.value;
   const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused&&x.entity_type!=="TEMPLATE");
-  const safeAgents=(agents||[]).filter(x=>x.is_enabled&&!x.is_paused);
-  const problem=errors?.companies||errors?.agents||errors?.controls||errors?.flags;
+  const selectedCompany=companySelect.value;
+  const allowedAgentNumbers=new Set((assignments||[]).filter(row=>row.company_id===selectedCompany&&row.is_enabled).map(row=>Number(row.agent_number)));
+  const safeAgents=(agents||[]).filter(x=>x.is_enabled&&!x.is_paused&&allowedAgentNumbers.has(Number(x.agent_number)));
+  const problem=errors?.companies||errors?.agents||errors?.assignments||errors?.controls||errors?.flags;
   if(errors?.companies)dashPopulateSelect(companySelect,[],x=>x.id,x=>x.name,"Entity list unavailable");
   else dashPopulateSelect(companySelect,safeCompanies,x=>x.id,x=>x.name,"No active entity available",previousCompany);
-  if(errors?.agents)dashPopulateSelect(agentSelect,[],x=>x.agent_number,x=>x.name,"Specialist registry unavailable");
+  if(errors?.agents||errors?.assignments)dashPopulateSelect(agentSelect,[],x=>x.agent_number,x=>x.name,"Specialist assignments unavailable");
   else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,"No enabled specialist available",previousAgent);
 
   const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
@@ -1106,7 +1110,7 @@ function updateTaskIntake(companies, agents, controls, flags, errors) {
   if(manualExecutionState.aiEnabled)blockers.push("AI provider/API execution must remain OFF in the R0 manual lane.");
   if(manualExecutionState.aiProviderEnabled)blockers.push("The AI provider feature flag must remain disabled.");
   if(!safeCompanies.length)blockers.push("No active, unpaused entity is available to this membership.");
-  if(!safeAgents.length)blockers.push("No enabled, unpaused specialist role is available.");
+  if(!safeAgents.length)blockers.push("No enabled specialist is assigned to the selected entity.");
 
   if(taskPendingPayload){
     companySelect.disabled=true;agentSelect.disabled=true;
@@ -1225,20 +1229,62 @@ async function submitGuardedTask() {
   }
 }
 
+function renderAssignmentRegistry(assignments,companies,agents,error) {
+  const node=$("dashAssignments");
+  if(error){dashUnavailable("dashAssignments",error);return;}
+  if(!Array.isArray(assignments)||!Array.isArray(companies)||!Array.isArray(agents)){
+    node.innerHTML='<div class="dash-empty">Assignment register cannot be reconciled with the venture and specialist registers.</div>';return;
+  }
+  const companyMap=new Map(companies.map(row=>[row.id,row]));
+  const agentMap=new Map(agents.map(row=>[Number(row.agent_number),row]));
+  const visible=assignments.filter(row=>row.is_enabled&&companyMap.has(row.company_id)&&agentMap.has(Number(row.agent_number)));
+  const groups=new Map();
+  for(const row of visible){
+    if(!groups.has(row.company_id))groups.set(row.company_id,[]);
+    groups.get(row.company_id).push(row);
+  }
+  const scopeLabel={
+    GROUP_EXECUTIVE:"Group executive",
+    GROUP_COORDINATION:"Group coordination",
+    GROUP_SHARED_SPECIALIST:"Group shared specialist",
+    DEDICATED_SPECIALIST:"Dedicated venture specialist"
+  };
+  const order=(a,b)=>{
+    const A=companyMap.get(a[0]),B=companyMap.get(b[0]);
+    return String(A?.slug||"").localeCompare(String(B?.slug||""));
+  };
+  const sections=[...groups.entries()].sort(order).map(([companyId,rows])=>{
+    const company=companyMap.get(companyId);
+    rows.sort((a,b)=>Number(a.agent_number)-Number(b.agent_number));
+    const title=dashEscape(company?.name||companyId);
+    const ventures=rows.map(row=>{
+      const agent=agentMap.get(Number(row.agent_number));
+      return '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+
+        String(agent.agent_number).padStart(2,"0")+' · '+dashEscape(agent.name)+
+        '</div><div class="dash-row-meta">'+dashEscape(agent.code)+' · '+dashEscape(scopeLabel[row.assignment_scope]||row.assignment_scope)+'</div></div>'+
+        dashPill(row.assignment_scope==="GROUP_EXECUTIVE"||row.assignment_scope==="GROUP_COORDINATION"?"COORDINATES":"ASSIGNED")+
+        '</div>';
+    }).join("");
+    return '<div class="dash-card"><h3>'+title+' · '+rows.length+' assigned roles</h3>'+ventures+'</div>';
+  });
+  node.innerHTML=sections.length?sections.join(""):'<div class="dash-empty">No enabled specialist assignments are registered.</div>';
+}
+
 function setCosStatus(message,kind="") {
   const node=$("cosStatus");
   if(!node)return;
   node.textContent=message;
   node.className="dash-action-status "+kind;
 }
-function updateChiefOfStaffCommand(companies,controls,flags,errors) {
+function updateChiefOfStaffCommand(companies,assignments,controls,flags,errors) {
   const select=$("cosCompany");
   const previous=select.value;
   const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused&&x.entity_type!=="TEMPLATE");
   const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
   const flagMap=new Map((flags||[]).map(x=>[x.key,Boolean(x.enabled)]));
   const blockers=[];
-  if(errors?.companies||errors?.controls||errors?.flags)blockers.push("Entity and safety-control registers must be readable before a directive can be submitted.");
+  const assignmentAvailable=(assignments||[]).some(row=>row.company_id===select.value&&Number(row.agent_number)===15&&row.is_enabled);
+  if(errors?.companies||errors?.assignments||errors?.controls||errors?.flags)blockers.push("Entity, Chief of Staff assignment and safety-control registers must be readable before a directive can be submitted.");
   if(!founderIsActive||founderAal!=="aal2")blockers.push("An authenticated group founder AAL2 session is required.");
   if(!workspaceCanOperate)blockers.push("Founder command authority has not been verified.");
   if(controlMap.get("global_pause")!==false)blockers.push("Global pause is ON.");
@@ -1247,6 +1293,7 @@ function updateChiefOfStaffCommand(companies,controls,flags,errors) {
   if(controlMap.get("integration_pause")!==true)blockers.push("External integrations must remain paused.");
   if(controlMap.get("ai_execution_enabled")!==false||flagMap.get("ai_provider_execution")!==false)blockers.push("AI provider/API execution must remain OFF in the R0 lane.");
   if(!safeCompanies.length)blockers.push("No active group or operating venture is available.");
+  if(select.value&&!assignmentAvailable)blockers.push("The Chief of Staff is not assigned to the selected entity.");
   if(errors?.companies)dashPopulateSelect(select,[],x=>x.id,x=>x.name,"Entity register unavailable");
   else dashPopulateSelect(select,safeCompanies,x=>x.id,x=>x.name+" · "+(x.entity_type==="GROUP_PARENT"?"Group":"Venture"),"No active entity available",previous);
   const fieldsDisabled=!!cosPendingPayload||blockers.length>0||cosSubmitting;
@@ -1539,6 +1586,7 @@ async function refreshDashboard() {
     const specs = [
       ["companies","ehos_companies","id,slug,name,entity_type,is_active,is_paused,created_at","name",false,100],
       ["agents","ehos_agents","agent_number,code,name,purpose,is_enabled,is_paused","agent_number",true,100],
+      ["assignments","ehos_company_agent_assignments","company_id,agent_number,assignment_scope,is_enabled,created_at","created_at",false,500],
       ["tasks","ehos_tasks","id,company_id,assigned_agent_number,title,objective,priority,status,requires_evidence,blocked_since,completed_at,created_at,updated_at","created_at",false,100],
       ["approvals","ehos_approval_requests","id,company_id,task_id,proposed_by_user_id,proposal_summary,why_required,unresolved_risks,status,decided_by_user_id,decided_at,created_at","created_at",false,100],
       ["evidence","ehos_evidence_items","id,company_id,task_id,submitted_by,evidence_type,source_uri,sha256_hex,description,verification_status,verified_by,verified_at,created_at","created_at",false,100],
@@ -1557,10 +1605,11 @@ async function refreshDashboard() {
     const data = Object.fromEntries(results);
     const rows = (key) => data[key]?.rows;
     dashboardCompanies=rows("companies")||[];
+    dashboardAssignments=rows("assignments")||[];
     dashboardControls=rows("controls")||[];
     dashboardFlags=rows("flags")||[];
     const err = (key) => data[key]?.error;
-    const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
+    const companies=rows("companies"),agents=rows("agents"),assignments=rows("assignments"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
       exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
       runs=rows("runs"),memberships=rows("memberships"),audit=rows("audit");
     dashboardCompanies=companies||[];
@@ -1590,8 +1639,9 @@ async function refreshDashboard() {
       if(item.key==="ai_execution_enabled") return item.enabled?"ON":"OFF";
       return item.enabled?"ENABLED":"DISABLED";
     };
-    updateTaskIntake(companies,agents,controls,flags,{companies:err("companies"),agents:err("agents"),controls:err("controls"),flags:err("flags")});
-    updateChiefOfStaffCommand(companies,controls,flags,{companies:err("companies"),controls:err("controls"),flags:err("flags")});
+    updateTaskIntake(companies,agents,assignments,controls,flags,{companies:err("companies"),agents:err("agents"),assignments:err("assignments"),controls:err("controls"),flags:err("flags")});
+    renderAssignmentRegistry(assignments,companies,agents,err("assignments"));
+    updateChiefOfStaffCommand(companies,assignments,controls,flags,{companies:err("companies"),assignments:err("assignments"),controls:err("controls"),flags:err("flags")});
     renderManualLaneControls(controls,flags,{controls:err("controls"),flags:err("flags")});
     const manualStatus=$("dashManualExecutionStatus");
     if(manualStatus){
@@ -2030,6 +2080,7 @@ async function boot() {
     $(fieldId).addEventListener("input", invalidateTaskConfirmation);
     $(fieldId).addEventListener("change", invalidateTaskConfirmation);
   }
+  $("taskCompany").addEventListener("change",()=>updateTaskIntake(dashboardCompanies,dashboardAgents,dashboardAssignments,dashboardControls,dashboardFlags,{}));
   $("taskConfirm").addEventListener("change", () => {
     const ready = $("taskConfirm").checked
       && !$("taskInstruction").disabled
@@ -2039,7 +2090,7 @@ async function boot() {
     $("taskSubmit").disabled = !ready;
   });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
-  $("cosConfirm").addEventListener("change",()=>updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{}));
+  $("cosConfirm").addEventListener("change",()=>updateChiefOfStaffCommand(dashboardCompanies,dashboardAssignments,dashboardControls,dashboardFlags,{}));
   $("cosCompany").addEventListener("change",()=>{$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{});});
   $("cosInstruction").addEventListener("input",()=>{if($("cosConfirm").checked){$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{});}});
   $("cosSubmit").addEventListener("click",submitChiefOfStaffCommand);
