@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 23 applied migrations are committed under `supabase/migrations/`. The prior 20 sources and the three 6 December diagnostic-hardening sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
+All 24 applied migrations are committed under `supabase/migrations/`. The prior 20 sources and the four 6 December diagnostic-hardening sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -33,7 +33,8 @@ All 23 applied migrations are committed under `supabase/migrations/`. The prior 
 | 21 | 20261206092524 | `ehos_add_minimal_public_health_status_v1` | 592 |
 | 22 | 20261206092630 | `ehos_restrict_anonymous_diagnostic_execution_v1` | 137 |
 | 23 | 20261206092754 | `ehos_isolate_public_health_definer_helper_v1` | 960 |
-| **Total** | **23 migrations** | **23/23 exact** | **176,100** |
+| 24 | 20261206093327 | `ehos_revoke_authenticated_detailed_diagnostics_v1` | 155 |
+| **Total** | **24 migrations** | **24/24 exact** | **176,255** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -65,6 +66,7 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 - Post-tenant-test residue: zero temporary test users, memberships, sentinel exceptions and tasks.
 - Database quickcheck: `ok=true`.
 - Public health RPC: returns only `ok` and `status`; direct SQL smoke test returned `FOUNDATION_HEALTHY`.
+- Detailed quick-check public and private functions: EXECUTE revoked from both `anon` and `authenticated`; database-owner execution retained for the private health calculation.
 - Anonymous execution of detailed `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()` is revoked. Authenticated founder diagnostic access is retained.
 - Public health wrapper is `SECURITY INVOKER`; elevated calculation is isolated in `private.ehos_public_health_internal()` with an empty search path.
 
@@ -101,7 +103,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The three additional migrations bring the archive to 23/23 applied sources and 176,100 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Anonymous execution of the former detailed quick-check functions is denied. The public wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The four additional migrations bring the archive to 24/24 applied sources and 176,255 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Interpretation
 
