@@ -6,66 +6,58 @@
 - Provider: Render Static Site
 - Service ID: `srv-dca1hkgjo6nc739tgak0`
 - Repository: `kelefetswemkhumalo-lang/exodus-holdings-operating-system`
-- Branch: `main`
-- Publish directory: `web`
-- Build command: blank (plain HTML/CSS/JavaScript)
+- Branch: `main`; publish directory: `web`; no build command.
 - Supabase project: `hcbavldplxzeetmvtymh`
 
-Render's static-site plan is used because it does not require a paid web service or dedicated database. Included bandwidth/build capacity is finite; monitor it and pause work before any paid overage. No paid add-ons, web services or databases are authorized.
+Render static hosting is used without a paid web service or dedicated database. Bandwidth and build-pipeline allowances are finite; stop before paid overage. R0 does not authorise a paid fallback.
 
-## Frontend release
+## Frontend
 
-The current static app contains:
-- Founder passwordless sign-in using the official Supabase JavaScript SDK (pinned version 2.120.0) and PKCE.
-- TOTP enrollment/recovery and AAL2 session checks.
-- Protected rollback-only acceptance-suite invocation.
-- First read-only Chief of Staff dashboard with Overview, Portfolio, Workforce, Governance and Operations sections.
+- Founder passwordless authentication using pinned Supabase JS 2.120.0 with PKCE.
+- Persistent sessions, TOTP enrollment/recovery and AAL2 checks.
+- Protected rollback-only acceptance suite.
+- Read-only Chief of Staff dashboard: Overview, Portfolio, Workforce, Governance and Operations.
+- Non-interactive tenant-isolation assurance status; one-time test runner removed after a successful real-session test.
 
-The dashboard reads only. It does not expose task creation, evidence submission, approval decisions, system-control changes, financial mutations, customer messaging or AI execution.
+The dashboard uses RLS-scoped SELECT queries. It does not expose task creation, evidence submission, approvals, system-control changes, financial mutations, customer messaging or AI execution.
 
-## Supabase Auth redirect
+## Authentication
 
-Supabase Auth accepted the exact production redirect URL in a passwordless request:
+Supabase Auth redirect:
 - Site URL: `https://exodus-holdings-operating-system.onrender.com`
 - Additional Redirect URL: `https://exodus-holdings-operating-system.onrender.com/`
 
-Keep those values aligned with the canonical Render URL. Magic links must be opened in the same browser profile that requested them so the PKCE verifier is available.
+Magic links must be opened in the same browser profile that requested them so the PKCE verifier remains available. Protected operations require TOTP and a genuine AAL2 session.
 
-## Verification
+## Tenant-probe retirement
 
-From the repository root, run:
+The one-time `ehos-tenant-isolation-tests` Edge Function completed the real-session AION/PHUNGA Data API test and has been retired as version 8. JWT verification remains enabled; authenticated requests receive an inert HTTP 410 response. The frontend runner is removed. The retirement migration revoked the probe-only service-role table grants and dropped its lock table and RPCs.
+
+## Source and verification
+
+- All 18 applied Supabase migrations are committed under `supabase/migrations/` and exact-matched to the production migration ledger.
+- Six current Edge Function entrypoints are snapshotted under `supabase/functions/`.
+- Run static checks from repository root with Node.js 22 or later:
 
 ```sh
 node scripts/verify-static.mjs
 ```
 
-This is a dependency-free static check; it does not install packages or call external services. No hosted CI runner has been enabled because private GitHub Actions usage beyond the included allowance can be billable, contrary to the R0 rule.
+No package installation or network access is required. No hosted CI runner is enabled because private-runner compute beyond included quotas may be billable. Static checks do not replace authenticated RLS testing, clean migration replay, browser integration, accessibility or independent security review.
 
-## Supabase backend
+## Current backend evidence
 
-All 14 applied migration SQL files have been restored into `supabase/migrations/` and verified byte-for-byte against the live migration ledger. A clean-database replay is still outstanding and must be performed only in an isolated disposable environment, never against production.
+- Founder protected acceptance: 11/11 pass in rollback-only run.
+- Real-session tenant test: 11/11 assertions pass for tested Data API SELECT/RLS surfaces; cleanup verified; audit unchanged.
+- Tenant probe endpoint retired and temporary service-role privileges removed.
+- Database quickcheck: `ok=true`.
+- Migration archive: 18/18 exact matches, 145,271 SQL characters.
+- Clean rebuild, backup/restore, watchdog and broader RPC tenant coverage remain open.
 
-## Safety posture
+## Active safeguards
 
-- Global pause ON
-- Integration pause ON
-- AI execution OFF
-- Governance MFA required
-- Test mode ON
-- Incremental operating budget R0
+Global pause ON; integration pause ON; AI execution OFF; governance MFA required; test mode ON; incremental operating budget R0.
 
 ## Rollback
 
-Render can be rolled back to a previous successful static deployment or the last known-good Git commit. Do not delete Supabase production data or disable audit protections as a rollback shortcut.
-
-
-## Backup and recovery constraint
-
-The Supabase organization is on the Free plan. Supabase does not provide automatic daily backups on this plan. The repository contains a manual logical export script and restore runbook, but neither has been executed. Do not describe production data as backed up or recoverable until an encrypted export is created and restored successfully to an isolated target. The Supabase CLI dump excludes managed Auth/Storage schemas and Storage file bytes; see docs/BACKUP_AND_RESTORE.md.
-
-
-## Free-plan continuity and usage limits
-
-- Supabase Free projects may pause after seven days of insufficient database activity. Continued use helps, but Supabase does not guarantee a specific request count will prevent pausing. The founder must monitor Supabase notification emails and restore the project from the Dashboard if paused.
-- Supabase Free provides no automatic database backups. The committed manual CLI export script requires a supported shell, Supabase CLI and Docker. It has not been run; no backup exists yet.
-- Render static sites are free to deploy but consume the workspace's included outbound bandwidth and build-pipeline allowance. Monitor usage in the Render Dashboard and stop before a paid overage. No paid overage is authorised.
+Render can be rolled back to a previous successful static deployment or known-good Git commit. Do not delete Supabase production data or disable audit protections as a rollback shortcut.
