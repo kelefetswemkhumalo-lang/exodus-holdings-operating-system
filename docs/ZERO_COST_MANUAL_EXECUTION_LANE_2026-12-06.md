@@ -2,15 +2,15 @@
 
 ## Executive state
 
-**Manual execution architecture: BUILT. Protected rollback acceptance: PASS (28/28). Public UI: deployed through the existing Render static service. Live manual switches: CLOSED. General production release: HOLD.**
+**Manual execution architecture: BUILT. Earlier pre-redesign acceptance: PASS (28/28). Current founder-only acceptance suite: 33 assertions expected; NOT YET RUN through a genuine founder AAL2 browser session. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
 
 This is a continuation of the existing EHOS control plane. It does not replace the task FSM, founder review, audit chain, approval rules, RLS model or existing kill switches.
 
-The execution model is deliberately human-bridged: EHOS packages governed work, leases it to an authorised operator, records checkpoints and results, and submits evidence for independent founder review. The operator uses a genuinely free, manually operated model interface outside EHOS. EHOS does not call a model API or run an autonomous agent.
+The execution model is deliberately human-bridged and founder-led: you remain the sole principal; Exodus Holdings owns group governance; the group Chief of Staff receives your directives; AION, AURA, PHUNGA and future ventures each have their own assignment register and dedicated specialist workforce. In the R0 operating mode, you manually operate a genuinely free interface outside EHOS, return the output, and record a founder decision. EHOS does not call model APIs, run autonomous agents or perform browser automation. Your decision is founder acceptance, not independent second-person assurance.
 
 ## Non-negotiable R0 boundary
 
-The lane requires all of the following:
+The lane is designed for founder-only use. It requires all of the following:
 
 - No paid API, model API, token-metered call, paid feature, trial-to-paid conversion or paid provider.
 - No new hosting, database, automation, licence, add-on, maintenance subscription or overage.
@@ -25,8 +25,8 @@ The manual run record uses execution mode `MANUAL_FREE_TIER`, provider `MANUAL_F
 
 ## Governed lifecycle
 
-1. **Task intake:** an AAL2 company operator or founder submits a task through `ehos_create_task`. The server checks active company membership, active company/workspace, enabled specialist role, global pause, the explicit task-intake switch, the manual-execution switch, AAL2, AI/API OFF and the provider feature flag OFF. Task and run idempotency keys are payload-bound.
-2. **Claim:** an AAL2 operator claims a queued/assigned/in-progress task using `ehos_start_manual_execution`. An advisory transaction lock and a partial unique index prevent concurrent active manual claims for the same company/task. The claim receives a 30-minute lease.
+1. **Task intake:** an AAL2 company operator or founder submits a task through `ehos_create_task`. The server checks active company/workspace, founder or permitted company authority, enabled specialist role, active entity-to-specialist assignment, global pause, the explicit task-intake switch, the manual-execution switch, AAL2, integration pause ON, AI/API OFF and the provider feature flag OFF. Task and run idempotency keys are payload-bound.
+2. **Claim:** the authenticated founder with AAL2 claims a queued/assigned/in-progress task using `ehos_start_manual_execution`. An advisory transaction lock and a partial unique index prevent concurrent active manual claims for the same company/task. The claim receives a 30-minute lease.
 3. **Work packet:** the operator inspects the task objective and confirms it contains no restricted personal/customer information, credentials, account details or confidential content before copying the packet to another service.
 4. **Manual work:** the operator manually uses a genuinely free UI, not an API. The task packet requires evidence, sources, limitations, assumptions, risk and human approval boundaries. It forbids claiming that an external action was performed when it was not.
 5. **Heartbeat:** `ehos_heartbeat_manual_execution` renews the 30-minute lease and records a checkpoint. It rechecks AAL2, current operator membership, run ownership and lease validity.
@@ -71,22 +71,32 @@ It preserves integration pause, AI/API restrictions, customer-messaging and fina
 
 The activation path refuses a founder-only account: at least one separate active Exodus Operator/Company Administrator membership is required. With only the founder Auth identity currently provisioned, the live switches remain closed. The live switches were deliberately left closed during build and acceptance. The activation function was exercised within the rollback-only suite; its changes rolled back. The live UI activation must be invoked in the founder's authenticated browser session. An administrative database connection is not a substitute for the founder's signed AAL2 session.
 
-## Operator provisioning and maker-checker
+## Founder-only execution and optional delegated maker-checker
 
-There is currently only one Supabase Auth user: the group founder. EHOS does not offer self-signup or create Auth users.
+There is currently one Supabase Auth user: the Exodus group founder. EHOS does not offer self-signup or create Auth users. **A second human account is not required** to activate or use the restricted R0 manual lane.
 
-To enable a true maker-checker cycle:
-1. Provision a second Auth user in the Supabase Auth dashboard using the free Auth capability and an email address controlled by the intended operator.
-2. Sign in to EHOS as the founder and complete AAL2.
-3. In Governance → Company access, grant that existing Auth user the Operator role for the relevant company, with a documented reason.
-4. The operator signs in using the same email, enrols TOTP and elevates to AAL2.
-5. The operator submits/executes tasks; the founder separately verifies evidence and approves.
+The founder's authority is implemented as:
+1. The authenticated Exodus group-founder membership is the single group-wide authority; the founder does not need separate memberships on AION, AURA or PHUNGA.
+2. The founder signs in using the existing Auth account and completes a genuine TOTP AAL2 challenge.
+3. The founder submits a directive through the Chief of Staff command channel and selects Exodus Holdings or an active operating venture.
+4. EHOS routes the task to the Chief of Staff role (group executive/coordinator) or a specialist assigned to that entity. Assignment checks are repeated by the database when task intake and manual execution begin.
+5. The founder claims the task, uses a genuinely free manual interface outside EHOS without sharing restricted data, returns the result, and records APPROVE, REVISE or REJECT with a written rationale.
 
-Do not use the founder account to perform a task that the same founder must independently approve. The database rejects self-verification/self-approval.
+The completed-run review is stored with `review_mode='FOUNDER_REVIEW_OF_AGENT_OUTPUT'`, agent-run provenance, evidence and artifact references. The database response and audit event explicitly record `independent_second_person_review=false`. This is deliberate: a sole founder cannot provide independent second-person assurance to themselves. The founder's decision is an accountable ownership decision, not a substitute for an external auditor, board-level segregation, regulated approval or independent assurance.
+
+### Optional delegated maker-checker
+
+Additional company memberships are optional, not an activation prerequisite. When the founder chooses to delegate execution to another person, that Auth user must already exist in Supabase Auth. The founder can then grant an Operator role to that existing user from Governance → Company access. The operator can perform the work; the founder remains the separate evidence verifier and approval authority. Revoking the last eligible delegated operator retains a fail-closed emergency pause as defence in depth.
 
 ## Rollback acceptance
 
-The protected acceptance suite was run using a founder identity and AAL2 claim context. It returned `ok=true` and **28/28 assertions passed**, including:
+The original pre-founder-only manual lane returned `ok=true` with **28/28 rollback-only assertions**. That result is retained as historical evidence for the older two-person activation version only.
+
+The founder-only redesign adds five assertions to the protected database acceptance function. The current expected suite is **33 assertions** covering founder-only Chief of Staff task intake, manual run start, zero-cost result completion, founder approval/provenance and idempotent replay. **The expanded 33-assertion suite has not yet been run through a genuine founder AAL2 browser session.** The old 28/28 result must not be presented as the current suite's pass.
+
+The protected suite must be invoked from the real Founder Gateway after sign-in and TOTP AAL2 verification. Its synthetic test identities, memberships, tasks, runs, evidence, artifacts, approval records and control changes are designed to roll back. A service-role/admin SQL session is not an acceptable substitute for the founder's actual authenticated session.
+
+The earlier 28-assertion version included:
 - global pause and task-intake barriers;
 - manual lane disabled barrier;
 - integrations paused while internal manual intake remains possible;
@@ -98,11 +108,10 @@ The protected acceptance suite was run using a founder identity and AAL2 claim c
 - independent founder verification and approval;
 - expired-lease recovery and recovery idempotency;
 - founder/AAL2 activation and emergency deactivation;
-- activation refusal without a separate active operator/company admin;
-- automatic global pause/task/manual shutdown after revoking the final eligible operator;
+- automatic global pause/task/manual shutdown when the final eligible delegated operator is revoked;
 - audit-chain integrity.
 
-The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remained CLOSED.
+The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked after the earlier suite: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remain CLOSED. The new 33-assertion suite still requires a fresh founder-session run.
 
 ## Current control snapshot
 
@@ -122,9 +131,9 @@ The acceptance harness runs inside a rollback-only subtransaction. Post-test dat
 ## Remaining commissioning work
 
 - Invoke the founder activation card in the real browser AAL2 session.
-- Provision a separate operator Auth account and grant membership.
-- Complete one real but non-sensitive test task from operator claim through manual output, evidence verification and founder approval.
-- Replay all 39 migrations on a disposable isolated database.
+- A second Auth account is optional and only needed for delegated maker-checker operations.
+- After the 33-assertion rollback suite passes through the real founder session, complete one non-sensitive founder-only manual task and review the output.
+- Replay all 48 migrations on a disposable isolated database.
 - Execute an encrypted backup and isolated restore drill.
 - Complete expanded tenant/RPC security review and independent application/penetration testing.
 - Resolve the outstanding private audit-chain head RLS/API exposure advisory with a reviewed policy/function model.
