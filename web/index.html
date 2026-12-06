@@ -474,7 +474,8 @@ let manualExecutionBusy = new Set();
 let manualIdempotencyKeys = new Map();
 let manualExecutionState = {
   globalPaused:true, intakeEnabled:false, manualEnabled:false,
-  aiEnabled:true, aiProviderEnabled:true, integrationPaused:true
+  aiEnabled:true, aiProviderEnabled:true, integrationPaused:false,
+  customerMessagingEnabled:true, financeMutationsEnabled:true
 };
 let evidenceSubmitting = false;
 let founderUserId = null;
@@ -815,7 +816,9 @@ async function startManualExecution(taskId) {
   if(!workspaceCanOperate||founderAal!=="aal2") {
     setManualRunStatus(taskId,"AAL2 and an active operator membership are required.","error");return;
   }
-  if(manualExecutionState.globalPaused||!manualExecutionState.manualEnabled||manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled) {
+  if(manualExecutionState.globalPaused||!manualExecutionState.manualEnabled||manualExecutionState.aiEnabled||
+     manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused||
+     manualExecutionState.customerMessagingEnabled||manualExecutionState.financeMutationsEnabled) {
     setManualRunStatus(taskId,"Manual execution is not ready. Refresh live controls; the global pause, manual lane, and AI/API separation are authoritative.","warn");return;
   }
   if(!globalThis.crypto?.randomUUID) {
@@ -1265,7 +1268,11 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
       actionHtml+='</div>';
     } else if(runError) {
       actionHtml+='<div class="dash-callout">Manual execution history is unavailable. Claiming is disabled until the run register can be read: '+dashEscape(runError)+'</div>';
-    } else if(canOperate&&["QUEUED","ASSIGNED","IN PROGRESS"].includes(status)&&manualExecutionState.manualEnabled&&!manualExecutionState.globalPaused) {
+    } else if(canOperate&&["QUEUED","ASSIGNED","IN PROGRESS"].includes(status)&&
+      manualExecutionState.manualEnabled&&!manualExecutionState.globalPaused&&
+      manualExecutionState.integrationPaused&&!manualExecutionState.aiEnabled&&
+      !manualExecutionState.aiProviderEnabled&&!manualExecutionState.customerMessagingEnabled&&
+      !manualExecutionState.financeMutationsEnabled) {
       actionHtml+='<div class="dash-manual-panel"><h4>Zero-cost manual work</h4>'+
         '<div class="dash-small-note">A human claims the task, uses a free manual interface outside EHOS, then returns the result. Exclusive claim lease: 30 minutes.</div>'+
         '<label class="dash-confirm"><input type="checkbox" data-manual-data-safe="'+id+'"><span>I inspected the task objective and confirmed it contains no personal data, customer identifiers, credentials, financial account data or confidential information before copying it to another service.</span></label>'+
@@ -1560,7 +1567,9 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
     manualEnabled:controlMap.get("manual_execution_enabled")===true,
     aiEnabled:controlMap.get("ai_execution_enabled")!==false,
     aiProviderEnabled:flagMap.get("ai_provider_execution")!==false,
-    integrationPaused:controlMap.get("integration_pause")!==false
+    integrationPaused:controlMap.get("integration_pause")===true,
+    customerMessagingEnabled:flagMap.get("external_customer_messaging")!==false,
+    financeMutationsEnabled:flagMap.get("finance_mutations")!==false
   };
   const blockers=[];
   if(problem)blockers.push("Live entity, specialist assignment, control or feature-flag state could not be verified.");
@@ -1572,7 +1581,8 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
   if(!manualExecutionState.integrationPaused)blockers.push("External integrations must remain paused for founder-only manual execution.");
   if(manualExecutionState.aiEnabled)blockers.push("AI provider/API execution must remain OFF in the R0 manual lane.");
   if(manualExecutionState.aiProviderEnabled)blockers.push("The AI provider feature flag must remain disabled.");
-  if(!manualExecutionState.integrationPaused)blockers.push("External integrations must remain paused in the R0 manual lane.");
+  if(manualExecutionState.customerMessagingEnabled)blockers.push("External customer messaging must remain disabled.");
+  if(manualExecutionState.financeMutationsEnabled)blockers.push("Finance mutations must remain disabled.");
   if(!safeCompanies.length)blockers.push("No active, unpaused entity is available to this membership.");
   if(!safeAgents.length)blockers.push("No enabled specialist is assigned to the selected entity.");
 
@@ -1610,7 +1620,9 @@ async function submitGuardedTask() {
   }
 
   if (!taskPendingPayload) {
-    if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused){
+    if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||
+       manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused||
+       manualExecutionState.customerMessagingEnabled||manualExecutionState.financeMutationsEnabled){
       setTaskIntakeStatus("Task intake is not authorised under the current manual-only control state. No task was sent.","warn");return;
     }
     const companyId = $("taskCompany").value;
@@ -1783,7 +1795,8 @@ async function submitChiefOfStaffCommand() {
   }
   if(!cosPendingPayload){
     if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||
-       manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused){
+       manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused||
+       manualExecutionState.customerMessagingEnabled||manualExecutionState.financeMutationsEnabled){
       setCosStatus("The R0 command channel is closed or its safety controls are not in the required state. No directive was sent.","warn");return;
     }
     const companyId=$("cosCompany").value;
@@ -1821,6 +1834,7 @@ async function submitChiefOfStaffCommand() {
     const raw=String(error?.message||error||"Unknown command intake error");
     const definitive=["GLOBAL_PAUSE_ACTIVE","TASK_INTAKE_DISABLED","MANUAL_EXECUTION_DISABLED","EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED",
       "AI_PROVIDER_MODE_MUST_REMAIN_DISABLED_FOR_MANUAL_LANE","AI_PROVIDER_FEATURE_FLAG_MUST_REMAIN_DISABLED",
+      "CUSTOMER_MESSAGING_MUST_REMAIN_DISABLED","FINANCE_MUTATIONS_MUST_REMAIN_DISABLED",
       "SPECIALIST_NOT_ASSIGNED_TO_ENTITY","MFA_AAL2_REQUIRED","COMPANY_PAUSED","COMPANY_NOT_FOUND_OR_INACTIVE"];
     if(definitive.some(code=>raw.includes(code))){
       cosPendingPayload=null;
