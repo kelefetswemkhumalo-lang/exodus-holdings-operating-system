@@ -38,9 +38,10 @@ These function sources have been copied into `supabase/functions/` in the reposi
 | 20261206092524 | `ehos_add_minimal_public_health_status_v1` | 592 |
 | 20261206092630 | `ehos_restrict_anonymous_diagnostic_execution_v1` | 137 |
 | 20261206092754 | `ehos_isolate_public_health_definer_helper_v1` | 960 |
-| **Total added** | **3 migrations** | **1,689** |
+| 4 | 20261206093327 | `ehos_revoke_authenticated_detailed_diagnostics_v1` | 155 |
+| **Total added** | **4 migrations** | **1,844** |
 
-The production migration ledger now contains 23 applied migrations. The three new source files mirror the SQL statements recorded in the live ledger. Together with the prior 20 exact-matched migration sources, the archive contains 176,100 SQL characters.
+The production migration ledger now contains 24 applied migrations. The four new source files mirror the SQL statements recorded in the live ledger. Together with the prior 20 exact-matched migration sources, the archive contains 176,255 SQL characters.
 
 ## Verification
 
@@ -50,7 +51,7 @@ Catalog privilege checks confirmed:
 
 - Anonymous execution of `public.ehos_quickcheck()`: denied.
 - Anonymous execution of `private.ehos_quickcheck_internal()`: denied.
-- Authenticated execution of the detailed diagnostic path: retained.
+- Authenticated execution of both detailed diagnostic entry points: denied; only the database owner can invoke the private diagnostic helper for internal health evaluation.
 - Anonymous and authenticated execution of the minimal public health wrapper: permitted.
 - The public health wrapper is `SECURITY INVOKER`; its elevated helper is in the private schema with an empty search path and explicit object qualification.
 
@@ -60,7 +61,7 @@ The live public quick-check was fetched over HTTPS after deployment and returned
 
 ## Repository-side verification
 
-- The three new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **3/3 exact matches** (592, 137 and 960 characters).
+- The three new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **4/4 exact matches** (592, 137, 960 and 155 characters).
 - The GitHub copies of `ehos-quickcheck` and `ehos-console` were compared character-for-character with the deployed Edge Function source: **2/2 exact matches**.
 - A targeted source-level verification set passed **11/11 checks** covering unique DOM IDs, static element references, Founder Gateway module syntax, pinned SDK/PKCE configuration, six approved workflow RPCs, absence of direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, and public health endpoint disclosure boundaries.
 - The full `node scripts/verify-static.mjs` command has **not** been executed in a clean Node.js checkout in this session. GitHub reported no configured commit status checks. Do not treat the targeted checks as a full native verifier or CI pass.
@@ -76,6 +77,10 @@ RLS was not enabled automatically. The audit-chain helper functions must be revi
 ### Leaked-password protection
 
 Supabase Auth reports leaked-password protection disabled. The current EHOS founder sign-in flow is passwordless OTP with TOTP/AAL2, not password authentication. The warning remains recorded; any change must be evaluated against the actual Auth provider configuration and available plan features.
+
+## Authenticated diagnostic revocation
+
+A final privilege review showed that the former detailed quick-check RPC was no longer needed by the Founder Gateway, which now uses the minimal health endpoint. A fourth migration therefore revoked EXECUTE from `authenticated` on both `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()`. Catalog checks confirm that neither `anon` nor `authenticated` can execute either detailed function. The private health-calculation function continues to call the internal diagnostic as its database owner and exposes only the minimal `ok` / `status` response.
 
 ## Operating controls unchanged
 
