@@ -581,7 +581,8 @@ async function loadSpecialistOperatingStandard() {
         const standard = await response.json();
         if (standard?.standard_id !== "EHOS-SPECIALIST-OPERATING-STANDARD" ||
             standard?.standard_version !== "1.0.0" ||
-            !standard?.doctrine || !standard?.profiles || !standard?.decision_lenses) {
+            !standard?.doctrine || !standard?.profiles || !standard?.decision_lenses ||
+            !standard?.departments || !standard?.department_adaptation) {
           throw new Error("The specialist operating-standard version or structure is invalid.");
         }
         const requiredCodes = [
@@ -593,7 +594,8 @@ async function loadSpecialistOperatingStandard() {
           const profile = standard.profiles[String(number)];
           if (!profile || Number(profile.agent_number) !== number || profile.code !== requiredCodes[number - 1] ||
               typeof profile.mission !== "string" || !Array.isArray(profile.expertise) ||
-              !Array.isArray(profile.deliverables) || !Array.isArray(profile.acceptance || profile.acceptance_checks)) {
+              !Array.isArray(profile.deliverables) || !Array.isArray(profile.acceptance || profile.acceptance_checks) ||
+              !profile.department_code || !standard.departments[profile.department_code]) {
             throw new Error("The operating profile for role " + number + " is missing or invalid.");
           }
         }
@@ -618,12 +620,13 @@ async function buildManualWorkPacket(task) {
   const company = dashboardCompanies.find(row => row.id === task.company_id);
   const agent = dashboardAgents.find(row => Number(row.agent_number) === Number(task.assigned_agent_number));
   const profile = standard.profiles[String(task.assigned_agent_number)];
-  const roleIsAssigned = dashboardAssignments.some(row =>
+  const roleAssignment = dashboardAssignments.find(row =>
     row.company_id === task.company_id &&
     Number(row.agent_number) === Number(task.assigned_agent_number) &&
     row.is_enabled
   );
-  if (!company || !agent || !profile || profile.code !== agent.code || !roleIsAssigned) {
+  const department = profile ? standard.departments[profile.department_code] : null;
+  if (!company || !agent || !profile || profile.code !== agent.code || !roleAssignment || !department) {
     throw new Error("The live entity, agent and role-playbook assignment could not be reconciled. No work packet was generated.");
   }
   const assignedSpecialists = dashboardAssignments
@@ -632,7 +635,7 @@ async function buildManualWorkPacket(task) {
       const specialist = dashboardAgents.find(item => Number(item.agent_number) === Number(row.agent_number));
       const specialistProfile = standard.profiles[String(row.agent_number)];
       return specialist && specialistProfile && specialist.code === specialistProfile.code
-        ? { agent_number: specialist.agent_number, code: specialist.code, name: specialist.name, mandate: specialist.purpose, playbook_version: standard.standard_version }
+        ? { agent_number: specialist.agent_number, code: specialist.code, name: specialist.name, mandate: specialist.purpose, department_code: specialistProfile.department_code, department: standard.departments[specialistProfile.department_code]?.title, assignment_scope: row.assignment_scope, playbook_version: standard.standard_version }
         : null;
     })
     .filter(Boolean);
@@ -668,6 +671,13 @@ async function buildManualWorkPacket(task) {
     "Task ID: " + task.id,
     "Entity: " + company.name + " (" + company.slug + ")",
     "Role: " + profile.agent_number + " · " + profile.title + " [" + profile.code + "]",
+    "Functional department: " + department.title + " [" + profile.department_code + "]",
+    "Department mandate: " + department.mandate,
+    "Entity assignment scope: " + roleAssignment.assignment_scope,
+    "Department standard work: " + department.standard_work.join("; "),
+    "Department interfaces: " + department.interfaces.join("; "),
+    "Department outcomes: " + department.outcomes.join("; "),
+    "Department operating indicators: " + department.metrics.join("; "),
     "Database role mandate: " + (agent.purpose || profile.mission),
     "Playbook mission: " + profile.mission,
     "Priority: " + task.priority,
@@ -732,6 +742,11 @@ async function buildManualWorkPacket(task) {
       "",
       "CHIEF OF STAFF — SPECIALIST ORCHESTRATION",
       ...(profile.orchestration || []),
+      "",
+      "DEPARTMENT AND CROSS-FUNCTIONAL ADAPTATION — MANDATORY",
+      ...standard.department_adaptation.rules,
+      "Cross-functional method:",
+      ...standard.department_adaptation.cross_functional_method,
       "",
       "LIVE ASSIGNED SPECIALISTS — USE ONLY THIS REGISTER",
       JSON.stringify(assignedSpecialists,null,2),
