@@ -101,7 +101,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The three additional migrations are 20? not—23/23 total and 176,100 SQL characters archived. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Anonymous execution of the former detailed quick-check functions is denied. The public wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The three additional migrations bring the archive to 23/23 applied sources and 176,100 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Anonymous execution of the former detailed quick-check functions is denied. The public wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Interpretation
 
