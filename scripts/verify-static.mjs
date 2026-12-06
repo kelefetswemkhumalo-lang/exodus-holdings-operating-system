@@ -96,7 +96,7 @@ check("Read-only Chief of Staff dashboard sections exist", () => {
   for (const id of ["workspacePanel", "dash-overview", "dash-portfolio", "dash-workforce", "dash-governance", "dash-operations"]) {
     assert.ok(ids.includes(id), "Missing dashboard section: " + id);
   }
-  for (const table of ["ehos_companies", "ehos_agents", "ehos_tasks", "ehos_approval_requests", "ehos_exceptions", "ehos_release_gates", "ehos_system_controls", "ehos_feature_flags", "ehos_agent_runs", "ehos_audit_events"]) {
+  for (const table of ["ehos_companies", "ehos_agents", "ehos_tasks", "ehos_approval_requests", "ehos_evidence_items", "ehos_exceptions", "ehos_release_gates", "ehos_system_controls", "ehos_feature_flags", "ehos_agent_runs", "ehos_audit_events"]) {
     assert.ok(html.includes(table), "Missing dashboard data source: " + table);
   }
   assert.match(html, /RLS-scoped/);
@@ -110,7 +110,7 @@ check("Dashboard projections match generated database types", () => {
   assert.ok(start >= 0 && end > start, "Dashboard query specifications missing");
   const specs = [...app.slice(start, end).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"/g)]
     .map((match) => ({ table: match[2], columns: match[3].split(",") }));
-  assert.equal(specs.length, 10, "Expected ten dashboard data sources");
+  assert.equal(specs.length, 11, "Expected eleven dashboard data sources");
 
   for (const spec of specs) {
     const tableStart = databaseTypes.indexOf("      " + spec.table + ": {");
@@ -122,6 +122,28 @@ check("Dashboard projections match generated database types", () => {
       .map((match) => match[1]);
     assert.deepEqual(spec.columns.filter((column) => !declared.includes(column)), [], "Missing selected field in " + spec.table);
   }
+});
+
+check("Governed workflow writes use only the approved RPC contracts", () => {
+  const rpcNames = [...html.matchAll(/supabase\.rpc\("([^"]+)"/g)].map((match) => match[1]).sort();
+  assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval"].sort());
+  assert.match(html, /p_idempotency_key:\s*taskIdempotencyKey/);
+  assert.match(html, /crypto\.randomUUID\(\)/);
+  assert.match(html, /GLOBAL_PAUSE_ACTIVE/);
+  assert.match(html, /INTEGRATION_PAUSE_ACTIVE/);
+  assert.match(html, /ai_execution_enabled/);
+  assert.match(html, /founderAal\s*!==\s*"aal2"/);
+  assert.match(html, /p_task_id:\s*taskId/);
+  assert.match(html, /p_evidence_type:\s*evidenceType/);
+  assert.match(html, /https:\\\/\\\//);
+  assert.match(html, /\[0-9a-f\]\{64\}/);
+  assert.match(html, /verification_status\|\|"PENDING"/);
+  assert.match(html, /ehos_decide_approval/);
+  assert.match(html, /p_request_id:\s*requestId/);
+  assert.match(html, /p_decision:\s*decision/);
+  assert.match(html, /Self-approval is prohibited/);
+  assert.match(html, /p_rationale:\s*rationale/);
+  assert.doesNotMatch(html, /\.from\([^)]+\)\.(?:insert|update|upsert|delete)\s*\(/);
 });
 
 check("Dashboard refresh contains no direct table mutations", () => {
