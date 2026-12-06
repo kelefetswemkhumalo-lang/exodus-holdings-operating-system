@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainIndexRlsMigration, quickcheckRefreshMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainIndexRlsMigration, quickcheckRefreshMigration, specialistOperatingProfilesSource, specialistOperatingStandardDoc] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -45,12 +45,15 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"),
   read("../supabase/migrations/20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"),
   read("../supabase/migrations/20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"),
-  read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql")
+  read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"),
+  read("../web/specialist-operating-profiles.json"),
+  read("../docs/SPECIALIST_OPERATING_STANDARD.md")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
   .filter((name) => /^\d{14}_.+\.sql$/.test(name))
   .sort();
+const specialistOperatingProfiles = JSON.parse(specialistOperatingProfilesSource);
 
 const failures = [];
 let passed = 0;
@@ -595,6 +598,75 @@ check("All applied production migration sources are present", () => {
   assert.match(deployedState, /33 EHOS public tables/);
   assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
   assert.match(deployedState, /33 SELECT RLS policies/);
+});
+
+check("All fifteen EHOS role playbooks are versioned, complete and aligned to the database roster", () => {
+  assert.equal(specialistOperatingProfiles.standard_id, "EHOS-SPECIALIST-OPERATING-STANDARD");
+  assert.equal(specialistOperatingProfiles.standard_version, "1.0.0");
+  const expectedCodes = [
+    "operations","application-admin","document-integrity","compliance-red-team","risk-controls",
+    "finance-records","customer-support","collections-admin","security-qa","product-process",
+    "regulatory-monitor","independent-audit","reporting-intelligence","knowledge-procedures","chief-of-staff"
+  ];
+  assert.deepEqual(Object.keys(specialistOperatingProfiles.profiles).sort(), Array.from({length:15},(_,i)=>String(i+1)));
+  for (let i = 1; i <= 15; i += 1) {
+    const profile = specialistOperatingProfiles.profiles[String(i)];
+    assert.equal(profile.agent_number, i);
+    assert.equal(profile.code, expectedCodes[i-1]);
+    assert.ok(profile.title && profile.mission, "Role " + i + " is missing its title or mission");
+    assert.ok(Array.isArray(profile.expertise) && profile.expertise.length >= 3, "Role " + i + " lacks expertise domains");
+    assert.ok(Array.isArray(profile.deliverables) && profile.deliverables.length >= 3, "Role " + i + " lacks defined deliverables");
+    assert.ok(Array.isArray(profile.acceptance || profile.acceptance_checks), "Role " + i + " lacks acceptance checks");
+    assert.ok(Array.isArray(profile.collaborates) || Array.isArray(profile.collaboration_contract), "Role " + i + " lacks collaboration rules");
+    assert.ok(profile.boundaries || profile.authority_boundaries, "Role " + i + " lacks authority boundaries");
+  }
+  assert.ok(Array.isArray(specialistOperatingProfiles.doctrine.sequence) && specialistOperatingProfiles.doctrine.sequence.length === 8);
+  assert.ok(Array.isArray(specialistOperatingProfiles.doctrine.research_protocol.rules));
+  assert.equal(specialistOperatingProfiles.doctrine.authority.incremental_budget_zar, 0);
+  assert.equal(specialistOperatingProfiles.doctrine.capability_evolution.mode, "PROPOSAL_ONLY");
+  assert.ok(specialistOperatingStandardDoc.includes("Research before planning"));
+  assert.ok(specialistOperatingStandardDoc.includes("Controlled capability evolution"));
+});
+
+check("Manual work packets load and validate assigned role playbooks before copy", () => {
+  assert.match(html, /async function loadSpecialistOperatingStandard\(\)/);
+  assert.match(html, /fetch\("\.\/specialist-operating-profiles\.json"/);
+  assert.match(html, /standard_version !== "1\.0\.0"/);
+  assert.match(html, /profile\.code !== agent\.code/);
+  assert.match(html, /!roleIsAssigned/);
+  assert.match(html, /No work packet was generated/);
+  assert.match(html, /const packet = await buildManualWorkPacket\(task\)/);
+  assert.match(html, /specialistOperatingStandardPromise = null/);
+  assert.match(html, /Operating standard: \" \+ standard\.standard_id/);
+  assert.match(html, /Role authority boundary:/);
+});
+
+check("Chief of Staff must research before planning and use both decision lenses", () => {
+  const cos = specialistOperatingProfiles.profiles["15"];
+  assert.ok(cos.research_before_planning?.some(step => step.includes("Do not create the final plan immediately")));
+  assert.ok(cos.research_before_planning?.some(step => step.includes("primary sources")));
+  assert.ok(cos.orchestration?.some(step => step.includes("Inspect the selected entity")));
+  assert.ok(cos.plan_contract?.some(step => step.includes("acceptance criteria")));
+  assert.ok(cos.decision_lenses.includes("strategic_capital_competitive_intelligence"));
+  assert.ok(cos.decision_lenses.includes("human_systems_executive_coaching"));
+  assert.ok(specialistOperatingProfiles.decision_lenses.strategic_capital_competitive_intelligence);
+  assert.ok(specialistOperatingProfiles.decision_lenses.human_systems_executive_coaching);
+  assert.match(html, /CHIEF OF STAFF — RESEARCH BEFORE PLANNING — MANDATORY/);
+  assert.match(html, /APPLICABLE EXECUTIVE ANALYSIS LENSES/);
+  assert.match(html, /PLAN JSON TEMPLATE/);
+  assert.match(html, /CAPABILITY EXTENSION PROPOSAL — SEPARATE FROM THE PLAN JSON/);
+});
+
+check("Specialist capability evolution is founder-controlled and cannot self-grant authority", () => {
+  const evolution = specialistOperatingProfiles.doctrine.capability_evolution;
+  assert.equal(evolution.mode, "PROPOSAL_ONLY");
+  assert.ok(evolution.proposal_fields.includes("acceptance and regression tests"));
+  assert.ok(evolution.approval_path.some(step => step.includes("Founder reviews")));
+  assert.ok(evolution.prohibitions.some(step => step.includes("No runtime self-editing")));
+  assert.ok(evolution.prohibitions.some(step => step.includes("No self-granted permissions")));
+  assert.match(html, /Capability evolution: proposal-only/);
+  assert.match(html, /Do not self-edit prompts, permissions, assignments, controls or database schema/);
+  assert.match(html, /Versioned source-controlled role playbooks/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
