@@ -122,7 +122,7 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Security and repository governance findings
 
-- Supabase Auth currently reports leaked-password protection as disabled; enable it in the existing project before production release.
+- Supabase Auth reports leaked-password protection as disabled. Current Supabase documentation states this feature is available on Pro Plan and above. Under the R0 operating constraint, do not upgrade or enable paid features to clear this warning. Treat it as a documented residual risk; retain the strongest password-strength controls available on the existing plan and verified TOTP/AAL2, and reassess only if the feature becomes available at no additional cost or the founder explicitly changes the budget.
 - The founder-only `public.ehos_get_specialist_operating_standard()` RPC remains a SECURITY DEFINER advisor warning. Its body checks authenticated founder identity and AAL2, uses an empty search path, and denies `PUBLIC` and `anon` execution. This is an intentional privileged read path, but still requires negative authorization testing and explicit residual-risk acceptance.
 - A rollback-only negative authorization test set a synthetic authenticated non-founder claim with AAL2 and invoked the specialist-standard RPC; it was denied with the exact `GROUP_FOUNDER_REQUIRED` error. This verifies the founder-identity gate, not the full browser experience or every authorization branch.
 - The two flagged private tables have no direct `anon` or `authenticated` table privileges; their RLS/no-policy advisor findings are informational under this access model.
