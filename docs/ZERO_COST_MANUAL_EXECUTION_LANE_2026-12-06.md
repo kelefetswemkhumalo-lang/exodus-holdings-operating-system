@@ -2,7 +2,7 @@
 
 ## Executive state
 
-**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only database acceptance: PASS (37/37 rollback-only assertions under transaction-scoped founder/AAL2 claims). Signed-JWT browser and Edge Function HTTP acceptance: NOT YET VERIFIED. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
+**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only plan-orchestration database acceptance: PASS (43/43 rollback-only assertions under transaction-scoped founder/AAL2 claims). Signed-JWT browser and Edge Function HTTP acceptance: NOT YET VERIFIED. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
 
 This is a continuation of the existing EHOS control plane. It does not replace the task FSM, founder review, audit chain, approval rules, RLS model or existing kill switches.
 
@@ -93,7 +93,7 @@ Additional company memberships are optional, not an activation prerequisite. Whe
 
 The original pre-founder-only manual lane returned `ok=true` with **28/28 rollback-only assertions**. That result is retained as historical evidence for the older two-person activation version only.
 
-The founder-only redesign expanded the protected acceptance function. The current database suite returned `ok=true` with **37/37 assertions true**. The run exercised founder-only lane activation, role-15 Chief of Staff intake, manual run start, zero-cost completion, founder review, task/evidence completion, idempotent replay, continuous integration-pause guards, delegated-operator auto-pause and audit-chain integrity.
+The founder-only redesign expanded the protected acceptance function. The current database suite returned `ok=true` with **43/43 assertions true**. The run exercised founder-only lane activation, role-15 Chief of Staff intake, manual run start, zero-cost completion, founder review, task/evidence completion, idempotent replay, continuous integration-pause guards, delegated-operator auto-pause and audit-chain integrity.
 
 **Authentication boundary:** the suite was invoked through the protected database acceptance wrapper using transaction-scoped synthetic settings for the actual founder Auth UUID and AAL2 claims. This proves the database function paths under those claims and that the suite's synthetic fixtures roll back. It does not prove signed JWT validation, PostgREST request authentication, the Supabase Edge Function HTTP wrapper, or the live browser's authenticated RPC path. A genuine Founder Gateway AAL2 invocation remains an outstanding end-to-end check. Do not report the SQL claims-based run as a signed-browser integration test.
 
@@ -113,7 +113,24 @@ The earlier 28-assertion version included:
 - automatic global pause/task/manual shutdown when the final eligible delegated operator is revoked;
 - audit-chain integrity.
 
-The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked after the earlier suite: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remain CLOSED. The new 37-assertion suite has passed at the database function layer; the signed browser/HTTP run remains outstanding.
+The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked after the earlier suite: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remain CLOSED. The current 43-assertion suite has passed at the database function layer; the signed browser/HTTP run remains outstanding.
+
+## Chief of Staff planning, specialist delegation and synthesis — 6 December 2026
+
+The R0 manual lane now supports a founder-approved plan/delegation cycle without adding model APIs or unattended workers:
+
+1. You send a group or venture instruction through **Message your Chief of Staff**. EHOS records a role-15 task against the selected company.
+2. The manual work packet contains the exact specialist roles assigned to that company. You use a genuinely free, manually operated interface to prepare a version 1.0 JSON plan with 1–12 work items, measurable acceptance criteria and explicit `depends_on` references.
+3. You inspect the proposed scope, sources, assumptions, specialist assignments, risk boundaries and acceptance criteria in the Founder Gateway. Your AAL2 approval invokes `ehos_accept_chief_of_staff_plan`.
+4. The database validates every role against the selected entity's assignment register, validates plan schema and dependency references, creates specialist tasks and a role-15 synthesis task, adds dependency edges and records the plan, founder approval and audit provenance atomically.
+5. Only root tasks with no predecessor are placed in QUEUED after the founder approves the plan. Dependent work remains SCOPED until every dependency is COMPLETED. After all specialist work is completed and founder-reviewed, the synthesis task becomes eligible to be queued.
+6. The founder can use **Release dependency-ready work** in the plan register. The server rechecks global pause, task intake, manual execution, integration pause, AI/provider, customer messaging and finance kill switches at release time. It queues only work whose dependency rows all point to COMPLETED tasks.
+
+Idempotency is keyed to the Chief of Staff run. Retrying the same versioned JSON plan returns the original plan/task map rather than creating duplicate specialist tasks. Reusing the same run with a different plan payload is rejected. The release operation is also safe to retry.
+
+**Execution boundary:** this is governed work planning and task-graph orchestration, not autonomous model execution. The model-generated plan is prepared manually using a free interface, the founder explicitly approves it, and each specialist task still uses the R0 manual work-packet/lease/result/founder-review process. No provider API is called, no external system is mutated, no customer is contacted and no money is moved. A synthesis task is another manual role-15 task after specialist dependencies are complete.
+
+The current database suite exercised a two-stage AION plan (operations root followed by risk review), exact replay, downstream hold, dependency release and final synthesis release. All synthetic plan/task/run/evidence records rolled back; the live plan table remains empty.
 
 ## Current control snapshot
 
