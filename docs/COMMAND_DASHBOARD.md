@@ -153,7 +153,7 @@ Opening the manual-only lane does not pass the ten formal release gates and does
 
 ## AAL2 and R0 safety-control parity
 
-Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` moves the generic task-state transition MFA requirement into the database boundary. When `require_mfa_for_governance` is ON, every generic task-state transition requires an AAL2 JWT claim; a missing control row fails closed. Founder-only `WAITING FOR FOUNDER` and `COMPLETED` transitions remain on their dedicated RPC paths.
+Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` moves the generic task-state transition MFA requirement into the database boundary. When `require_mfa_for_governance` is ON, every generic task-state transition requires an AAL2 JWT claim; a missing control row fails closed. Founder-only `WAITING FOR FOUNDER` and `COMPLETED` transitions remain on their dedicated RPC paths. Migration `20261206175610_ehos_require_reason_for_task_transitions_v1` also requires a nonblank 5–1,000 character rationale for every generic state transition and stores the trimmed reason in the audit payload. The database rejects an absent or invalid rationale even when a direct RPC caller bypasses the browser form.
 
 The Founder Gateway's manual intake, Chief of Staff command, and manual-run claim controls now read the live integration pause and all three restricted feature flags. They fail closed unless:
 - `integration_pause=true`;
