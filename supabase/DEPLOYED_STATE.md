@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 19 applied migrations are committed under `supabase/migrations/`. Each file was fetched from GitHub and compared byte-for-byte against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`.
+All 21 applied migrations are committed under `supabase/migrations/`. Each file was fetched from GitHub and compared byte-for-byte against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -29,7 +29,8 @@ All 19 applied migrations are committed under `supabase/migrations/`. Each file 
 | 17 | 20261205204732 | `ehos_tenant_probe_service_role_minimum_grants_v1` | 676 |
 | 18 | 20261206070335 | `ehos_retire_tenant_probe_revoke_service_role_grants_v1` | 624 |
 | 19 | 20261206084030 | `ehos_idempotent_founder_review_submission_v1` | 15,404 |
-| **Total** | **19 migrations** | **19/19 exact** | **160,675** |
+| 20 | 20261206085245 | `ehos_idempotent_task_dependency_audit_v1` | 13,736 |
+| **Total** | **21 migrations** | **21/21 exact** | **189,815** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
