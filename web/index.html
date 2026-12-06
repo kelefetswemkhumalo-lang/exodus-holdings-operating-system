@@ -592,13 +592,22 @@ const TASK_TRANSITIONS = Object.freeze({
 });
 let specialistOperatingStandardPromise = null;
 
+function invalidateSpecialistOperatingStandard() {
+  specialistOperatingStandardPromise = null;
+}
+
 async function loadSpecialistOperatingStandard() {
+  if (!supabase || !founderIsActive || founderAal !== "aal2" || !founderUserId) {
+    invalidateSpecialistOperatingStandard();
+    throw new Error("The specialist operating standard requires an authenticated Exodus founder AAL2 session.");
+  }
+  const requestingFounderId = founderUserId;
   if (!specialistOperatingStandardPromise) {
     specialistOperatingStandardPromise = Promise.resolve().then(async () => {
-        if (!supabase || !founderIsActive || founderAal !== "aal2") {
-          throw new Error("The specialist operating standard requires an authenticated Exodus founder AAL2 session.");
-        }
         const { data, error } = await supabase.rpc("ehos_get_specialist_operating_standard");
+        if (!founderIsActive || founderAal !== "aal2" || founderUserId !== requestingFounderId) {
+          throw new Error("The founder session changed while the specialist operating standard was loading. Retry after founder verification.");
+        }
         if (error) throw new Error("The protected specialist operating standard could not be loaded: " + String(error.message || error));
         const standard = data;
         if (standard?.standard_id !== "EHOS-SPECIALIST-OPERATING-STANDARD" ||
@@ -2542,6 +2551,7 @@ async function signOut() {
   }
   clearCooldown();
   manualIdempotencyKeys.clear();
+  invalidateSpecialistOperatingStandard();
   founderAal = "unknown";
   founderIsActive = false;
   workspaceAccess = false;
@@ -2618,6 +2628,9 @@ async function boot() {
     // Supabase owns PKCE callback parsing, one-time code exchange,
     // refresh-token rotation and persistent session storage.
     supabase.auth.onAuthStateChange((event, session) => {
+      // The specialist standard is privileged in-memory data. Never carry it across
+      // an auth transition or token refresh; an in-flight read also checks its owner.
+      invalidateSpecialistOperatingStandard();
       if (session && ["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED", "INITIAL_SESSION"].includes(event)) {
         queueMicrotask(() => renderSession(session).catch((error) => {
           show("workspacePanel", false);
@@ -2627,6 +2640,7 @@ async function boot() {
         }));
       }
       if (event === "SIGNED_OUT") {
+        invalidateSpecialistOperatingStandard();
         founderAal = "unknown";
         founderIsActive = false;
         workspaceAccess = false;
