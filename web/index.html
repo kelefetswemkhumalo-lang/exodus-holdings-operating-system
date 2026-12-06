@@ -691,7 +691,7 @@ async function completeManualExecution(taskId,runId) {
   manualExecutionBusy.add(lock);
   const button=card?.querySelector("[data-manual-complete]");
   if(button){button.disabled=true;button.textContent="Submitting…";}
-  setManualRunStatus(taskId,"Submitting output, artifact and pending evidence for independent review…");
+  setManualRunStatus(taskId,"Submitting the specialist output, provenance record and pending founder-review evidence…");
   try{
     const {data,error}=await supabase.rpc("ehos_complete_manual_execution",{
       p_run_id:runId,
@@ -702,13 +702,45 @@ async function completeManualExecution(taskId,runId) {
     });
     if(error)throw error;
     if(!data||data.ok!==true||data.evidence_status!=="PENDING"||data.declared_cost_zar!==0)throw new Error("Completion response did not meet the zero-cost pending-review contract.");
-    setManualRunStatus(taskId,"Result stored. Evidence is PENDING, run cost declared R0.00, and independent founder verification/approval is still required.","good");
+    setManualRunStatus(taskId,"Result stored. Evidence is PENDING and the run is declared R0.00. Your founder review is the next gate; no second human account is required.","good");
   }catch(error){
     setManualRunStatus(taskId,"Manual result not confirmed: "+String(error?.message||error)+". The exact result remains in this form; retry without changing it if the outcome is uncertain.","error");
     if(button){button.disabled=false;button.textContent="Retry exact same result";}
   }finally{
     manualExecutionBusy.delete(lock);
     if(!button?.textContent?.startsWith("Retry exact same result")) await refreshDashboard();
+  }
+}
+async function founderReviewManualResult(taskId,runId) {
+  const lock="founder-agent-review:"+runId;
+  if(manualExecutionBusy.has(lock))return;
+  if(!founderIsActive||founderAal!=="aal2"){setManualRunStatus(taskId,"Only the group founder with AAL2 can review a specialist output.","error");return;}
+  const card=$("dashTasks").querySelector('[data-task-card="'+taskId+'"]');
+  const decision=card?.querySelector("[data-founder-manual-decision]")?.value;
+  const rationale=card?.querySelector("[data-founder-manual-rationale]")?.value.trim();
+  if(!["APPROVE","REVISE","REJECT"].includes(decision)||!rationale||rationale.length<5||rationale.length>2000){
+    setManualRunStatus(taskId,"Choose approve, revise or reject and provide a founder rationale of at least five characters.","warn");return;
+  }
+  manualExecutionBusy.add(lock);
+  const button=card?.querySelector("[data-founder-manual-review]");
+  if(button){button.disabled=true;button.textContent="Recording decision…";}
+  setManualRunStatus(taskId,"Recording founder review against the completed specialist run and its evidence…");
+  try{
+    const {data,error}=await supabase.rpc("ehos_founder_review_manual_result",{
+      p_run_id:runId,p_decision:decision,p_rationale:rationale
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true||!data.approval_request_id||data.independent_second_person_review!==false)
+      throw new Error("The founder-review RPC did not confirm the single-principal review contract.");
+    setManualRunStatus(taskId,
+      (data.idempotent_replay?"Existing founder decision recovered. ":"Founder decision recorded. ")+
+      decision+" · Task state: "+data.task_status+". This records your review; it does not assert independent second-person assurance.","good");
+  }catch(error){
+    setManualRunStatus(taskId,"Founder decision not confirmed: "+String(error?.message||error)+". Refresh the task before attempting a different decision.","error");
+    if(button){button.disabled=false;button.textContent="Retry exact same founder decision";}
+  }finally{
+    manualExecutionBusy.delete(lock);
+    if(!button?.textContent?.startsWith("Retry exact same founder decision"))await refreshDashboard();
   }
 }
 async function recoverExpiredManualExecution(taskId,runId) {
@@ -780,7 +812,7 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
           '<label>HTTPS evidence URL (optional)</label><input type="url" data-manual-source="'+id+'" placeholder="https://…">'+
           '<label>SHA-256 of submitted result (optional)</label><input type="text" data-manual-sha="'+id+'" maxlength="64" placeholder="64 lowercase hex characters">'+
           '<label class="dash-confirm"><input type="checkbox" data-manual-zero-cost="'+id+'"><span>I attest this task used no paid/metered API, no paid model feature, no customer contact, no money movement and no external system mutation.</span></label>'+
-          '<button type="button" data-manual-complete="'+id+'" data-run-id="'+runId+'">Submit result for independent verification</button>';
+          '<button type="button" data-manual-complete="'+id+'" data-run-id="'+runId+'">Submit result for founder review</button>';
       } else {
         actionHtml+='<div class="dash-small-note">This lease is held by another operator. It cannot be taken over until it expires and the group founder completes recovery.</div>';
       }
@@ -793,11 +825,25 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
         '<label class="dash-confirm"><input type="checkbox" data-manual-data-safe="'+id+'"><span>I inspected the task objective and confirmed it contains no personal data, customer identifiers, credentials, financial account data or confidential information before copying it to another service.</span></label>'+
         '<button type="button" data-manual-copy="'+id+'">Copy work packet</button>'+
         '<button type="button" data-manual-start="'+id+'">Claim task and start manual run</button></div>';
-    } else if(latestRun&&["SUCCEEDED","FAILED","TIMED_OUT","CANCELLED"].includes(latestRun.status)) {
+    } else if(latestRun&&latestRun.status==="SUCCEEDED") {
+      if(status==="WAITING FOR REVIEW"&&latestRun.claimed_by_user_id===founderUserId&&canOperate&&
+         !latestRun.last_checkpoint?.founder_review_request_id) {
+        const runId=dashEscape(latestRun.id);
+        actionHtml+='<div class="dash-manual-panel">'+
+          '<h4>Founder review · specialist output</h4>'+
+          '<div class="dash-small-note">Review the returned deliverable, source references, assumptions and limitations. This is your founder acceptance of an agent-generated output, not independent second-person assurance.</div>'+
+          '<label>Decision</label><select data-founder-manual-decision="'+id+'"><option value="">Choose your decision…</option><option value="APPROVE">Approve and complete</option><option value="REVISE">Return for further work</option><option value="REJECT">Reject and close</option></select>'+
+          '<label>Founder rationale</label><textarea data-founder-manual-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Record what you checked, why this decision is justified and any remaining limitations…"></textarea>'+
+          '<button type="button" data-founder-manual-review="'+id+'" data-run-id="'+runId+'">Record founder decision</button>'+
+        '</div>';
+      } else {
+        actionHtml+='<div class="dash-callout">Latest manual run: SUCCEEDED · declared cost R0.00 · '+dashEscape(dashDate(latestRun.ended_at||latestRun.created_at))+'. '+(latestRun.last_checkpoint?.founder_review_request_id?"Founder review has already been recorded.":"Founder review is not available to this session.")+'</div>';
+      }
+    } else if(latestRun&&["FAILED","TIMED_OUT","CANCELLED"].includes(latestRun.status)) {
       actionHtml+='<div class="dash-callout">Latest manual run: '+dashEscape(latestRun.status)+' · '+dashEscape(dashDate(latestRun.ended_at||latestRun.created_at))+' · '+dashEscape(latestRun.verification_status||"NOT_REVIEWED")+'.</div>';
     }
 
-    if(["IN PROGRESS","WAITING FOR REVIEW"].includes(status)){
+    if(["IN PROGRESS","WAITING FOR REVIEW"].includes(status)&&!(status==="WAITING FOR REVIEW"&&latestRun?.status==="SUCCEEDED"&&latestRun.claimed_by_user_id===founderUserId)){
       if(canOperate){
         actionHtml+='<div class="dash-task-actions">'+
           '<div class="dash-row-title">Submit for independent founder decision</div>'+
@@ -831,6 +877,7 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
   node.querySelectorAll("button[data-manual-start]").forEach(button=>button.addEventListener("click",()=>startManualExecution(button.dataset.manualStart)));
   node.querySelectorAll("button[data-manual-heartbeat]").forEach(button=>button.addEventListener("click",()=>heartbeatManualExecution(button.dataset.manualHeartbeat,button.dataset.runId)));
   node.querySelectorAll("button[data-manual-complete]").forEach(button=>button.addEventListener("click",()=>completeManualExecution(button.dataset.manualComplete,button.dataset.runId)));
+  node.querySelectorAll("button[data-founder-manual-review]").forEach(button=>button.addEventListener("click",()=>founderReviewManualResult(button.dataset.founderManualReview,button.dataset.runId)));
   node.querySelectorAll("button[data-manual-recover]").forEach(button=>button.addEventListener("click",()=>recoverExpiredManualExecution(button.dataset.manualRecover,button.dataset.runId)));
 }
 
@@ -1499,7 +1546,7 @@ async function refreshDashboard() {
       ["gates","ehos_release_gates","gate_code,title,status,evidence_reference,verified_at,notes","gate_code",true,100],
       ["controls","ehos_system_controls","key,enabled,description,updated_at","key",true,100],
       ["flags","ehos_feature_flags","key,enabled,description,updated_at","key",true,100],
-      ["runs","ehos_agent_runs","id,company_id,task_id,agent_number,provider,model_name,run_role,status,verification_status,latency_ms,error_code,error_message,started_at,ended_at,created_at,execution_mode,claimed_by_user_id,idempotency_key,heartbeat_at,lease_expires_at,result_summary,result_sha256,declared_cost_zar,zero_cost_attested,metering_status","created_at",false,100],
+      ["runs","ehos_agent_runs","id,company_id,task_id,agent_number,provider,model_name,run_role,status,verification_status,latency_ms,error_code,error_message,started_at,ended_at,created_at,execution_mode,claimed_by_user_id,idempotency_key,heartbeat_at,lease_expires_at,result_summary,result_sha256,declared_cost_zar,zero_cost_attested,metering_status,last_checkpoint","created_at",false,100],
       ["memberships","ehos_memberships","id,company_id,user_id,role_code,is_active,created_at","created_at",false,200],
       ["audit","ehos_audit_events","id,chain_seq,event_type,entity_table,created_at,company_id","chain_seq",false,10]
     ];
