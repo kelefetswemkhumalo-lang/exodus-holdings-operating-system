@@ -819,8 +819,12 @@ async function acceptChiefOfStaffPlan(taskId,runId) {
       ". Root tasks are queued only after your approval; dependent tasks remain held until prerequisites complete.","good");
   }catch(error){
     const message=String(error?.message||error||"Unknown plan submission error");
-    const code=error?.code||error?.status;
-    const definitive=!!code||/CHIEF_OF_STAFF_|SPECIALIST_NOT_ASSIGNED_TO_ENTITY|MFA_AAL2_REQUIRED|GROUP_FOUNDER_REQUIRED|GLOBAL_PAUSE_ACTIVE|TASK_INTAKE_DISABLED|MANUAL_EXECUTION_DISABLED|EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED|AI_PROVIDER|CUSTOMER_MESSAGING|FINANCE_MUTATIONS/.test(message);
+    const code=String(error?.code||"");
+    // Preserve the exact frozen plan across timeouts, gateway failures and unknown
+    // transport errors: the server may have committed before the response was lost.
+    // Only known SQLSTATE validation/authorization failures are definitive.
+    const definitiveSqlState=/^(?:42501|22023|55000|P0002|23502|23503|23514|22P02)$/.test(code);
+    const definitive=definitiveSqlState||/CHIEF_OF_STAFF_|SPECIALIST_NOT_ASSIGNED_TO_ENTITY|MFA_AAL2_REQUIRED|GROUP_FOUNDER_REQUIRED|GLOBAL_PAUSE_ACTIVE|TASK_INTAKE_DISABLED|MANUAL_EXECUTION_DISABLED|EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED|AI_PROVIDER|CUSTOMER_MESSAGING|FINANCE_MUTATIONS/.test(message);
     if(definitive){
       cosPlanPendingPayloads.delete(runId);
       const planField=card.querySelector("[data-cos-plan]");
