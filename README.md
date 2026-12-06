@@ -19,6 +19,7 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - 33 SELECT policies; zero anon or authenticated direct INSERT/UPDATE/DELETE table privileges on EHOS tables.
 - Four operating entities: Exodus Holdings (group parent), AION, AURA and PHUNGA; one Future Ventures template. AURA has an active company record and workspace.
 - 15 configured workforce roles: one group Chief of Staff and 14 specialist roles. The database contains 60 entity-to-role assignment rows across Exodus Holdings, AION, AURA and PHUNGA.
+- Versioned specialist operating standard v1.0.0 defines all 15 role playbooks, an evidence-first research protocol, measurable acceptance checks, specialist collaboration/handoff contracts, scope and escalation boundaries, and a proposal-only capability evolution path. Manual work packets load the assigned role's playbook before copying; Chief of Staff must research before planning and may invoke two explicit decision lenses.
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
@@ -144,3 +145,8 @@ Founder-review submission is now idempotent. A task row lock serialises requests
 ## Task confirmation integrity
 
 The task acknowledgement is cleared whenever the entity, specialist, priority or work-request text changes, and whenever a live safety blocker appears. A user must explicitly confirm the current request after those changes. An ambiguous transport response freezes the exact payload and idempotency key so a retry cannot silently become a different task.
+
+
+## Specialist operating standard
+
+The role playbooks are source-controlled in `web/specialist-operating-profiles.json` and described in `docs/SPECIALIST_OPERATING_STANDARD.md`. Every copied manual work packet loads and validates the v1.0.0 registry, then includes the assigned role's mission, expertise, routine, research focus, deliverables, acceptance checks, collaboration contract and escalation boundaries. Chief of Staff must research material unknowns before decomposing a task plan. Its strategic and human-systems lenses provide structured analysis, not fictional-character impersonation, professional credentials or permission to act. A missing, malformed or role-mismatched profile fails closed and prevents copying the packet. Capability updates are proposal-only, version-controlled, tested and founder-reviewed; no role can self-modify or grant itself authority.
