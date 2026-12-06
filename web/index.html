@@ -109,10 +109,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 <button id="refreshStatus" class="secondary" style="flex:1">Refresh commissioning status</button>
 </div>
 <div class="dash-card" style="margin-top:12px">
-<h3>Real-session tenant isolation test</h3>
-<p class="note">One-time security probe. It creates two short-lived synthetic AION/PHUNGA operator identities through Supabase Auth, generates their sessions without sending email, and checks actual Data API visibility using those JWTs. Temporary memberships and sentinel exceptions are deleted at the end. It does not create business tasks, invoke AI, send messages or move money. Do not close this page until the result appears.</p>
-<button id="runTenantTests" class="secondary" disabled>Run two-identity tenant isolation test</button>
-<div id="tenantTestOutput" class="hidden"><h3 style="margin-top:14px">Tenant isolation result</h3><pre id="tenantTestJson"></pre></div>
+<h3>Tenant isolation assurance</h3>
+<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">AION / PHUNGA cross-company isolation</div><div class="dash-row-meta">Two distinct Supabase Auth JWTs · real Data API · founder-authorised probe · 6 December 2026</div></div><span class="dash-pill good">VERIFIED</span></div>
+<p class="note" style="margin-top:10px">The one-time probe completed successfully. Company, membership, exception and founder-only release-gate visibility passed; temporary identities and fixtures were removed; the audit chain was unchanged. The temporary test endpoint has been retired. This evidence covers the tested RLS surfaces, not every possible table or business workflow.</p>
 </div>
 <button id="signOut" class="secondary">Sign out on this device</button>
 <div id="testOutput" class="hidden"><h2 style="margin-top:18px">Acceptance suite result</h2><pre id="testJson"></pre></div>
@@ -228,7 +227,6 @@ let currentFactorId = null;
 let pendingFactorId = null;
 let activeChallengeId = null;
 let renderingSession = false;
-let tenantTestStarted = false;
 let founderMembershipVerified = false;
 const CALLBACK_QUERY = new URLSearchParams(window.location.search);
 const CALLBACK_HASH = new URLSearchParams(window.location.hash.slice(1));
@@ -583,7 +581,6 @@ async function renderSession(session) {
     const isFounder = membership.isFounder === true;
     founderMembershipVerified = isFounder;
     $("runTests").disabled = aal !== "aal2" || !isFounder;
-    $("runTenantTests").disabled = aal !== "aal2" || !isFounder || tenantTestStarted;
     show("workspacePanel", isFounder);
     if (isFounder) {
       $("dashIdentity").textContent = user.email + " · " + (aal === "aal2" ? "Founder AAL2 session" : "Founder AAL1 session");
@@ -709,66 +706,6 @@ async function runAcceptanceSuite() {
   }
 }
 
-async function runTenantIsolationTests() {
-  const button = $("runTenantTests");
-  if (tenantTestStarted) return;
-  button.disabled = true;
-  show("tenantTestOutput", true);
-  $("tenantTestJson").textContent = "Starting two temporary Supabase Auth identities and testing AION / PHUNGA row-level isolation…";
-  setMessage("Tenant isolation test is running. Keep this page open until cleanup is confirmed.", "warn");
-
-  try {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    const session = sessionData.session;
-    if (!session || String(decodeAal(session.access_token)).toLowerCase() !== "aal2") {
-      throw new Error("A genuine founder AAL2 session is required.");
-    }
-    if (!founderMembershipVerified) {
-      throw new Error("An active Exodus founder membership is required.");
-    }
-
-    tenantTestStarted = true;
-    const response = await fetch(PROJECT_URL + "/functions/v1/ehos-tenant-isolation-tests", {
-      method: "POST",
-      headers: {
-        apikey: PUBLISHABLE_KEY,
-        Authorization: "Bearer " + session.access_token,
-        "Content-Type": "application/json"
-      },
-      cache: "no-store"
-    });
-    const body = await response.json();
-    $("tenantTestJson").textContent = JSON.stringify(body, null, 2);
-
-    if (!response.ok || body.ok !== true) {
-      const cleanup = body.cleanup || {};
-      const detail = cleanup.complete === false
-        ? " Test cleanup reported an error; do not retry. Review cleanup.errors and server logs."
-        : body.retryable === true && body.fixtures_created === false
-          ? " No fixtures were created. A retry is safe after the transient preflight error is resolved."
-          : " Review the exact result. Do not retry unless cleanup is explicitly complete; no release gate is promoted automatically.";
-      if (body.retryable === true && body.fixtures_created === false) tenantTestStarted = false;
-      setMessage("Tenant-isolation probe failed: " + (body.error || body.status || ("HTTP " + response.status)) + (body.diagnostic ? " [" + body.diagnostic + "]" : "") + "." + detail, "error");
-      return;
-    }
-    setMessage("Two-identity tenant-isolation test passed. Cleanup and audit invariance are confirmed; review the result below.", "good");
-  } catch (error) {
-    $("tenantTestJson").textContent = explainAuthError(error);
-    setMessage("Tenant-isolation test could not complete: " + explainAuthError(error), "error");
-  } finally {
-    button.disabled = true;
-    button.textContent = tenantTestStarted ? "Tenant isolation test already run" : "Retry after safe preflight failure";
-    if (!tenantTestStarted) {
-      const { data } = await supabase.auth.getSession();
-      button.disabled = !data.session
-        || String(decodeAal(data.session.access_token)).toLowerCase() !== "aal2"
-        || !founderMembershipVerified;
-      button.textContent = "Run two-identity tenant isolation test";
-    }
-  }
-}
-
 async function refreshCommissioningStatus() {
   const button = $("refreshStatus");
   button.disabled = true;
@@ -807,7 +744,6 @@ async function boot() {
   $("verifySetup").addEventListener("click", () => verifyTotp($("setupCode").value.trim()).catch((error) => setMessage("TOTP verification failed: " + explainAuthError(error), "error")));
   $("verifyLogin").addEventListener("click", () => verifyTotp($("loginCode").value.trim()).catch((error) => setMessage("MFA challenge failed: " + explainAuthError(error), "error")));
   $("runTests").addEventListener("click", runAcceptanceSuite);
-  $("runTenantTests").addEventListener("click", runTenantIsolationTests);
   $("refreshStatus").addEventListener("click", refreshCommissioningStatus);
   $("signOut").addEventListener("click", signOut);
 
