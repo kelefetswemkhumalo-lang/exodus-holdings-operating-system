@@ -15,6 +15,7 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 ## Verified foundation
 
 - 33 EHOS public tables with RLS enabled and FORCE RLS.
+- Live database quickcheck: `FOUNDATION_HEALTHY`; all 33 public tables and the private audit-chain head have RLS enabled and FORCE RLS, all five seed entities and all 15 configured roles validate, and zero public foreign keys remain unindexed.
 - 33 SELECT policies; zero anon or authenticated direct INSERT/UPDATE/DELETE table privileges on EHOS tables.
 - Four operating entities: Exodus Holdings (group parent), AION, AURA and PHUNGA; one Future Ventures template. AURA has an active company record and workspace.
 - 15 configured workforce roles: one group Chief of Staff and 14 specialist roles. The database contains 60 entity-to-role assignment rows across Exodus Holdings, AION, AURA and PHUNGA.
@@ -22,7 +23,7 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 53/53 production migration SQL files exact-match the Supabase migration ledger: 617,540 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
+- 55/55 production migration SQL files exact-match the Supabase migration ledger: 629,545 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
 
 These are scoped commissioning results, not a penetration-test report or production certification. The original two-person manual-lane version passed 28/28 rollback-only assertions. The current founder-only plan-orchestration database suite returned `ok=true` with 43/43 assertions passing, including founder-only activation, Chief of Staff plan creation, specialist assignment validation, two-stage dependency release, synthesis release, exact plan replay, zero-cost manual runs, founder review, delegated-operator auto-pause and audit-chain integrity. The run used transaction-scoped synthetic founder/AAL2 claims through the protected database acceptance wrapper; it did not verify a signed JWT, the HTTP Edge Function path or the browser's authenticated RPC calls. All synthetic tasks, plans, runs, artifacts and evidence rolled back. The earlier 28/28 and 37/37 results are historical suite versions, not the current result.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
@@ -88,7 +89,7 @@ Detailed run-state, kill-switch and activation procedure: see [the R0 manual exe
 
 The public health endpoint returns only a minimal service status. The detailed audit-chain verifier is restricted to the group founder with AAL2; its raw internal helper is not callable by API roles. It no longer exposes company, user or agent counts, audit details, diagnostic check results or execution-control values. Neither `anon` nor `authenticated` can execute the detailed quick-check RPC or its internal helper; only database-owner operations retain that path. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
-The Supabase advisor still flags `private.ehos_audit_chain_head` because RLS is disabled. A catalogue check found no direct anon/authenticated table DML or SELECT privileges, but private-schema API exposure has not been conclusively confirmed. Do not enable RLS without first completing the audit-chain function/access review and defining the correct policy.
+The private audit-chain head now has RLS enabled and FORCE RLS, with no direct `anon`/`authenticated` table privileges and no client policy by design. Supabase reports an informational `rls_enabled_no_policy` lint. Before release, verify in Supabase Dashboard → Settings → API that `private` is absent from the PostgREST Exposed schemas list. The SQL session did not expose the live PostgREST schema configuration, and some private SECURITY DEFINER helpers retain authenticated EXECUTE grants for their internal wrapper/policy call paths. Do not add a client policy or revoke those grants without tracing every caller and re-running acceptance.
 
 ## Workforce and operating boundary
 
@@ -105,7 +106,7 @@ The database contains 14 configured specialist roles. They are not live autonomo
 ## Source and verification
 
 - `web/index.html` — Founder Gateway and governed command workspace.
-- `supabase/migrations/` — 35 production-applied SQL payloads exact-matched to the production migration ledger.
+- `supabase/migrations/` — 55 production-applied SQL payloads exact-matched to the production migration ledger.
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.
@@ -121,7 +122,7 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 53 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 55 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
 3. Run the expanded rollback-only acceptance suite through the founder's genuine AAL2 browser session; after that, complete one non-sensitive founder-only manual task. A second Auth user is optional and only needed for delegated maker-checker operations.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
