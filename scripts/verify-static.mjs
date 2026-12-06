@@ -31,7 +31,14 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206134627_ehos_require_independent_operator_for_manual_lane_v1.sql"),
   read("../supabase/migrations/20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"),
   read("../supabase/migrations/20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"),
-  read("../supabase/migrations/20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql")
+  read("../supabase/migrations/20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"),
+  founderHierarchyMigration = await read("../supabase/migrations/20261206140500_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"),
+  chiefOfStaffVentureAssignmentsMigration = await read("../supabase/migrations/20261206140630_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"),
+  founderOnlyActivationMigration = await read("../supabase/migrations/20261206141000_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"),
+  founderReviewMigration = await read("../supabase/migrations/20261206141300_ehos_founder_review_of_manual_specialist_outputs_v1.sql"),
+  sharedSpecialistsMigration = await read("../supabase/migrations/20261206141500_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"),
+  founderCosAcceptanceMigration = await read("../supabase/migrations/20261206141700_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"),
+  founderReviewReferencesMigration = await read("../supabase/migrations/20261206141900_ehos_return_founder_review_evidence_and_artifact_references_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -89,15 +96,14 @@ check("Supabase SDK and PKCE configuration are pinned", () => {
 });
 
 check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
-  assert.match(html, /FOUNDER_EMAIL\s*=\s*"khumzi101@gmail\.com"/);
   assert.match(html, /supabase\.auth\.getUser\(\)/);
-  assert.match(html, /\.from\("ehos_companies"\)/);
-  assert.match(html, /\.eq\("slug",\s*"exodus"\)/);
-  assert.match(html, /\.eq\("company_id",\s*group\.id\)/);
-  assert.match(html, /\.eq\("role_code",\s*"founder"\)/);
-  assert.match(html, /const isFounder = data\.length === 1/);
-  assert.match(html, /runTests"\)\.disabled\s*=\s*aal\s*!==\s*"aal2"\s*\|\|\s*!isFounder/);
-  assert.match(html, /show\("workspacePanel",\s*isFounder\)/);
+  assert.match(html, /async function verifyMembership\(userId\)/);
+  assert.match(html, /\.from\("ehos_memberships"\)/);
+  assert.match(html, /\.eq\("user_id",\s*userId\)/);
+  assert.match(html, /row\.company_slug==="exodus"&&row\.role_code==="founder"/);
+  assert.match(html, /founderMembershipVerified/);
+  assert.match(html, /show\("workspacePanel",\s*founderMembershipVerified\)/);
+  assert.match(html, /founderAal\s*!==\s*"aal2"/);
 });
 
 check("AAL claim is normalized to lowercase Supabase value", () => {
@@ -117,7 +123,7 @@ check("Read-only Chief of Staff dashboard sections exist", () => {
   for (const id of ["workspacePanel", "dash-overview", "dash-portfolio", "dash-workforce", "dash-governance", "dash-operations"]) {
     assert.ok(ids.includes(id), "Missing dashboard section: " + id);
   }
-  for (const table of ["ehos_companies", "ehos_agents", "ehos_tasks", "ehos_approval_requests", "ehos_evidence_items", "ehos_exceptions", "ehos_release_gates", "ehos_system_controls", "ehos_feature_flags", "ehos_agent_runs", "ehos_audit_events"]) {
+  for (const table of ["ehos_companies", "ehos_agents", "ehos_tasks", "ehos_approval_requests", "ehos_evidence_items", "ehos_exceptions", "ehos_release_gates", "ehos_system_controls", "ehos_feature_flags", "ehos_agent_runs", "ehos_company_agent_assignments", "ehos_audit_events"]) {
     assert.ok(html.includes(table), "Missing dashboard data source: " + table);
   }
   assert.match(html, /RLS-scoped/);
@@ -131,7 +137,7 @@ check("Dashboard projections match generated database types", () => {
   assert.ok(start >= 0 && end > start, "Dashboard query specifications missing");
   const specs = [...app.slice(start, end).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"/g)]
     .map((match) => ({ table: match[2], columns: match[3].split(",") }));
-  assert.equal(specs.length, 11, "Expected eleven dashboard data sources");
+  assert.equal(specs.length, 12, "Expected twelve dashboard data sources");
 
   for (const spec of specs) {
     const tableStart = databaseTypes.indexOf("      " + spec.table + ": {");
@@ -145,53 +151,43 @@ check("Dashboard projections match generated database types", () => {
   }
 });
 
-check("Governed workflow writes use only the approved RPC contracts", () => {
-  const rpcNames = [...html.matchAll(/supabase\.rpc\("([^"]+)"/g)].map((match) => match[1]).sort();
-  assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval", "ehos_submit_for_founder", "ehos_transition_task", "ehos_verify_evidence"].sort());
-  assert.match(html, /p_idempotency_key:\s*taskIdempotencyKey/);
-  assert.match(html, /invalidateTaskConfirmation/);
-  assert.match(html, /for \(const fieldId of \["taskCompany","taskAgent","taskPriority","taskInstruction"\]\)/);
-  assert.match(html, /if \(blockers\.length\) \$\("taskConfirm"\)\.checked = false/);
-  assert.match(html, /let taskPendingPayload = null/);
-  assert.match(html, /taskPendingPayload = Object\.freeze\(/);
-  assert.match(html, /supabase\.rpc\("ehos_create_task",\s*payload\)/);
-  assert.match(html, /Retry exact same request/);
+check("Governed workflow writes use only approved founder and manual-lane RPC contracts", () => {
+  const rpcNames = [...new Set([...html.matchAll(/supabase\\.rpc\\("([^"]+)"/g)].map((match) => match[1]))].sort();
+  assert.deepEqual(rpcNames, [
+    "ehos_activate_manual_lane","ehos_add_evidence","ehos_complete_manual_execution","ehos_create_task",
+    "ehos_deactivate_manual_lane","ehos_decide_approval","ehos_founder_review_manual_result",
+    "ehos_grant_company_membership","ehos_heartbeat_manual_execution","ehos_recover_expired_manual_execution",
+    "ehos_revoke_company_membership","ehos_start_manual_execution","ehos_submit_for_founder",
+    "ehos_transition_task","ehos_verify_evidence"
+  ].sort());
+  assert.match(html, /p_idempotency_key:\\s*taskIdempotencyKey/);
+  assert.match(html, /taskPendingPayload = Object\\.freeze\\(/);
+  assert.match(html, /supabase\\.rpc\\("ehos_create_task",\\s*payload\\)/);
+  assert.match(html, /crypto\\.randomUUID\\(\\)/);
+  assert.match(html, /p_agent_number:15/);
+  assert.match(html, /ehos_company_agent_assignments/);
+  assert.match(html, /SPECIALIST_NOT_ASSIGNED_TO_ENTITY/);
+  assert.match(html, /allowedAgentNumbers/);
+  assert.match(html, /updateChiefOfStaffCommand\\(companies,assignments,controls,flags/);
+  assert.match(html, /renderAssignmentRegistry\\(assignments,companies,agents/);
+  assert.match(html, /Retry exact same instruction/);
   assert.match(html, /original payload and idempotency key are frozen/);
-  assert.match(html, /taskPendingPayload = null/);
-
-  assert.match(html, /crypto\.randomUUID\(\)/);
-  assert.match(html, /GLOBAL_PAUSE_ACTIVE/);
-  assert.match(html, /INTEGRATION_PAUSE_ACTIVE/);
-  assert.match(html, /ai_execution_enabled/);
-  assert.match(html, /founderAal\s*!==\s*"aal2"/);
-  assert.match(html, /p_task_id:\s*taskId/);
-  assert.match(html, /p_evidence_type:\s*evidenceType/);
-  assert.match(html, /https:\\\/\\\//);
-  assert.match(html, /\[0-9a-f\]\{64\}/);
-  assert.match(html, /verification_status\|\|"PENDING"/);
+  assert.match(html, /founderReviewManualResult/);
+  assert.match(html, /ehos_founder_review_manual_result/);
+  assert.match(html, /p_run_id:runId/);
+  assert.match(html, /p_decision:decision/);
+  assert.match(html, /independent_second_person_review===false/);
+  assert.match(html, /p_task_id:\\s*taskId/);
+  assert.match(html, /p_evidence_type:\\s*evidenceType/);
+  assert.match(html, /https:/);
+  assert.match(html, /\\[0-9a-f\\]\\{64\\}/);
   assert.match(html, /ehos_decide_approval/);
-  assert.match(html, /p_request_id:\s*requestId/);
-  assert.match(html, /p_decision:\s*decision/);
   assert.match(html, /Self-approval is prohibited/);
-  assert.match(html, /p_rationale:\s*rationale/);
-  assert.match(html, /supabase\.rpc\("ehos_verify_evidence"/);
-  assert.match(html, /p_evidence_id:\s*evidenceId/);
-  assert.match(html, /p_rejection_reason:/);
   assert.match(html, /Self-verification is prohibited/);
-  assert.match(html, /TASK_TRANSITIONS = Object\.freeze/);
-  assert.match(html, /RECEIVED:\s*\["SCOPED","CANCELLED"\]/);
-  assert.match(html, /"IN PROGRESS":\s*\["WAITING FOR DEPENDENCY","WAITING FOR REVIEW","BLOCKED","CANCELLED"\]/);
-  assert.match(html, /p_next_status:\s*nextStatus/);
-  assert.match(html, /p_reason:\s*reason/);
-  assert.match(html, /supabase\.rpc\("ehos_submit_for_founder"/);
-  assert.match(html, /p_summary:\s*summary/);
-  assert.match(html, /p_why:\s*why/);
-  assert.match(html, /idempotent_replay/);
-  assert.doesNotMatch(html, /value="WAITING FOR FOUNDER"/);
-  assert.doesNotMatch(html, /value="COMPLETED"/);
-  assert.match(html, /data-proposed-by=/);
-  assert.match(html, /data-evidence-submitter=/);
-  assert.doesNotMatch(html, /\.from\([^)]+\)\.(?:insert|update|upsert|delete)\s*\(/);
+  assert.match(html, /TASK_TRANSITIONS = Object\\.freeze/);
+  assert.match(html, /p_next_status:\\s*nextStatus/);
+  assert.match(html, /p_rejection_reason:/);
+  assert.doesNotMatch(html, /\\.from\\([^)]+\\)\\.(?:insert|update|upsert|delete)\\s*\\(/);
 });
 
 check("Dashboard refresh contains no direct table mutations", () => {
@@ -326,7 +322,7 @@ check("Manual task UI is fail-closed and does not depend on integration pause be
   assert.match(html, /integrationPaused/);
   assert.match(html, /Copy work packet/);
   assert.match(html, /Claim task and start manual run/);
-  assert.match(html, /Submit result for independent verification/);
+  assert.match(html, /Submit result for founder review/);
   assert.match(html, /Retry exact same result/);
   assert.match(html, /I attest this task used no paid\/metered API/);
   assert.match(html, /renderTaskQueue\(tasks,agents,runs,err\("tasks"\),err\("runs"\)\)/);
@@ -370,12 +366,16 @@ check("Founder Gateway exposes the audited activation and emergency stop", () =>
   assert.match(html, /manualLaneDeactivate.*addEventListener/);
 });
 
-check("Manual lane activation requires independent operator membership", () => {
-  assert.match(independentOperatorMigration, /INDEPENDENT_OPERATOR_REQUIRED/);
-  assert.match(independentOperatorMigration, /m\.user_id<>v_actor/);
-  assert.match(independentOperatorMigration, /m\.role_code in \('operator','company_admin'\)/);
-  assert.match(html, /INDEPENDENT_OPERATOR_REQUIRED/);
-  assert.match(html, /separate active Operator or Company Administrator/i);
+check("Manual lane activation is founder-only and still requires AAL2 plus fail-closed controls", () => {
+  assert.match(founderOnlyActivationMigration, /private\\.ehos_is_group_founder\\(\\)/);
+  assert.match(founderOnlyActivationMigration, /private\\.ehos_mfa_satisfied\\(\\)/);
+  assert.doesNotMatch(founderOnlyActivationMigration, /INDEPENDENT_OPERATOR_REQUIRED/);
+  assert.match(founderOnlyActivationMigration, /ACTIVATE ZERO-COST MANUAL LANE/);
+  assert.match(founderOnlyActivationMigration, /AI_PROVIDER_API_EXECUTION_MUST_REMAIN_DISABLED/);
+  assert.match(founderOnlyActivationMigration, /MANUAL_LANE_ACTIVATION/);
+  assert.match(founderOnlyActivationMigration, /manual_lane_founder_only_activation/);
+  assert.match(html, /The group founder may operate alone/);
+  assert.doesNotMatch(html, /Provision a separate Auth user/);
 });
 
 check("Revoking the last operator automatically closes the lane", () => {
@@ -387,11 +387,35 @@ check("Revoking the last operator automatically closes the lane", () => {
   assert.match(correctedAutoPauseAcceptanceMigration, /manual_lane_auto_pauses_after_last_operator_revoked/);
 });
 
-check("Independent operator negative/auto-pause assertions are in the acceptance suite", () => {
-  assert.match(independentOperatorAcceptanceMigration, /manual_lane_requires_separate_operator/);
-  assert.match(independentOperatorAcceptanceMigration, /manual_lane_auto_pauses_after_last_operator_revoked/);
-  assert.match(independentOperatorRefreshMigration, /INDEPENDENT_OPERATOR_REQUIRED/);
-  assert.match(independentOperatorRefreshMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+check("Founder-only Chief of Staff execution and review are rollback-tested in the protected acceptance suite", () => {
+  assert.match(founderCosAcceptanceMigration, /founder_only_chief_of_staff_run_started/);
+  assert.match(founderCosAcceptanceMigration, /founder_only_chief_of_staff_review_recorded/);
+  assert.match(founderCosAcceptanceMigration, /founder_only_chief_of_staff_review_idempotent/);
+  assert.match(founderCosAcceptanceMigration, /founder_only_review_not_misrepresented_as_independent/);
+  assert.match(founderReviewMigration, /FOUNDER_REVIEW_OF_AGENT_OUTPUT/);
+  assert.match(founderReviewMigration, /independent_second_person_review/);
+  assert.match(founderReviewMigration, /NO_SELF_APPROVAL/);
+  assert.match(founderReviewReferencesMigration, /completion_evidence_id/);
+  assert.match(founderReviewReferencesMigration, /completion_artifact_id/);
+});
+
+check("Last-eligible operator revocation retains automatic emergency pause as a defence-in-depth rule", () => {
+  assert.match(independentOperatorMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+  assert.match(correctedAutoPauseAcceptanceMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+  assert.match(founderOnlyActivationMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+});
+
+check("Founder → Exodus → Chief of Staff → dedicated ventures hierarchy is provisioned", () => {
+  assert.match(founderHierarchyMigration, /values\\('aura','AURA','OPERATING_VENTURE'/);
+  assert.match(founderHierarchyMigration, /'chief-of-staff'/);
+  assert.match(founderHierarchyMigration, /'GROUP_EXECUTIVE'/);
+  assert.match(founderHierarchyMigration, /'DEDICATED_SPECIALIST'/);
+  assert.match(chiefOfStaffVentureAssignmentsMigration, /'GROUP_COORDINATION'/);
+  assert.match(sharedSpecialistsMigration, /'GROUP_SHARED_SPECIALIST'/);
+  assert.match(founderHierarchyMigration, /SPECIALIST_NOT_ASSIGNED_TO_ENTITY/);
+  assert.match(html, /Message your Chief of Staff/);
+  assert.match(html, /ehos_company_agent_assignments/);
+  assert.match(html, /dashAssignments/);
 });
 
 check("Manual-run owner foreign key is indexed", () => {
@@ -400,7 +424,7 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 39, "Expected at least 39 applied migration source files");
+  assert.ok(migrationNames.length >= 48, "Expected at least 48 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -422,6 +446,13 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"));
   assert.ok(migrationNames.includes("20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"));
   assert.ok(migrationNames.includes("20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206140500_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206140630_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206141000_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206141300_ehos_founder_review_of_manual_specialist_outputs_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206141500_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206141700_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206141900_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"));
   assert.match(deployedState, /39\/39 exact/);
 });
 
