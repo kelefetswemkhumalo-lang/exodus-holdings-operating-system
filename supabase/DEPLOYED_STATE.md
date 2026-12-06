@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 24 applied migrations are committed under `supabase/migrations/`. The prior 20 sources and the four 6 December diagnostic-hardening sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
+All 25 applied migrations are committed under `supabase/migrations/`. The prior 20 sources and the five 6 December diagnostic-hardening sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -34,7 +34,8 @@ All 24 applied migrations are committed under `supabase/migrations/`. The prior 
 | 22 | 20261206092630 | `ehos_restrict_anonymous_diagnostic_execution_v1` | 137 |
 | 23 | 20261206092754 | `ehos_isolate_public_health_definer_helper_v1` | 960 |
 | 24 | 20261206093327 | `ehos_revoke_authenticated_detailed_diagnostics_v1` | 155 |
-| **Total** | **24 migrations** | **24/24 exact** | **176,255** |
+| 25 | 20261206093745 | `ehos_gate_audit_verification_to_founder_aal2_v1` | 1,150 |
+| **Total** | **25 migrations** | **25/25 exact** | **177,405** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -103,7 +104,11 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The four additional migrations bring the archive to 24/24 applied sources and 176,255 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The five additional migrations bring the archive to 25/25 applied sources and 177,405 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+
+## Audit-chain verification access
+
+`public.ehos_verify_audit_chain()` remains an authenticated `SECURITY INVOKER` wrapper, but now delegates to a private `SECURITY DEFINER` helper which checks `auth.uid()`, group-founder membership and AAL2 before returning chain-integrity statistics. Direct execution of `private.ehos_verify_audit_chain_internal()` is revoked from `anon` and `authenticated`. Internal owner-side calls used by acceptance and health diagnostics remain available.
 
 ## Interpretation
 
