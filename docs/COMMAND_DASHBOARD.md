@@ -151,3 +151,17 @@ The current model is deliberately **human-bridged, not hands-off**. This workflo
 
 Opening the manual-only lane does not pass the ten formal release gates and does not turn off test mode or the integration pause. The manual activation RPC independently checks founder identity, AAL2, control-register completeness, R0/API separation, disabled external messaging and finance mutations. It does not certify the application for sensitive customer records or classified information. Full operational release still requires the formal gate evidence, authenticated browser acceptance and independent security review.
 
+## AAL2 and R0 safety-control parity
+
+Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` moves the generic task-state transition MFA requirement into the database boundary. When `require_mfa_for_governance` is ON, every generic task-state transition requires an AAL2 JWT claim; a missing control row fails closed. Founder-only `WAITING FOR FOUNDER` and `COMPLETED` transitions remain on their dedicated RPC paths.
+
+The Founder Gateway's manual intake, Chief of Staff command, and manual-run claim controls now read the live integration pause and all three restricted feature flags. They fail closed unless:
+- `integration_pause=true`;
+- `ai_execution_enabled=false` and `ai_provider_execution=false`;
+- `external_customer_messaging=false`;
+- `finance_mutations=false`.
+
+The database remains authoritative and independently rechecks the same controls for task creation, manual-run claim/completion, plan acceptance/release and relevant workflow writes. Client-side disabling is usability and defence-in-depth, not the security boundary. The sign-in field is blank by default; the public HTML no longer embeds a preselected founder email address.
+
+The workload panel remains a bounded read-only snapshot of up to the 100 latest task records visible to the authenticated session. It refreshes after the command and governed workflow actions complete, and manually through the dashboard refresh button. It is not a real-time stream, SMS inbox or background AI executor.
+
