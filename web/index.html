@@ -583,6 +583,12 @@ function buildManualWorkPacket(task) {
 async function copyManualWorkPacket(taskId) {
   const task=dashboardTasks.find(row=>row.id===taskId);
   if(!task) return;
+  const card=$("dashTasks").querySelector('[data-task-card="'+taskId+'"]');
+  const dataSafe=!!card?.querySelector("[data-manual-data-safe]")?.checked;
+  if(!dataSafe){
+    setTaskActionStatus(taskId,"Before copying, inspect the task objective and confirm it contains no personal data, customer identifiers, credentials, financial account data or confidential material.","warn");
+    return;
+  }
   try {
     if(!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable. Open EHOS over HTTPS and grant clipboard permission.");
     await navigator.clipboard.writeText(buildManualWorkPacket(task));
@@ -750,7 +756,8 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
         actionHtml+='<div class="dash-small-note">Lease expired. Founder recovery will close this run and return the task to BLOCKED.</div>'+
           '<button type="button" data-manual-recover="'+id+'" data-run-id="'+runId+'">Recover expired run</button>';
       } else if(mine&&canOperate) {
-        actionHtml+='<button type="button" data-manual-copy="'+id+'">Copy work packet</button>'+
+        actionHtml+='<label class="dash-confirm"><input type="checkbox" data-manual-data-safe="'+id+'"><span>I inspected the task objective and confirmed it contains no personal data, customer identifiers, credentials, financial account data or confidential information before copying it to another service.</span></label>'+
+          '<button type="button" data-manual-copy="'+id+'">Copy work packet</button>'+
           '<button type="button" data-manual-heartbeat="'+id+'" data-run-id="'+runId+'">Renew 30-minute lease</button>'+
           '<label>Execution result / deliverable</label>'+
           '<textarea data-manual-result="'+id+'" maxlength="5000" minlength="20" placeholder="Paste the full reviewed output. Separate verified findings, sources, limitations, assumptions and outstanding actions."></textarea>'+
@@ -767,6 +774,7 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
     } else if(canOperate&&["QUEUED","ASSIGNED","IN PROGRESS"].includes(status)&&manualExecutionState.manualEnabled&&!manualExecutionState.globalPaused) {
       actionHtml+='<div class="dash-manual-panel"><h4>Zero-cost manual work</h4>'+
         '<div class="dash-small-note">A human claims the task, uses a free manual interface outside EHOS, then returns the result. Exclusive claim lease: 30 minutes.</div>'+
+        '<label class="dash-confirm"><input type="checkbox" data-manual-data-safe="'+id+'"><span>I inspected the task objective and confirmed it contains no personal data, customer identifiers, credentials, financial account data or confidential information before copying it to another service.</span></label>'+
         '<button type="button" data-manual-copy="'+id+'">Copy work packet</button>'+
         '<button type="button" data-manual-start="'+id+'">Claim task and start manual run</button></div>';
     } else if(latestRun&&["SUCCEEDED","FAILED","TIMED_OUT","CANCELLED"].includes(latestRun.status)) {
