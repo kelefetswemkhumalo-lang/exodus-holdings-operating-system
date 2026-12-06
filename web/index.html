@@ -176,7 +176,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
       <button id="dashRefresh" class="secondary dash-refresh">Refresh data</button>
     </div>
   </div>
-  <div class="dash-callout">Records are read under your authenticated RLS scope. Three named RPC workflows are available only when their separate server-side gates permit them: task intake, evidence submission and founder approval. Direct table writes, control changes, customer contact, payments and AI execution are not exposed.</div>
+  <div class="dash-callout">Records are read under your authenticated RLS scope. Founder commands, venture-specific specialist assignments, manual execution leases, evidence, and founder review are exposed only through governed RPCs and database-enforced permissions. Direct table writes, live control mutations, customer contact, payments and AI provider execution are not exposed.</div>
   <nav class="dash-nav" aria-label="Command dashboard sections">
     <button class="active" data-dash-view="overview">Overview</button>
     <button data-dash-view="portfolio">Portfolio</button>
@@ -1109,6 +1109,7 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
   if(!manualExecutionState.manualEnabled)blockers.push("Manual execution is OFF; no work lease can be started.");
   if(manualExecutionState.aiEnabled)blockers.push("AI provider/API execution must remain OFF in the R0 manual lane.");
   if(manualExecutionState.aiProviderEnabled)blockers.push("The AI provider feature flag must remain disabled.");
+  if(!manualExecutionState.integrationPaused)blockers.push("External integrations must remain paused in the R0 manual lane.");
   if(!safeCompanies.length)blockers.push("No active, unpaused entity is available to this membership.");
   if(!safeAgents.length)blockers.push("No enabled specialist is assigned to the selected entity.");
 
@@ -1146,7 +1147,7 @@ async function submitGuardedTask() {
   }
 
   if (!taskPendingPayload) {
-    if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled){
+    if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused){
       setTaskIntakeStatus("Task intake is not authorised under the current manual-only control state. No task was sent.","warn");return;
     }
     const companyId = $("taskCompany").value;
@@ -1201,6 +1202,7 @@ async function submitGuardedTask() {
       MANUAL_EXECUTION_DISABLED:"The manual execution lane is OFF. No task was created.",
       AI_PROVIDER_MODE_MUST_REMAIN_DISABLED_FOR_MANUAL_LANE:"AI provider/API execution must remain OFF for the manual lane.",
       AI_PROVIDER_FEATURE_FLAG_MUST_REMAIN_DISABLED:"The AI provider feature flag must remain OFF.",
+      EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED:"External integrations must remain paused for the R0 manual lane.",
       COMPANY_PAUSED:"The selected entity is paused.",
       COMPANY_NOT_FOUND_OR_INACTIVE:"The selected entity is no longer active.",
       ACTIVE_DEFAULT_WORKSPACE_REQUIRED:"The selected entity does not have an active default workspace.",
@@ -1292,10 +1294,10 @@ function updateChiefOfStaffCommand(companies,assignments,controls,flags,errors) 
   if(controlMap.get("integration_pause")!==true)blockers.push("External integrations must remain paused.");
   if(controlMap.get("ai_execution_enabled")!==false||flagMap.get("ai_provider_execution")!==false)blockers.push("AI provider/API execution must remain OFF in the R0 lane.");
   if(!safeCompanies.length)blockers.push("No active group or operating venture is available.");
-  if(select.value&&!assignmentAvailable)blockers.push("The Chief of Staff is not assigned to the selected entity.");
   if(errors?.companies)dashPopulateSelect(select,[],x=>x.id,x=>x.name,"Entity register unavailable");
   else dashPopulateSelect(select,safeCompanies,x=>x.id,x=>x.name+" · "+(x.entity_type==="GROUP_PARENT"?"Group":"Venture"),"No active entity available",previous);
   const assignmentAvailable=(assignments||[]).some(row=>row.company_id===select.value&&Number(row.agent_number)===15&&row.is_enabled);
+  if(select.value&&!assignmentAvailable)blockers.push("The Chief of Staff is not assigned to the selected entity.");
   const fieldsDisabled=!!cosPendingPayload||blockers.length>0||cosSubmitting;
   select.disabled=fieldsDisabled;
   $("cosInstruction").disabled=fieldsDisabled;
