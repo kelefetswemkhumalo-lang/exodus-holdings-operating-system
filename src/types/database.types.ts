@@ -364,6 +364,91 @@ export type Database = {
           },
         ]
       }
+      ehos_chief_of_staff_plans: {
+        Row: {
+          acceptance_rationale: string
+          accepted_at: string
+          accepted_by: string
+          approval_request_id: string
+          child_task_map: NonNullable<Json>
+          company_id: string
+          created_at: string
+          id: string
+          parent_run_id: string
+          parent_task_id: string
+          plan_json: NonNullable<Json>
+          plan_version: string
+          synthesis_task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceptance_rationale: string
+          accepted_at?: string
+          accepted_by: string
+          approval_request_id: string
+          child_task_map: NonNullable<Json>
+          company_id: string
+          created_at?: string
+          id?: string
+          parent_run_id: string
+          parent_task_id: string
+          plan_json: NonNullable<Json>
+          plan_version?: string
+          synthesis_task_id: string
+        }
+        Update: {
+          acceptance_rationale?: string
+          accepted_at?: string
+          accepted_by?: string
+          approval_request_id?: string
+          child_task_map?: NonNullable<Json>
+          company_id?: string
+          created_at?: string
+          id?: string
+          parent_run_id?: string
+          parent_task_id?: string
+          plan_json?: NonNullable<Json>
+          plan_version?: string
+          synthesis_task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ehos_chief_of_staff_plans_approval_request_id_fkey"
+            columns: ["approval_request_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_approval_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ehos_chief_of_staff_plans_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ehos_chief_of_staff_plans_parent_run_fk"
+            columns: ["company_id", "parent_run_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_agent_runs"
+            referencedColumns: ["company_id", "id"]
+          },
+          {
+            foreignKeyName: "ehos_chief_of_staff_plans_parent_task_fk"
+            columns: ["company_id", "parent_task_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_tasks"
+            referencedColumns: ["company_id", "id"]
+          },
+          {
+            foreignKeyName: "ehos_chief_of_staff_plans_synthesis_task_id_fkey"
+            columns: ["synthesis_task_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ehos_companies: {
         Row: {
           created_at: string
@@ -1474,6 +1559,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ehos_accept_chief_of_staff_plan: {
+        Args: { p_plan: Json; p_rationale: string; p_run_id: string }
+        Returns: Json
+      }
       ehos_activate_manual_lane: {
         Args: { p_confirmation: string; p_reason: string }
         Returns: Json
@@ -1538,6 +1627,10 @@ export type Database = {
       ehos_quickcheck: { Args: Record<PropertyKey, never>; Returns: Json }
       ehos_recover_expired_manual_execution: {
         Args: { p_reason: string; p_run_id: string }
+        Returns: Json
+      }
+      ehos_release_ready_chief_of_staff_tasks: {
+        Args: { p_plan_id: string }
         Returns: Json
       }
       ehos_resolve_compliance_review: {
