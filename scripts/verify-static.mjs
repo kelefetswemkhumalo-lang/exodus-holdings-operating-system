@@ -126,7 +126,7 @@ check("Dashboard projections match generated database types", () => {
 
 check("Governed workflow writes use only the approved RPC contracts", () => {
   const rpcNames = [...html.matchAll(/supabase\.rpc\("([^"]+)"/g)].map((match) => match[1]).sort();
-  assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval"].sort());
+  assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval", "ehos_verify_evidence"].sort());
   assert.match(html, /p_idempotency_key:\s*taskIdempotencyKey/);
   assert.match(html, /crypto\.randomUUID\(\)/);
   assert.match(html, /GLOBAL_PAUSE_ACTIVE/);
@@ -143,6 +143,12 @@ check("Governed workflow writes use only the approved RPC contracts", () => {
   assert.match(html, /p_decision:\s*decision/);
   assert.match(html, /Self-approval is prohibited/);
   assert.match(html, /p_rationale:\s*rationale/);
+  assert.match(html, /supabase\.rpc\("ehos_verify_evidence"/);
+  assert.match(html, /p_evidence_id:\s*evidenceId/);
+  assert.match(html, /p_rejection_reason:/);
+  assert.match(html, /Self-verification is prohibited/);
+  assert.match(html, /data-proposed-by=/);
+  assert.match(html, /data-evidence-submitter=/);
   assert.doesNotMatch(html, /\.from\([^)]+\)\.(?:insert|update|upsert|delete)\s*\(/);
 });
 
