@@ -22,9 +22,9 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 35/35 production migration SQL files exact-match the Supabase migration ledger: 316,998 SQL characters.
+- 39/39 production migration SQL files exact-match the Supabase migration ledger: 377,465 SQL characters.
 
-These are scoped commissioning results, not a penetration-test report or production certification. The R0 manual execution lane passed 26/26 rollback-only database acceptance assertions, including activation/deactivation, task/run idempotency, lease heartbeat/recovery, zero-cost completion, pending evidence and independent founder approval. No test task, run, artifact or evidence record persisted.
+These are scoped commissioning results, not a penetration-test report or production certification. The R0 manual execution lane passed 28/28 rollback-only database acceptance assertions, including activation/deactivation, separate-operator requirement, last-operator revocation auto-pause, task/run idempotency, lease heartbeat/recovery, zero-cost completion, pending evidence and independent founder approval. No test task, run, artifact or evidence record persisted.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
 
 ## Command workspace capabilities
@@ -46,8 +46,8 @@ No direct table INSERT/UPDATE/DELETE methods are exposed. The only system-contro
 
 The execution path is human-operated, not an autonomous agent runtime. It is explicitly separated from AI provider/API execution and external integrations.
 
-- A founder with AAL2 may open the lane using the Governance activation card, the exact confirmation phrase ACTIVATE ZERO-COST MANUAL LANE, and a written reason. The database checks test mode ON, governance MFA required, integration pause ON, AI/API execution OFF, and AI-provider, customer-messaging and finance-mutation flags OFF.
-- Activation changes only global pause OFF, task intake ON and manual execution ON. It leaves external integrations paused and AI/API execution disabled. The deactivation action immediately sets global pause ON and closes both manual switches; actions are audited.
+- A founder with AAL2 may open the lane using the Governance activation card, the exact confirmation phrase ACTIVATE ZERO-COST MANUAL LANE, and a written reason. The database checks test mode ON, governance MFA required, integration pause ON, AI/API execution OFF, and AI-provider, customer-messaging and finance-mutation flags OFF. It also requires at least one separate active Exodus Operator or Company Administrator membership; founder-only activation is refused.
+- Activation changes only global pause OFF, task intake ON and manual execution ON. It leaves external integrations paused and AI/API execution disabled. The deactivation action immediately sets global pause ON and closes both manual switches; actions are audited. Revoking the last eligible operator/company-admin membership also automatically closes the lane and records a separate emergency-pause audit event.
 - An authorised operator with AAL2 can submit a governed task, transition permitted task states, claim a task with an exclusive 30-minute lease, renew a heartbeat, copy a structured work packet and return a result. A run is recorded as MANUAL_FREE_TIER, NOT_METERED, zero tokens and declared R0.00.
 - The person must use a genuinely free, manually operated model interface outside EHOS. EHOS does not call a provider API, perform browser automation, send customer communications or mutate financial/external systems. The zero-cost result is an operator attestation; EHOS cannot independently verify another provider's billing state.
 - The operator must inspect and redact the objective before copying it outside EHOS. The UI warns against personal data, customer identifiers, credentials, financial account data and confidential material. Do not paste restricted information into external models.
@@ -56,7 +56,7 @@ The execution path is human-operated, not an autonomous agent runtime. It is exp
 
 Current commissioning state: the lane activation switches remain OFF. The founder UI has the activation and emergency-stop controls, but they have not yet been invoked in the live browser session. No task or manual run has been created.
 
-Maker-checker prerequisite: Supabase currently has one Auth user, the group founder. A separate pre-provisioned operator Auth user is required for independent execution/review. The founder can grant that existing user an operator or other permitted non-founder role from the Governance access desk; EHOS deliberately does not create accounts or allow self-signup. The operator performs the work and the founder verifies/approves it.
+Maker-checker prerequisite: Supabase currently has one Auth user, the group founder. A separate pre-provisioned operator Auth user is required for independent execution/review. The activation RPC will refuse to open the lane until an active Exodus Operator or Company Administrator membership exists for a different Auth identity. The founder can grant that existing user an operator or other permitted non-founder role from the Governance access desk; EHOS deliberately does not create accounts or allow self-signup. Revoking the last eligible operator automatically re-closes the lane. The operator performs the work and the founder verifies/approves it.
 
 Detailed run-state, kill-switch and activation procedure: see [the R0 manual execution lane specification](docs/ZERO_COST_MANUAL_EXECUTION_LANE_2026-12-06.md).
 
@@ -115,7 +115,7 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 35 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 39 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
 3. Provision a second Auth user, grant an operator membership, then run one real operator-to-founder maker-checker cycle in test mode.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
