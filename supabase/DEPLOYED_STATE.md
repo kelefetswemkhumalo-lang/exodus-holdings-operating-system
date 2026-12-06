@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 55 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 56 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -65,7 +65,8 @@ All 55 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 53 | 20261206154227 | `ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1` | 14,437 |
 | 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
 | 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
-| **Total** | **55 migrations** | **55/55 exact** | **629,545** |
+| 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
+| **Total** | **56 migrations** | **56/56 exact** | **631,883** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -258,3 +259,10 @@ Capability evolution is proposal-only: role updates require task-linked evidence
 - Chief of Staff is instructed to classify directives as single-department or cross-functional and decompose them into work packages for entity-assigned specialists with explicit ownership and dependencies.
 - No task-level department column or new RPC field was added. The existing version 1.0 plan JSON and database schema remain unchanged. Department adaptation is carried in the source-controlled profile, work packet and task objective/handoff.
 - The static verifier now checks all 15 role-to-department mappings, department definitions and Chief of Staff cross-functional adaptation. This verifier has not yet been executed natively under Node 22.
+
+## Governance transition MFA hardening — 6 December 2026
+
+Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` updates the internal task-transition RPC so that every generic task-state transition requires AAL2 whenever `require_mfa_for_governance` is ON. A missing control row fails closed. Dedicated founder-only paths remain responsible for `WAITING FOR FOUNDER` and `COMPLETED`; the existing task FSM continues to validate legal state transitions and dependencies.
+
+A rollback-free, non-mutating claim test exercised the public transition RPC with a synthetic AAL1 founder claim and confirmed `MFA_AAL2_REQUIRED` before task lookup. A synthetic AAL2 claim reached task lookup and returned `TASK_NOT_FOUND` for a random non-existent UUID. No task row, control, audit record or production business record was changed by this check. The migration is archived exactly as applied; no task or execution control was activated.
+
