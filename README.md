@@ -58,6 +58,8 @@ Current commissioning state: the lane activation switches remain OFF. The founde
 
 Maker-checker prerequisite: Supabase currently has one Auth user, the group founder. A separate pre-provisioned operator Auth user is required for independent execution/review. The founder can grant that existing user an operator or other permitted non-founder role from the Governance access desk; EHOS deliberately does not create accounts or allow self-signup. The operator performs the work and the founder verifies/approves it.
 
+Detailed run-state, kill-switch and activation procedure: see [the R0 manual execution lane specification](docs/ZERO_COST_MANUAL_EXECUTION_LANE_2026-12-06.md).
+
 ## Current live operating state
 
 - Companies: 4; specialist-role definitions: 14.
