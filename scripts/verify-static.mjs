@@ -705,6 +705,11 @@ check("Specialist playbooks are not statically published and use founder-AAL2 pr
   assert.match(html, /const refreshGeneration = \+\+dashRefreshGeneration/);
   assert.match(html, /if \(!isCurrentRefresh\(\)\) return/);
   assert.match(html, /if \(!supabase \|\| !workspaceAccess \|\| verifiedAuthSessionGeneration !== authSessionGeneration\) return/);
+  assert.match(html, /if \(session && session\.access_token\)/);
+  assert.match(html, /currentFactorId = null;[\s\S]*pendingFactorId = null;[\s\S]*activeChallengeId = null/);
+  assert.match(html, /taskPendingPayload = null;[\s\S]*taskSubmitting = false;[\s\S]*manualIdempotencyKeys\.clear\(\)/);
+  assert.match(html, /cosPlanPendingPayloads\.clear\(\)[\s\S]*cosPlanSubmitting\.clear\(\)[\s\S]*manualExecutionBusy\.clear\(\)/);
+  assert.match(html, /manualExecutionState = \{\s*globalPaused:true, intakeEnabled:false, manualEnabled:false,[\s\S]*financeMutationsEnabled:true/);
   assert.doesNotMatch(html, /specialist-operating-profiles\.json/);
 });
 
