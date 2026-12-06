@@ -128,6 +128,9 @@ check("Governed workflow writes use only the approved RPC contracts", () => {
   const rpcNames = [...html.matchAll(/supabase\.rpc\("([^"]+)"/g)].map((match) => match[1]).sort();
   assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval", "ehos_submit_for_founder", "ehos_transition_task", "ehos_verify_evidence"].sort());
   assert.match(html, /p_idempotency_key:\s*taskIdempotencyKey/);
+  assert.match(html, /invalidateTaskConfirmation/);
+  assert.match(html, /for \(const fieldId of \["taskCompany","taskAgent","taskPriority","taskInstruction"\]\)/);
+  assert.match(html, /if \(blockers\.length\) \$\("taskConfirm"\)\.checked = false/);
   assert.match(html, /let taskPendingPayload = null/);
   assert.match(html, /taskPendingPayload = Object\.freeze\(/);
   assert.match(html, /supabase\.rpc\("ehos_create_task",\s*payload\)/);
