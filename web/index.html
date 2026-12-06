@@ -63,6 +63,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 .dash-action-status{font-size:12px;white-space:pre-wrap;color:var(--muted);margin-top:10px}
 .dash-action-status.good{color:var(--green)}.dash-action-status.error{color:var(--red)}.dash-action-status.warn{color:var(--amber)}
 @media(min-width:620px){.dash-form-grid.two{grid-template-columns:1fr 1fr}}
+.dash-evidence-form{background:#0b1728;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.dash-evidence-form label{margin-top:10px}
+.dash-evidence-form input:not([type=checkbox]),.dash-evidence-form select,.dash-evidence-form textarea{display:block;width:100%;border:1px solid #435570;background:#091625;color:var(--text);border-radius:10px;padding:11px;font:inherit;font-size:13px;min-width:0}
+.dash-evidence-form textarea{min-height:84px;resize:vertical}
+.dash-evidence-form input:focus,.dash-evidence-form select:focus,.dash-evidence-form textarea:focus{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 </head>
 <body><main>
@@ -217,6 +222,20 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
       <div id="taskIntakeStatus" class="dash-action-status" role="status" aria-live="polite">Checking live controls and founder assurance…</div>
     </div>
     <div class="dash-card"><h3>Tasks</h3><div id="dashTasks"><div class="dash-empty">Loading task records…</div></div></div>
+    <div class="dash-evidence-form" id="evidenceIntakeCard">
+      <h3>Evidence submission · governed RPC</h3>
+      <p class="dash-callout">Submit a source reference or attestation against an open task. Submission creates a PENDING evidence record; it does not verify the evidence or complete the task. The original submitter cannot independently verify their own evidence.</p>
+      <label for="evidenceTask">Open task</label><select id="evidenceTask" disabled><option value="">No eligible open task available</option></select>
+      <label for="evidenceType">Evidence type</label><select id="evidenceType" disabled><option value="DOCUMENT">Document reference</option><option value="URL">Web URL</option><option value="DATASET">Dataset</option><option value="SYSTEM_LOG">System log</option><option value="HUMAN_ATTESTATION">Human attestation</option><option value="OTHER">Other</option></select>
+      <label for="evidenceDescription">What does this evidence establish?</label><textarea id="evidenceDescription" maxlength="2000" minlength="5" placeholder="Describe the source, its relevance and what should be independently checked…" disabled></textarea>
+      <label for="evidenceSource">HTTPS source URL (optional)</label><input id="evidenceSource" type="url" inputmode="url" placeholder="https://…" disabled>
+      <label for="evidenceSha256">SHA-256 digest (optional)</label><input id="evidenceSha256" type="text" maxlength="64" autocomplete="off" placeholder="64 lowercase hexadecimal characters" disabled>
+      <label class="dash-confirm"><input type="checkbox" id="evidenceConfirm" disabled><span>I confirm this is relevant to the selected task and I am submitting it for independent verification, not declaring it verified.</span></label>
+      <button id="evidenceSubmit" disabled>Submit evidence for verification</button>
+      <div id="evidenceStatus" class="dash-workflow-status" role="status" aria-live="polite">Checking open tasks and founder session…</div>
+    </div>
+    <div class="dash-card"><h3>Evidence register</h3><div id="dashEvidence"><div class="dash-empty">Loading evidence records…</div></div></div>
+
     <div class="dash-card"><h3>Approval requests</h3><div id="dashApprovals"><div class="dash-empty">Loading approval records…</div></div></div>
     <div class="dash-card"><h3>Exceptions</h3><div id="dashExceptions"><div class="dash-empty">Loading exception records…</div></div></div>
   </div>
@@ -340,8 +359,99 @@ function dashUnavailable(containerId, error) {
 let dashRefreshing = false;
 let founderAal = "unknown";
 let founderIsActive = false;
+let evidenceSubmitting = false;
 let taskIdempotencyKey = null;
 let taskSubmitting = false;
+function setEvidenceStatus(message, kind = "") {
+  const node = $("evidenceStatus");
+  node.textContent = message;
+  node.className = "dash-workflow-status " + kind;
+}
+function updateEvidenceIntake(tasks, companies, error) {
+  const select = $("evidenceTask");
+  const previous = select.value;
+  const openTasks = (tasks || []).filter(task => !["COMPLETED","CANCELLED"].includes(String(task.status || "").toUpperCase()));
+  const companyNames = new Map((companies || []).map(company=>[company.id,company.name]));
+  dashPopulateSelect(
+    select, openTasks, task=>task.id,
+    task=>(companyNames.get(task.company_id)||"Entity")+" · "+(task.title||"Untitled task")+" · "+task.status,
+    error ? "Task list unavailable" : "No open task available", previous
+  );
+  const available = founderAal === "aal2" && founderIsActive && !error && openTasks.length>0 && !evidenceSubmitting;
+  select.disabled = !available;
+  $("evidenceType").disabled = !available;
+  $("evidenceDescription").disabled = !available;
+  $("evidenceSource").disabled = !available;
+  $("evidenceSha256").disabled = !available;
+  $("evidenceConfirm").disabled = !available;
+  $("evidenceSubmit").disabled = !available || !$("evidenceConfirm").checked;
+  if (error) setEvidenceStatus("Evidence intake is unavailable because the task list could not be verified.","warn");
+  else if (founderAal !== "aal2" || !founderIsActive) setEvidenceStatus("An active Exodus founder membership and AAL2 session are required.","warn");
+  else if (!openTasks.length) setEvidenceStatus("No open tasks are visible. Evidence intake becomes available when an eligible task exists.","warn");
+  else setEvidenceStatus("Evidence is submitted as PENDING and requires independent verification. Submission does not change task status.");
+}
+function renderEvidenceRegister(items, error) {
+  if (error) { dashUnavailable("dashEvidence",error); return; }
+  const ordered=(items||[]).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  dashRows("dashEvidence",ordered,
+    x=>x.evidence_type+" · "+x.description,
+    x=>"Task "+x.task_id+" · "+dashDate(x.created_at)+(x.sha256_hex?" · SHA-256 attached":" · No digest attached"),
+    x=>x.verification_status,
+    "No evidence records are visible in this scope."
+  );
+}
+async function submitEvidence() {
+  if (evidenceSubmitting) return;
+  const taskId=$("evidenceTask").value;
+  const evidenceType=$("evidenceType").value;
+  const description=$("evidenceDescription").value.trim();
+  const sourceUri=$("evidenceSource").value.trim() || null;
+  const shaInput=$("evidenceSha256").value.trim();
+  const sha256=shaInput ? shaInput.toLowerCase() : null;
+  if (!founderIsActive || founderAal !== "aal2") {
+    setEvidenceStatus("Submission blocked: active Exodus founder membership and AAL2 are required.","error");
+    return;
+  }
+  if (!taskId || description.length<5 || description.length>2000 || !$("evidenceConfirm").checked) {
+    setEvidenceStatus("Select an open task, provide a meaningful description and confirm the submission.","warn");
+    return;
+  }
+  if (sourceUri && !/^https:\/\/[^\s]+$/i.test(sourceUri)) {
+    setEvidenceStatus("Evidence source URL must use HTTPS.","error");
+    return;
+  }
+  if (sha256 && !/^[0-9a-f]{64}$/.test(sha256)) {
+    setEvidenceStatus("SHA-256 must contain exactly 64 hexadecimal characters.","error");
+    return;
+  }
+  evidenceSubmitting=true;
+  $("evidenceSubmit").disabled=true;
+  $("evidenceSubmit").textContent="Submitting…";
+  setEvidenceStatus("Submitting evidence through the governed database RPC…");
+  try {
+    const {data,error}=await supabase.rpc("ehos_add_evidence",{
+      p_task_id:taskId,
+      p_evidence_type:evidenceType,
+      p_description:description,
+      p_source_uri:sourceUri,
+      p_sha256_hex:sha256
+    });
+    if(error) throw error;
+    if(!data || data.ok!==true || !data.evidence_id) throw new Error("Unexpected evidence RPC response. Refresh the evidence register before retrying.");
+    setEvidenceStatus("Evidence recorded as "+(data.verification_status||"PENDING")+". Evidence ID: "+data.evidence_id+". It has not been verified and does not complete the task.","good");
+    $("evidenceDescription").value="";
+    $("evidenceSource").value="";
+    $("evidenceSha256").value="";
+    $("evidenceConfirm").checked=false;
+  } catch(error) {
+    setEvidenceStatus("Evidence was not confirmed as recorded: "+String(error?.message||error)+". Refresh the evidence register before attempting another submission.","error");
+  } finally {
+    evidenceSubmitting=false;
+    $("evidenceSubmit").textContent="Submit evidence for verification";
+    await refreshDashboard();
+  }
+}
+
 function setTaskIntakeStatus(message, kind = "") {
   const node = $("taskIntakeStatus");
   node.textContent = message;
@@ -467,7 +577,8 @@ async function refreshDashboard() {
       ["companies","ehos_companies","id,slug,name,entity_type,is_active,is_paused,created_at","name",false,100],
       ["agents","ehos_agents","agent_number,code,name,purpose,is_enabled,is_paused","agent_number",true,100],
       ["tasks","ehos_tasks","id,company_id,title,priority,status,created_at,updated_at","created_at",false,100],
-      ["approvals","ehos_approval_requests","id,company_id,proposal_summary,why_required,unresolved_risks,status,created_at","created_at",false,100],
+      ["approvals","ehos_approval_requests","id,company_id,task_id,proposed_by_user_id,proposal_summary,why_required,unresolved_risks,status,decided_by_user_id,decided_at,created_at","created_at",false,100],
+      ["evidence","ehos_evidence_items","id,company_id,task_id,submitted_by,evidence_type,source_uri,sha256_hex,description,verification_status,verified_by,verified_at,created_at","created_at",false,100],
       ["exceptions","ehos_exceptions","id,company_id,category,severity,status,description,created_at","created_at",false,100],
       ["gates","ehos_release_gates","gate_code,title,status,evidence_reference,verified_at,notes","gate_code",true,100],
       ["controls","ehos_system_controls","key,enabled,description,updated_at","key",true,100],
@@ -482,7 +593,7 @@ async function refreshDashboard() {
     const data = Object.fromEntries(results);
     const rows = (key) => data[key]?.rows;
     const err = (key) => data[key]?.error;
-    const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),
+    const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
       exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
       runs=rows("runs"),audit=rows("audit");
 
@@ -545,6 +656,8 @@ async function refreshDashboard() {
     else dashRows("dashTasks",tasks,x=>x.title,x=>(x.priority||"Priority not set")+" · "+dashDate(x.created_at),x=>x.status,"No task records are visible in this scope.");
     if(err("approvals"))dashUnavailable("dashApprovals",err("approvals"));
     else dashRows("dashApprovals",approvals,x=>x.proposal_summary,x=>x.why_required+" · "+dashDate(x.created_at),x=>x.status,"No approval requests are visible in this scope.");
+    updateEvidenceIntake(tasks,companies,err("tasks"));
+    renderEvidenceRegister(evidence,err("evidence"));
     if(err("exceptions"))dashUnavailable("dashExceptions",err("exceptions"));
     else dashRows("dashExceptions",exceptions,x=>x.category+" · "+x.description,x=>x.severity+" · "+dashDate(x.created_at),x=>x.status,"No exceptions are visible in this scope.");
     if(err("audit"))dashUnavailable("dashAuditPreview",err("audit"));
@@ -885,6 +998,8 @@ async function boot() {
   $("dashRefresh").addEventListener("click", refreshDashboard);
   $("taskConfirm").addEventListener("change", () => $("taskSubmit").disabled = !$("taskConfirm").checked || $("taskInstruction").disabled);
   $("taskSubmit").addEventListener("click", submitGuardedTask);
+  $("evidenceConfirm").addEventListener("change",()=>{$("evidenceSubmit").disabled=!$("evidenceConfirm").checked||$("evidenceDescription").disabled;});
+  $("evidenceSubmit").addEventListener("click",submitEvidence);
   $("sendLink").addEventListener("click", signIn);
   $("enroll").addEventListener("click", enrollTotp);
   $("replacePending").addEventListener("click", enrollTotp);
