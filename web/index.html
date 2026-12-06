@@ -1125,6 +1125,100 @@ async function submitGuardedTask() {
   }
 }
 
+function renderMembershipDesk(rows,companies,error) {
+  const card=$("memberAccessCard");
+  if(!card)return;
+  show("memberAccessCard",founderIsActive);
+  if(!founderIsActive)return;
+  const select=$("memberCompany");
+  const previous=select.value;
+  const activeCompanies=(companies||[]).filter(company=>company.is_active);
+  dashPopulateSelect(select,activeCompanies,row=>row.id,row=>row.name,"No active company visible",previous);
+  const authorised=founderAal==="aal2";
+  select.disabled=!authorised||!activeCompanies.length;
+  $("memberEmail").disabled=!authorised;
+  $("memberRole").disabled=!authorised;
+  $("memberReason").disabled=!authorised;
+  $("memberGrant").disabled=!authorised||!activeCompanies.length;
+  if(!authorised)$("memberStatus").textContent="Founder AAL2 is required to grant or revoke memberships.";
+  else if(error)$("memberStatus").textContent="Membership register unavailable: "+error;
+  else $("memberStatus").textContent="Grant access only to a pre-provisioned Auth user. No email invitation or user creation is performed.";
+  if(error){dashUnavailable("dashMembershipList",error);return;}
+  if(!rows||!rows.length){$("dashMembershipList").innerHTML='<div class="dash-empty">No visible membership records.</div>';return;}
+  const companyNames=new Map((companies||[]).map(row=>[row.id,row.name]));
+  $("dashMembershipList").innerHTML=rows.slice().sort((a,b)=>
+    String(a.company_id).localeCompare(String(b.company_id))||String(a.role_code).localeCompare(String(b.role_code))
+  ).map(row=>{
+    const id=dashEscape(row.id);
+    const company=dashEscape(companyNames.get(row.company_id)||row.company_id);
+    const user=dashEscape(String(row.user_id||""));
+    const role=dashEscape(row.role_code);
+    const active=!!row.is_active;
+    const canRevoke=authorised&&active&&row.role_code!=="founder";
+    return '<div class="dash-membership-row" data-membership="'+id+'">'+
+      '<div class="dash-row-title">'+company+' · '+role+'</div>'+
+      '<div class="dash-row-meta">Auth user '+user.slice(0,8)+'… · '+(active?"ACTIVE":"INACTIVE")+' · Granted '+dashEscape(dashDate(row.created_at))+'</div>'+
+      (canRevoke?'<button type="button" class="secondary" data-membership-revoke="'+id+'">Revoke membership</button>':"")+
+      '</div>';
+  }).join("");
+  $("dashMembershipList").querySelectorAll("button[data-membership-revoke]").forEach(button=>{
+    button.addEventListener("click",()=>revokeCompanyMembership(button.dataset.membershipRevoke));
+  });
+}
+async function grantCompanyMembership() {
+  if(!founderIsActive||founderAal!=="aal2") {
+    $("memberStatus").textContent="Only the group founder with AAL2 can grant company access.";return;
+  }
+  const companyId=$("memberCompany").value;
+  const email=$("memberEmail").value.trim().toLowerCase();
+  const role=$("memberRole").value;
+  const reason=$("memberReason").value.trim();
+  if(!companyId||!/^\S+@\S+\.\S+$/.test(email)||!["operator","company_admin","finance_readonly","auditor","viewer"].includes(role)||reason.length<10||reason.length>1000) {
+    $("memberStatus").textContent="Select a company, enter an existing Auth email, choose a permitted non-founder role and provide a reason of at least ten characters.";return;
+  }
+  $("memberGrant").disabled=true;
+  $("memberGrant").textContent="Granting…";
+  $("memberStatus").textContent="Checking the pre-provisioned Auth user and recording the founder-authorised membership…";
+  try{
+    const {data,error}=await supabase.rpc("ehos_grant_company_membership",{
+      p_company_id:companyId,p_email:email,p_role_code:role,p_reason:reason
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true||!data.membership_id)throw new Error("Unexpected membership grant response.");
+    $("memberStatus").textContent="Membership granted: "+data.email+" · "+data.role_code+". The user must sign in with the same email; no invitation was sent.";
+    $("memberEmail").value="";
+    $("memberReason").value="";
+  }catch(error){
+    const raw=String(error?.message||error);
+    const message=raw.includes("AUTH_USER_NOT_PROVISIONED")
+      ?"That email is not present in Supabase Auth yet. A founder must first provision the user in Auth; this EHOS control does not create accounts."
+      :raw;
+    $("memberStatus").textContent="Membership not granted: "+message;
+  }finally{
+    $("memberGrant").disabled=false;
+    $("memberGrant").textContent="Grant company membership";
+    await refreshDashboard();
+  }
+}
+async function revokeCompanyMembership(membershipId) {
+  if(!founderIsActive||founderAal!=="aal2"){ $("memberStatus").textContent="Founder AAL2 required.";return; }
+  const reason=$("memberReason").value.trim();
+  if(reason.length<10||reason.length>1000){$("memberStatus").textContent="Enter a revocation reason of at least ten characters in the reason field, then retry.";return;}
+  const button=$("dashMembershipList").querySelector('[data-membership-revoke="'+membershipId+'"]');
+  if(button){button.disabled=true;button.textContent="Revoking…";}
+  try{
+    const {data,error}=await supabase.rpc("ehos_revoke_company_membership",{
+      p_membership_id:membershipId,p_reason:reason
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true)throw new Error("Unexpected membership revocation response.");
+    $("memberStatus").textContent=data.changed===false?"Membership was already inactive.":"Membership revoked and audit event recorded.";
+    $("memberReason").value="";
+  }catch(error){
+    $("memberStatus").textContent="Membership revocation not confirmed: "+String(error?.message||error);
+  }finally{await refreshDashboard();}
+}
+
 async function refreshDashboard() {
   if (!supabase || dashRefreshing) return;
   dashRefreshing = true;
@@ -1141,7 +1235,8 @@ async function refreshDashboard() {
       ["gates","ehos_release_gates","gate_code,title,status,evidence_reference,verified_at,notes","gate_code",true,100],
       ["controls","ehos_system_controls","key,enabled,description,updated_at","key",true,100],
       ["flags","ehos_feature_flags","key,enabled,description,updated_at","key",true,100],
-      ["runs","ehos_agent_runs","id,company_id,task_id,agent_number,provider,model_name,run_role,status,verification_status,latency_ms,error_code,created_at","created_at",false,50],
+      ["runs","ehos_agent_runs","id,company_id,task_id,agent_number,provider,model_name,run_role,status,verification_status,latency_ms,error_code,error_message,started_at,ended_at,created_at,execution_mode,claimed_by_user_id,idempotency_key,heartbeat_at,lease_expires_at,result_summary,result_sha256,declared_cost_zar,zero_cost_attested,metering_status","created_at",false,100],
+      ["memberships","ehos_memberships","id,company_id,user_id,role_code,is_active,created_at","created_at",false,200],
       ["audit","ehos_audit_events","id,chain_seq,event_type,entity_table,created_at,company_id","chain_seq",false,10]
     ];
     const results = await Promise.all(specs.map(async ([key,table,columns,order,ascending,limit]) => {
@@ -1153,7 +1248,11 @@ async function refreshDashboard() {
     const err = (key) => data[key]?.error;
     const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
       exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
-      runs=rows("runs"),audit=rows("audit");
+      runs=rows("runs"),memberships=rows("memberships"),audit=rows("audit");
+    dashboardCompanies=companies||[];
+    dashboardAgents=agents||[];
+    dashboardTasks=tasks||[];
+    dashboardRuns=runs||[];
 
     dashCount("statCompanies",companies?.filter(x=>x.is_active).length,!!err("companies"));
     dashCount("statAgents",agents?.length,!!err("agents"));
@@ -1177,7 +1276,12 @@ async function refreshDashboard() {
       if(item.key==="ai_execution_enabled") return item.enabled?"ON":"OFF";
       return item.enabled?"ENABLED":"DISABLED";
     };
-    updateTaskIntake(companies,agents,controls,{companies:err("companies"),agents:err("agents"),controls:err("controls")});
+    updateTaskIntake(companies,agents,controls,flags,{companies:err("companies"),agents:err("agents"),controls:err("controls"),flags:err("flags")});
+    const manualStatus=$("dashManualExecutionStatus");
+    if(manualStatus){
+      const state=manualExecutionState;
+      manualStatus.textContent="Global pause: "+(state.globalPaused?"ON":"OFF")+" · Task intake: "+(state.intakeEnabled?"ON":"OFF")+" · Manual lane: "+(state.manualEnabled?"ON":"OFF")+" · AI/API execution: "+(state.aiEnabled?"ON — BLOCKED":"OFF")+" · AI provider flag: "+(state.aiProviderEnabled?"ON — BLOCKED":"OFF")+" · External integrations: "+(state.integrationPaused?"PAUSED":"NOT PAUSED")+". Manual execution requires global pause OFF, task intake ON, manual lane ON, AAL2 and an authorised operator. No external API is called.";
+    }
     if(err("controls")) { dashUnavailable("dashControls",err("controls")); dashUnavailable("dashControlsFull",err("controls")); }
     else {
       const markup=controls.map(x=>'<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(controlLabel(x.key))+'</div></div>'+dashPill(controlValue(x))+'</div>').join("");
@@ -1197,7 +1301,8 @@ async function refreshDashboard() {
     if(err("agents"))dashUnavailable("dashAgents",err("agents"));
     else dashRows("dashAgents",agents,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,x=>x.code+" — "+x.purpose,x=>x.is_paused?"PAUSED":x.is_enabled?"CONFIGURED":"DISABLED","No specialist-role definitions are visible.");
     if(err("runs"))dashUnavailable("dashAgentRuns",err("runs"));
-    else dashRows("dashAgentRuns",runs,x=>"Run · agent "+x.agent_number,x=>x.run_role+" · "+(x.provider||"provider not recorded")+" · "+dashDate(x.created_at),x=>x.status,"No agent runs are recorded in the visible scope. This is consistent with the AI execution pause.");
+    else dashRows("dashAgentRuns",runs,x=>"Run · agent "+x.agent_number,x=>(x.execution_mode||"AI_API")+" · "+(x.claimed_by_user_id===founderUserId?"claimed by you":"operator claim")+" · "+dashDate(x.created_at),x=>x.status,"No agent runs are recorded in the visible scope.");
+    renderMembershipDesk(memberships,companies,err("memberships"));
     if(err("gates")) {
       dashUnavailable("dashGates",err("gates"));
       dashUnavailable("dashGateSummary",err("gates"));
@@ -1210,7 +1315,7 @@ async function refreshDashboard() {
     }
     if(err("flags"))dashUnavailable("dashFlags",err("flags"));
     else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
-    renderTaskQueue(tasks,agents,err("tasks"));
+    renderTaskQueue(tasks,agents,runs,err("tasks"));
     renderApprovalDesk(approvals,err("approvals"));
     updateEvidenceIntake(tasks,companies,err("tasks"));
     renderEvidenceRegister(evidence,err("evidence"));
