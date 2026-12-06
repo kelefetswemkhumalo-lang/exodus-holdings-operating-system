@@ -696,8 +696,15 @@ check("Specialist playbooks are not statically published and use founder-AAL2 pr
   assert.match(html, /specialistOperatingStandardPromise === requestPromise/);
   assert.match(html, /\.finally\(\(\) => \{[\s\S]*?Each later packet rebuild rechecks current server-side membership\/AAL2[\s\S]*?invalidateSpecialistOperatingStandard\(\)/);
   assert.match(databaseTypes, /ehos_get_specialist_operating_standard:\s*\{\s*Args: Record<PropertyKey, never>\s*Returns: Json\s*\}/);
-  assert.match(html, /supabase\.auth\.onAuthStateChange\(\(event, session\) => \{\s*\/\/ The specialist standard is privileged in-memory data[\s\S]*?invalidateSpecialistOperatingStandard\(\)/);
+  assert.match(html, /supabase\.auth\.onAuthStateChange\(\(event, session\) => \{\s*\/\/ Invalidate every session-derived permission[\s\S]*?const eventGeneration = \+\+authSessionGeneration[\s\S]*?invalidateSpecialistOperatingStandard\(\)/);
   assert.match(html, /async function signOut\(\)[\s\S]*?invalidateSpecialistOperatingStandard\(\)/);
+  assert.match(html, /verifiedAuthSessionGeneration !== authSessionGeneration/);
+  assert.match(html, /authSessionGeneration !== requestingAuthGeneration/);
+  assert.match(html, /const renderGeneration = \+\+renderSessionGeneration/);
+  assert.match(html, /if \(!isCurrentSessionRender\(\)\) return/);
+  assert.match(html, /const refreshGeneration = \+\+dashRefreshGeneration/);
+  assert.match(html, /if \(!isCurrentRefresh\(\)\) return/);
+  assert.match(html, /if \(!supabase \|\| !workspaceAccess \|\| verifiedAuthSessionGeneration !== authSessionGeneration\) return/);
   assert.doesNotMatch(html, /specialist-operating-profiles\.json/);
 });
 
