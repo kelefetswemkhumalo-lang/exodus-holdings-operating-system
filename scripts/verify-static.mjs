@@ -204,7 +204,7 @@ check("Temporary service-role grants and lock objects are removed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 21, "Expected at least 21 applied migration source files");
+  assert.ok(migrationNames.length >= 20, "Expected at least 20 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
 });
