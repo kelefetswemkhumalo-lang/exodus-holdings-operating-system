@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainIndexRlsMigration, quickcheckRefreshMigration, taskTransitionMfaMigration, specialistOperatingProfilesSource, specialistOperatingStandardDoc] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainIndexRlsMigration, quickcheckRefreshMigration, taskTransitionMfaMigration, taskTransitionReasonMigration, specialistOperatingProfilesSource, specialistOperatingStandardDoc] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -47,6 +47,7 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"),
   read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"),
   read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
+  read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
   read("../web/specialist-operating-profiles.json"),
   read("../docs/SPECIALIST_OPERATING_STANDARD.md")
 ]);
@@ -524,11 +525,18 @@ check("Governance task transitions enforce configured AAL2 at the database bound
   assert.match(taskTransitionMfaMigration, /v_mfa_required IS DISTINCT FROM false/);
   assert.match(taskTransitionMfaMigration, /NOT private\.ehos_mfa_satisfied\(\)/);
   assert.match(taskTransitionMfaMigration, /MFA_AAL2_REQUIRED/);
+  assert.match(taskTransitionReasonMigration, /p_reason IS NULL/);
+  assert.match(taskTransitionReasonMigration, /length\(btrim\(p_reason\)\)<5/);
+  assert.match(taskTransitionReasonMigration, /length\(p_reason\)>1000/);
+  assert.match(taskTransitionReasonMigration, /VALID_TRANSITION_REASON_REQUIRED/);
+  assert.match(taskTransitionReasonMigration, /\x27reason\x27,btrim\(p_reason\)/);
   assert.match(html, /customerMessagingEnabled:flagMap\.get\("external_customer_messaging"\)!==false/);
   assert.match(html, /financeMutationsEnabled:flagMap\.get\("finance_mutations"\)!==false/);
   assert.match(html, /manualExecutionState\.integrationPaused/);
   assert.match(html, /manualExecutionState\.customerMessagingEnabled/);
   assert.match(html, /manualExecutionState\.financeMutationsEnabled/);
+  assert.match(html, /flagMap\.get\("external_customer_messaging"\)!==false\)blockers\.push\("External customer messaging must remain disabled\."/);
+  assert.match(html, /flagMap\.get\("finance_mutations"\)!==false\)blockers\.push\("Finance mutations must remain disabled\."/);
 });
 
 check("Chief of Staff task release rechecks all kill switches and dependency completion", () => {
@@ -587,7 +595,7 @@ check("Current foundation diagnostics and audit-head controls match the deployed
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 56, "Expected exactly 56 applied production migration files");
+  assert.equal(migrationNames.length, 57, "Expected exactly 57 applied production migration files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -624,8 +632,9 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"));
   assert.ok(migrationNames.includes("20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"));
   assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
-  assert.match(deployedState, /56\/56 exact/);
-  assert.match(deployedState, /631,883/);
+  assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
+  assert.match(deployedState, /57\/57 exact/);
+  assert.match(deployedState, /634,245/);
   assert.match(deployedState, /33 EHOS public tables/);
   assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
   assert.match(deployedState, /33 SELECT RLS policies/);
