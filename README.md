@@ -22,7 +22,7 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 24/24 production migration SQL files exact-match the Supabase migration ledger: 176,255 SQL characters.
+- 25/25 production migration SQL files exact-match the Supabase migration ledger: 177,405 SQL characters.
 
 These are scoped commissioning results, not a penetration-test report or production certification.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
@@ -58,7 +58,7 @@ No direct table INSERT/UPDATE/DELETE methods are exposed. There is no UI action 
 
 ## Public diagnostic boundary
 
-The public health endpoint returns only a minimal service status. It no longer exposes company, user or agent counts, audit details, diagnostic check results or execution-control values. Neither `anon` nor `authenticated` can execute the detailed quick-check RPC or its internal helper; only database-owner operations retain that path. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The public health endpoint returns only a minimal service status. The detailed audit-chain verifier is restricted to the group founder with AAL2; its raw internal helper is not callable by API roles. It no longer exposes company, user or agent counts, audit details, diagnostic check results or execution-control values. Neither `anon` nor `authenticated` can execute the detailed quick-check RPC or its internal helper; only database-owner operations retain that path. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 The Supabase advisor still flags `private.ehos_audit_chain_head` because RLS is disabled. A catalogue check found no direct anon/authenticated table DML or SELECT privileges, but private-schema API exposure has not been conclusively confirmed. Do not enable RLS without first completing the audit-chain function/access review and defining the correct policy.
 
@@ -77,7 +77,7 @@ The database contains 14 configured specialist roles. They are not live autonomo
 ## Source and verification
 
 - `web/index.html` — Founder Gateway and governed command workspace.
-- `supabase/migrations/` — 24 production-applied SQL payloads exact-matched to the production migration ledger.
+- `supabase/migrations/` — 25 production-applied SQL payloads exact-matched to the production migration ledger.
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.
@@ -93,7 +93,7 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 24 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 25 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
 3. Exercise all six governed workflow actions with separate test identities and isolated fixtures before live operational use.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
