@@ -186,9 +186,21 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
   </nav>
 
   <div id="dash-overview" class="dash-view">
+    <div class="dash-card" id="chiefOfStaffInbox">
+      <div class="dash-kicker">FOUNDER COMMAND CHANNEL</div>
+      <h3 style="font-size:18px;margin-top:5px">Message your Chief of Staff</h3>
+      <p class="dash-callout">Send one group-level or venture-specific instruction to the central Chief of Staff. It enters the governed command queue and is assigned to the Chief of Staff role. The current R0 lane is human-bridged: this records the directive; it does not call an AI API or autonomously delegate or execute work.</p>
+      <label for="cosCompany">Where should the instruction be applied?</label>
+      <select id="cosCompany" disabled><option value="">Loading group entities…</option></select>
+      <label for="cosInstruction">Your instruction</label>
+      <textarea id="cosInstruction" maxlength="10000" minlength="5" placeholder="Tell the Chief of Staff the outcome you expect, the deadline or priority, relevant constraints and what a successful result must look like…" disabled></textarea>
+      <label class="dash-confirm"><input type="checkbox" id="cosConfirm" disabled><span>I confirm this is a work directive for the selected Exodus entity. I understand it will be recorded in the queue and will not, by itself, authorise spending, customer contact, legal commitments, regulated decisions or external system changes.</span></label>
+      <button id="cosSubmit" disabled>Send instruction to Chief of Staff</button>
+      <div id="cosStatus" class="dash-action-status" role="status" aria-live="polite">Checking founder assurance and system controls…</div>
+    </div>
     <div class="dash-grid">
       <div class="dash-stat"><strong id="statCompanies">—</strong><span>Visible company records</span><small>RLS-scoped</small></div>
-      <div class="dash-stat"><strong id="statAgents">—</strong><span>Configured specialist roles</span><small>Definitions, not live workers</small></div>
+      <div class="dash-stat"><strong id="statAgents">—</strong><span>Configured workforce roles</span><small>Definitions, not live workers</small></div>
       <div class="dash-stat"><strong id="statTasks">—</strong><span>Visible tasks</span><small>Current database records</small></div>
       <div class="dash-stat"><strong id="statApprovals">—</strong><span>Pending approvals</span><small>Current database records</small></div>
     </div>
@@ -220,7 +232,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 
   <div id="dash-workforce" class="dash-view hidden">
     <h2 class="dash-section-title">Specialist workforce registry</h2>
-    <div class="dash-callout">The registry describes the 14 configured roles. It does not claim these roles are running AI agents. Runtime execution remains disabled globally.</div>
+    <div class="dash-callout">The registry describes the 15 configured roles, including the group Chief of Staff. Each operating venture has a dedicated assignment register. These are configured roles, not autonomous workers. Runtime execution remains disabled globally.</div>
     <div id="dashAgents"><div class="dash-empty">Loading agent definitions…</div></div>
     <div id="dashAgentRuns"><div class="dash-empty">Loading execution history…</div></div>
     <div class="dash-card"><h3>Execution model</h3><div id="dashManualExecutionStatus" class="dash-callout">The manual zero-cost execution lane is being checked…</div><p class="dash-small-note">This is a human-bridged execution model. EHOS does not call model APIs or run unattended agents. An authorised operator claims work, uses a manually operated free interface without sending EHOS data or paying for usage, then returns a result for independent review.</p></div>
@@ -268,8 +280,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
   <div id="dash-operations" class="dash-view hidden">
     <h2 class="dash-section-title">Operational queues</h2>
     <div class="dash-card" id="taskIntakeCard">
-      <h3>Task intake · governed RPC</h3>
-      <p class="dash-callout">This form uses <code>ehos_create_task</code>; it does not write directly to tables. The database independently enforces founder identity, AAL2, company membership, workspace readiness, idempotency and every kill switch. Creating a task does not start an AI worker.</p>
+      <h3>Direct specialist assignment · advanced</h3>
+      <p class="dash-callout">Use this advanced route only when you know which specialist should receive a task. Normal instructions should go through the Chief of Staff command channel on Overview. This form uses <code>ehos_create_task</code>; creating a task does not start an AI worker.</p>
       <div class="dash-form-grid two">
         <div><label for="taskCompany">Entity / company</label><select id="taskCompany" disabled><option value="">Loading permitted entities…</option></select></div>
         <div><label for="taskAgent">Responsible specialist role</label><select id="taskAgent" disabled><option value="">Loading enabled roles…</option></select></div>
@@ -439,6 +451,8 @@ const workflowSubmittingIds = new Set();
 let taskIdempotencyKey = null;
 let taskPendingPayload = null;
 let taskSubmitting = false;
+let cosPendingPayload = null;
+let cosSubmitting = false;
 const taskWorkflowLocks = new Set();
 function renderApprovalDesk(rows,error) {
   const node=$("dashApprovals");
@@ -1015,7 +1029,7 @@ function dashPopulateSelect(node, rows, valueFn, labelFn, emptyText, previousVal
 function updateTaskIntake(companies, agents, controls, flags, errors) {
   const companySelect=$("taskCompany"),agentSelect=$("taskAgent");
   const previousCompany=companySelect.value,previousAgent=agentSelect.value;
-  const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused);
+  const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused&&x.entity_type!=="TEMPLATE");
   const safeAgents=(agents||[]).filter(x=>x.is_enabled&&!x.is_paused);
   const problem=errors?.companies||errors?.agents||errors?.controls||errors?.flags;
   if(errors?.companies)dashPopulateSelect(companySelect,[],x=>x.id,x=>x.name,"Entity list unavailable");
@@ -1158,6 +1172,103 @@ async function submitGuardedTask() {
     }
   } finally {
     taskSubmitting = false;
+    await refreshDashboard();
+  }
+}
+
+function setCosStatus(message,kind="") {
+  const node=$("cosStatus");
+  if(!node)return;
+  node.textContent=message;
+  node.className="dash-action-status "+kind;
+}
+function updateChiefOfStaffCommand(companies,controls,flags,errors) {
+  const select=$("cosCompany");
+  const previous=select.value;
+  const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused&&x.entity_type!=="TEMPLATE");
+  const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
+  const flagMap=new Map((flags||[]).map(x=>[x.key,Boolean(x.enabled)]));
+  const blockers=[];
+  if(errors?.companies||errors?.controls||errors?.flags)blockers.push("Entity and safety-control registers must be readable before a directive can be submitted.");
+  if(!founderIsActive||founderAal!=="aal2")blockers.push("An authenticated group founder AAL2 session is required.");
+  if(!workspaceCanOperate)blockers.push("Founder command authority has not been verified.");
+  if(controlMap.get("global_pause")!==false)blockers.push("Global pause is ON.");
+  if(controlMap.get("task_intake_enabled")!==true)blockers.push("Task intake is OFF.");
+  if(controlMap.get("manual_execution_enabled")!==true)blockers.push("The manual execution lane is OFF.");
+  if(controlMap.get("integration_pause")!==true)blockers.push("External integrations must remain paused.");
+  if(controlMap.get("ai_execution_enabled")!==false||flagMap.get("ai_provider_execution")!==false)blockers.push("AI provider/API execution must remain OFF in the R0 lane.");
+  if(!safeCompanies.length)blockers.push("No active group or operating venture is available.");
+  if(errors?.companies)dashPopulateSelect(select,[],x=>x.id,x=>x.name,"Entity register unavailable");
+  else dashPopulateSelect(select,safeCompanies,x=>x.id,x=>x.name+" · "+(x.entity_type==="GROUP_PARENT"?"Group":"Venture"),"No active entity available",previous);
+  const fieldsDisabled=!!cosPendingPayload||blockers.length>0||cosSubmitting;
+  select.disabled=fieldsDisabled;
+  $("cosInstruction").disabled=fieldsDisabled;
+  $("cosConfirm").disabled=fieldsDisabled;
+  if(cosPendingPayload){
+    $("cosSubmit").disabled=cosSubmitting||!founderIsActive||founderAal!=="aal2";
+    $("cosSubmit").textContent=cosSubmitting?"Reconciling…":"Retry exact same instruction";
+    setCosStatus("The previous response was uncertain. The original instruction and idempotency key are frozen; retry resends the exact same request.","warn");
+    return;
+  }
+  $("cosSubmit").disabled=fieldsDisabled||!$("cosConfirm").checked;
+  $("cosSubmit").textContent=cosSubmitting?"Sending…":"Send instruction to Chief of Staff";
+  if(blockers.length)setCosStatus(blockers.join("\n"),"warn");
+  else setCosStatus("Command channel ready. Directives are queued for the Chief of Staff role; execution remains manual and requires the founder-controlled lane.","good");
+}
+async function submitChiefOfStaffCommand() {
+  if(cosSubmitting)return;
+  if(!founderIsActive||founderAal!=="aal2"||!workspaceCanOperate){
+    setCosStatus("Submission blocked: verified group founder AAL2 authority is required.","error");return;
+  }
+  if(!cosPendingPayload){
+    if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||
+       manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled||!manualExecutionState.integrationPaused){
+      setCosStatus("The R0 command channel is closed or its safety controls are not in the required state. No directive was sent.","warn");return;
+    }
+    const companyId=$("cosCompany").value;
+    const instruction=$("cosInstruction").value.trim();
+    if(!companyId||instruction.length<5||instruction.length>10000||!$("cosConfirm").checked){
+      setCosStatus("Select an entity, write the required outcome and confirm the instruction before sending.","warn");return;
+    }
+    if(!globalThis.crypto?.randomUUID){
+      setCosStatus("Secure idempotency generation is unavailable in this browser. No request was sent.","error");return;
+    }
+    cosPendingPayload=Object.freeze({
+      p_company_id:companyId,
+      p_instruction:instruction,
+      p_agent_number:15,
+      p_priority:"MEDIUM",
+      p_idempotency_key:globalThis.crypto.randomUUID()
+    });
+  }
+  const payload=cosPendingPayload;
+  cosSubmitting=true;
+  $("cosSubmit").disabled=true;
+  $("cosSubmit").textContent="Sending…";
+  setCosStatus("Submitting the founder directive through the governed task RPC…");
+  try{
+    const {data,error}=await supabase.rpc("ehos_create_task",payload);
+    if(error)throw error;
+    if(!data||(data.created!==true&&data.idempotent_replay!==true))throw new Error("The command RPC did not confirm a task ID.");
+    const task=data.task||{};
+    cosPendingPayload=null;
+    $("cosInstruction").value="";
+    $("cosConfirm").checked=false;
+    setCosStatus((data.idempotent_replay?"Existing command recovered by idempotency replay. ":"Directive received by the Chief of Staff queue. ")+
+      "Task ID: "+(task.id||"not returned")+". This is a recorded directive, not autonomous completion.","good");
+  }catch(error){
+    const raw=String(error?.message||error||"Unknown command intake error");
+    const definitive=["GLOBAL_PAUSE_ACTIVE","TASK_INTAKE_DISABLED","MANUAL_EXECUTION_DISABLED","EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED",
+      "AI_PROVIDER_MODE_MUST_REMAIN_DISABLED_FOR_MANUAL_LANE","AI_PROVIDER_FEATURE_FLAG_MUST_REMAIN_DISABLED",
+      "SPECIALIST_NOT_ASSIGNED_TO_ENTITY","MFA_AAL2_REQUIRED","COMPANY_PAUSED","COMPANY_NOT_FOUND_OR_INACTIVE"];
+    if(definitive.some(code=>raw.includes(code))){
+      cosPendingPayload=null;
+      setCosStatus("Directive not accepted: "+raw+". Correct the control state or selected entity before retrying.","error");
+    }else{
+      setCosStatus("The command outcome is uncertain: "+raw+"\nThe original payload and key are retained. Retry will resend the exact same instruction.","error");
+    }
+  }finally{
+    cosSubmitting=false;
     await refreshDashboard();
   }
 }
@@ -1396,6 +1507,7 @@ async function refreshDashboard() {
     }));
     const data = Object.fromEntries(results);
     const rows = (key) => data[key]?.rows;
+    dashboardCompanies=rows("companies")||[];
     const err = (key) => data[key]?.error;
     const companies=rows("companies"),agents=rows("agents"),tasks=rows("tasks"),approvals=rows("approvals"),evidence=rows("evidence"),
       exceptions=rows("exceptions"),gates=rows("gates"),controls=rows("controls"),flags=rows("flags"),
@@ -1428,6 +1540,7 @@ async function refreshDashboard() {
       return item.enabled?"ENABLED":"DISABLED";
     };
     updateTaskIntake(companies,agents,controls,flags,{companies:err("companies"),agents:err("agents"),controls:err("controls"),flags:err("flags")});
+    updateChiefOfStaffCommand(companies,controls,flags,{companies:err("companies"),controls:err("controls"),flags:err("flags")});
     renderManualLaneControls(controls,flags,{controls:err("controls"),flags:err("flags")});
     const manualStatus=$("dashManualExecutionStatus");
     if(manualStatus){
@@ -1875,6 +1988,10 @@ async function boot() {
     $("taskSubmit").disabled = !ready;
   });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
+  $("cosConfirm").addEventListener("change",()=>updateChiefOfStaffCommand(dashboardCompanies,[],[],{}));
+  $("cosCompany").addEventListener("change",()=>{$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,[],[],{});});
+  $("cosInstruction").addEventListener("input",()=>{if($("cosConfirm").checked){$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,[],[],{});}});
+  $("cosSubmit").addEventListener("click",submitChiefOfStaffCommand);
   $("memberGrant").addEventListener("click",grantCompanyMembership);
   $("manualLaneActivate").addEventListener("click",activateManualLane);
   $("manualLaneDeactivate").addEventListener("click",deactivateManualLane);
