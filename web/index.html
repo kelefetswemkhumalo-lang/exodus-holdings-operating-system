@@ -639,8 +639,7 @@ async function buildManualWorkPacket(task) {
         : null;
     })
     .filter(Boolean);
-  const profileRoutine = profile.routine ||
-    [...(profile.research_before_planning || []), ...(profile.orchestration || [])];
+  const profileRoutine = profile.routine || [];
   const profileResearch = profile.research_focus || profile.research || [];
   const profileAcceptance = profile.acceptance_checks || profile.acceptance || [];
   const profileCollaboration = profile.collaboration_contract || profile.collaborates || [];
@@ -697,7 +696,9 @@ async function buildManualWorkPacket(task) {
     "ROLE-SPECIFIC PROFESSIONAL PLAYBOOK",
     "Expertise domains: " + profile.expertise.join("; "),
     "Required routine:",
-    ...specialistRoutine,
+    ...(specialistRoutine.length ? specialistRoutine : [
+      "For Chief of Staff, follow the mandatory research-before-planning sequence and orchestration routine below."
+    ]),
     "Research focus:",
     ...(profileResearchText.length ? profileResearchText : ["Use the universal evidence hierarchy and research the task's material unknowns."]),
     "Required deliverables: " + profile.deliverables.join("; "),
