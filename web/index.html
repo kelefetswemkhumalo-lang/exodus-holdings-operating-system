@@ -68,6 +68,18 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 .dash-evidence-form input:not([type=checkbox]),.dash-evidence-form select,.dash-evidence-form textarea{display:block;width:100%;border:1px solid #435570;background:#091625;color:var(--text);border-radius:10px;padding:11px;font:inherit;font-size:13px;min-width:0}
 .dash-evidence-form textarea{min-height:84px;resize:vertical}
 .dash-evidence-form input:focus,.dash-evidence-form select:focus,.dash-evidence-form textarea:focus{outline:2px solid var(--gold);outline-offset:2px}
+
+.dash-approval-row,.dash-evidence-row{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:#0b1728}
+.dash-approval-meta{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere;white-space:pre-wrap}
+.dash-approval-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.dash-approval-actions select,.dash-approval-actions textarea{width:100%;min-width:0;border:1px solid #435570;background:#091625;color:var(--text);border-radius:10px;padding:10px;font:inherit;font-size:13px}
+.dash-approval-actions textarea{min-height:72px;resize:vertical}
+.dash-approval-actions button{margin:0}
+.dash-workflow-status{font-size:12px;white-space:pre-wrap;margin-top:9px;color:var(--muted)}
+.dash-workflow-status.good{color:var(--green)}.dash-workflow-status.error{color:var(--red)}.dash-workflow-status.warn{color:var(--amber)}
+.dash-evidence-form h3{font-size:14px;margin:0 0 10px}
+@media(min-width:620px){.dash-approval-actions{grid-template-columns:1fr 2fr auto}}
+
 </style>
 </head>
 <body><main>
@@ -361,7 +373,7 @@ let founderAal = "unknown";
 let founderIsActive = false;
 let evidenceSubmitting = false;
 let founderUserId = null;
-const approvalSubmittingIds = new Set();
+const workflowSubmittingIds = new Set();
 let taskIdempotencyKey = null;
 let taskSubmitting = false;
 function renderApprovalDesk(rows,error) {
@@ -399,7 +411,7 @@ function setApprovalStatus(requestId,message,kind="") {
   if(node){node.textContent=message;node.className="dash-workflow-status "+kind;}
 }
 async function decideApproval(requestId) {
-  if(approvalSubmittingIds.has(requestId))return;
+  if(workflowSubmittingIds.has(requestId))return;
   if(!founderIsActive||founderAal!=="aal2"){setApprovalStatus(requestId,"AAL2 Exodus founder session required.","error");return;}
   const card=$("dashApprovals").querySelector('[data-approval-card="'+requestId+'"]');
   const proposedBy=card?.dataset.proposedBy;
@@ -409,7 +421,7 @@ async function decideApproval(requestId) {
   if(!["APPROVE","REVISE","REJECT","HOLD"].includes(decision)||!rationale||rationale.length<5||rationale.length>2000){
     setApprovalStatus(requestId,"Choose a decision and enter a rationale of at least five characters.","warn");return;
   }
-  approvalSubmittingIds.add(requestId);
+  workflowSubmittingIds.add(requestId);
   const button=card.querySelector("[data-approval-submit]");
   if(button){button.disabled=true;button.textContent="Recording…";}
   setApprovalStatus(requestId,"Submitting the explicit founder decision through the governed RPC…");
@@ -425,7 +437,7 @@ async function decideApproval(requestId) {
   }catch(error){
     setApprovalStatus(requestId,"Decision not confirmed: "+String(error?.message||error)+". Refresh the register before retrying.","error");
   }finally{
-    approvalSubmittingIds.delete(requestId);
+    workflowSubmittingIds.delete(requestId);
     await refreshDashboard();
   }
 }
@@ -492,7 +504,7 @@ function setEvidenceReviewStatus(evidenceId,message,kind="") {
   if(node){node.textContent=message;node.className="dash-workflow-status "+kind;}
 }
 async function verifyEvidence(evidenceId) {
-  if(approvalSubmittingIds.has("evidence:"+evidenceId))return;
+  if(workflowSubmittingIds.has("evidence:"+evidenceId))return;
   if(!founderIsActive||founderAal!=="aal2"){setEvidenceReviewStatus(evidenceId,"AAL2 Exodus founder session required.","error");return;}
   const card=$("dashEvidence").querySelector('[data-evidence-card="'+evidenceId+'"]');
   const submitter=card?.dataset.evidenceSubmitter;
@@ -502,7 +514,7 @@ async function verifyEvidence(evidenceId) {
   if(!["VERIFIED","REJECTED"].includes(decision)){setEvidenceReviewStatus(evidenceId,"Choose VERIFIED or REJECTED explicitly.","warn");return;}
   if(decision==="REJECTED"&&(!reason||reason.length<5)){setEvidenceReviewStatus(evidenceId,"A rejection reason of at least five characters is required.","warn");return;}
   const lock="evidence:"+evidenceId;
-  approvalSubmittingIds.add(lock);
+  workflowSubmittingIds.add(lock);
   const button=card.querySelector("[data-evidence-review]");
   if(button){button.disabled=true;button.textContent="Recording…";}
   setEvidenceReviewStatus(evidenceId,"Submitting independent evidence review through the governed RPC…");
@@ -518,7 +530,7 @@ async function verifyEvidence(evidenceId) {
   }catch(error){
     setEvidenceReviewStatus(evidenceId,"Evidence review not confirmed: "+String(error?.message||error)+". Refresh the register before retrying.","error");
   }finally{
-    approvalSubmittingIds.delete(lock);
+    workflowSubmittingIds.delete(lock);
     await refreshDashboard();
   }
 }
