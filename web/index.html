@@ -89,6 +89,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 .dash-task-actions button{margin:0}
 .dash-task-actions button:disabled{opacity:.45}
 .dash-task-meta{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.dash-manual-panel{border:1px solid #40536d;background:#091625;border-radius:10px;padding:12px;margin-top:12px}
+.dash-manual-panel h4{margin:0 0 8px;font-size:13px}
+.dash-manual-panel label{display:block;font-size:11px;color:var(--muted);margin:8px 0 4px}
+.dash-manual-panel textarea,.dash-manual-panel input{display:block;width:100%;min-width:0;border:1px solid #435570;background:#07111e;color:var(--text);border-radius:8px;padding:10px;font:inherit;font-size:12px}
+.dash-manual-panel textarea{min-height:115px;resize:vertical}
+.dash-manual-panel button{margin:7px 7px 0 0;width:auto}
+.dash-membership-row{border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0;background:#091625}
+.dash-membership-row button{width:auto;margin-top:8px}
+.dash-small-note{font-size:11px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .dash-task-status{font-size:12px;white-space:pre-wrap;color:var(--muted);margin-top:8px}
 .dash-task-status.good{color:var(--green)}.dash-task-status.error{color:var(--red)}.dash-task-status.warn{color:var(--amber)}
 @media(min-width:620px){.dash-task-actions.grid-two{grid-template-columns:1fr 1fr}}
@@ -101,9 +110,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 
 <section class="panel" id="authPanel">
 <h2>Secure founder sign-in</h2>
-<p class="muted">A one-time sign-in link will be sent to the configured founder identity. Authentication, callback exchange and session persistence are handled by the official Supabase client.</p>
-<label for="email">Founder email</label>
-<input id="email" type="email" autocomplete="email" value="khumzi101@gmail.com" readonly>
+<p class="muted">A one-time sign-in link is available only to an Auth user who has already been provisioned and granted an active EHOS company membership. This gateway does not create users or offer self-signup.</p>
+<label for="email">Authorised member email</label>
+<input id="email" type="email" autocomplete="email" value="khumzi101@gmail.com" maxlength="254" required>
 <button id="sendLink">Send secure sign-in link</button>
 <div id="message" role="status" aria-live="polite">Checking saved founder session…</div>
 </section>
@@ -214,6 +223,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div class="dash-callout">The registry describes the 14 configured roles. It does not claim these roles are running AI agents. Runtime execution remains disabled globally.</div>
     <div id="dashAgents"><div class="dash-empty">Loading agent definitions…</div></div>
     <div id="dashAgentRuns"><div class="dash-empty">Loading execution history…</div></div>
+    <div class="dash-card"><h3>Execution model</h3><div id="dashManualExecutionStatus" class="dash-callout">The manual zero-cost execution lane is being checked…</div><p class="dash-small-note">This is a human-bridged execution model. EHOS does not call model APIs or run unattended agents. An authorised operator claims work, uses a manually operated free interface without sending EHOS data or paying for usage, then returns a result for independent review.</p></div>
   </div>
 
   <div id="dash-governance" class="dash-view hidden">
@@ -227,6 +237,20 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div class="dash-callout">Free-plan continuity warning: Supabase may pause a Free project after seven days of insufficient database activity. There are no automatic database backups on this plan. The manual CLI backup requires a supported shell and Docker and has not yet been executed. Render static hosting is free to deploy but uses finite monthly bandwidth and build allowances; no paid overage is authorised.</div>
     <div class="dash-card"><h3>Feature flags</h3><div id="dashFlags"><div class="dash-empty">Loading feature flags…</div></div></div>
     <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
+    <div class="dash-card" id="memberAccessCard">
+      <h3>Company access · founder controlled</h3>
+      <p class="dash-callout">Only the active group founder with AAL2 can grant or revoke an operational membership. The target Auth user must already exist; no invitation, self-signup or founder-role grant is performed here. Assign the operator who will execute work separately from the founder who verifies and approves it.</p>
+      <div class="dash-form-grid two">
+        <div><label for="memberCompany">Company</label><select id="memberCompany" disabled><option value="">Loading companies…</option></select></div>
+        <div><label for="memberRole">Role to grant</label><select id="memberRole"><option value="operator">Operator · execute and submit work</option><option value="company_admin">Company administrator</option><option value="finance_readonly">Finance · read only</option><option value="auditor">Auditor · read only</option><option value="viewer">Viewer · read only</option></select></div>
+        <div><label for="memberEmail">Existing Auth user email</label><input id="memberEmail" type="email" maxlength="254" placeholder="operator@example.com"></div>
+        <div><label for="memberReason">Reason / authorisation reference</label><input id="memberReason" type="text" minlength="10" maxlength="1000" placeholder="Approved role, responsibility and reference"></div>
+      </div>
+      <button id="memberGrant" disabled>Grant company membership</button>
+      <div id="memberStatus" class="dash-workflow-status" role="status" aria-live="polite">Founder AAL2 required. Target user must already be provisioned.</div>
+      <h4 style="margin:18px 0 8px;font-size:13px">Membership register</h4>
+      <div id="dashMembershipList"><div class="dash-empty">Loading memberships…</div></div>
+    </div>
   </div>
 
   <div id="dash-operations" class="dash-view hidden">
@@ -245,7 +269,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
       <button id="taskSubmit" disabled>Submit guarded task request</button>
       <div id="taskIntakeStatus" class="dash-action-status" role="status" aria-live="polite">Checking live controls and founder assurance…</div>
     </div>
-    <div class="dash-card"><h3>Tasks</h3><div id="dashTasks"><div class="dash-empty">Loading task records…</div></div></div>
+    <div class="dash-callout">Zero-cost execution is manual and user-operated. External integrations remain paused; AI provider/API execution, customer messaging and finance mutations remain disabled. The human operator must use only a genuinely free interface and must not paste customer personal data, credentials, confidential documents or financial account data into an external model.</div>
+    <div class="dash-card"><h3>Tasks & execution queue</h3><div id="dashTasks"><div class="dash-empty">Loading task records…</div></div></div>
     <div class="dash-evidence-form" id="evidenceIntakeCard">
       <h3>Evidence submission · governed RPC</h3>
       <p class="dash-callout">Submit a source reference or attestation against an open task. Submission creates a PENDING evidence record; it does not verify the evidence or complete the task. The original submitter cannot independently verify their own evidence.</p>
