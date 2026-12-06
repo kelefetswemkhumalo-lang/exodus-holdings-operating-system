@@ -239,7 +239,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
     <div class="dash-card" id="manualLaneControlCard">
       <h3>Manual lane activation · founder AAL2</h3>
-      <p class="dash-callout">This control opens only internal task intake and human-operated manual execution. It does not enable model APIs, external integrations, customer messaging, money movement, finance mutations or autonomous workers. Test mode remains ON and external integration pause remains ON.</p>
+      <p class="dash-callout">This control opens only internal task intake and human-operated manual execution. It does not enable model APIs, external integrations, customer messaging, money movement, finance mutations or autonomous workers. Test mode and external integration pause remain ON. A second active Operator or Company Administrator membership in Exodus is mandatory; the founder cannot be the only operator.</p>
       <div id="manualLaneControlStatus" class="dash-workflow-status" role="status" aria-live="polite">Checking manual-only controls…</div>
       <label for="manualLaneConfirmation">Activation confirmation phrase</label>
       <input id="manualLaneConfirmation" type="text" maxlength="64" autocomplete="off" placeholder="ACTIVATE ZERO-COST MANUAL LANE">
@@ -1336,7 +1336,11 @@ async function activateManualLane() {
     $("manualLaneReason").value="";
     $("manualLaneConfirmation").value="";
   }catch(error){
-    $("manualLaneControlStatus").textContent="Manual lane activation refused: "+String(error?.message||error);
+    const raw=String(error?.message||error);
+    const message=raw.includes("INDEPENDENT_OPERATOR_REQUIRED")
+      ?"A second active Operator or Company Administrator is required in Exodus. Provision a separate Auth user, grant that user a role from Company Access, then retry activation."
+      :raw;
+    $("manualLaneControlStatus").textContent="Manual lane activation refused: "+message;
   }finally{
     button.textContent="Activate zero-cost manual lane";
     await refreshDashboard();
