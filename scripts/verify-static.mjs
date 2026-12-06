@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -26,7 +26,8 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206132701_ehos_harden_manual_execution_retries_and_membership_v1.sql"),
   read("../supabase/migrations/20261206132821_ehos_manual_execution_idempotency_acceptance_v1.sql"),
   read("../supabase/migrations/20261206133427_ehos_founder_aal2_manual_lane_activation_and_kill_switch_v1.sql"),
-  read("../supabase/migrations/20261206133544_ehos_manual_lane_activation_acceptance_v1.sql")
+  read("../supabase/migrations/20261206133544_ehos_manual_lane_activation_acceptance_v1.sql"),
+  read("../supabase/migrations/20261206133905_ehos_index_manual_run_claimed_by_user_id_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -365,8 +366,13 @@ check("Founder Gateway exposes the audited activation and emergency stop", () =>
   assert.match(html, /manualLaneDeactivate.*addEventListener/);
 });
 
+check("Manual-run owner foreign key is indexed", () => {
+  assert.match(manualRunIndexMigration, /create index if not exists ehos_agent_runs_claimed_by_user_id_idx/i);
+  assert.match(manualRunIndexMigration, /on public\.ehos_agent_runs\(claimed_by_user_id\)/i);
+});
+
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 34, "Expected at least 34 applied migration source files");
+  assert.ok(migrationNames.length >= 35, "Expected at least 35 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -383,7 +389,8 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206132821_ehos_manual_execution_idempotency_acceptance_v1.sql"));
   assert.ok(migrationNames.includes("20261206133427_ehos_founder_aal2_manual_lane_activation_and_kill_switch_v1.sql"));
   assert.ok(migrationNames.includes("20261206133544_ehos_manual_lane_activation_acceptance_v1.sql"));
-  assert.match(deployedState, /34\/34 exact/);
+  assert.ok(migrationNames.includes("20261206133905_ehos_index_manual_run_claimed_by_user_id_v1.sql"));
+  assert.match(deployedState, /35\/35 exact/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
