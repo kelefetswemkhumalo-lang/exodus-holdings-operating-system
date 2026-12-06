@@ -106,7 +106,7 @@ check("Supabase SDK and PKCE configuration are pinned", () => {
 });
 
 check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
-  assert.match(html, /supabase\.auth\.getUser\(\)/);
+  assert.match(html, /supabase\.auth\.getUser\(/);
   assert.match(html, /async function verifyMembership\(userId\)/);
   assert.match(html, /\.from\("ehos_memberships"\)/);
   assert.match(html, /\.eq\("user_id",\s*userId\)/);
@@ -114,6 +114,17 @@ check("Founder identity, Exodus membership and AAL2 are jointly enforced", () =>
   assert.match(html, /founderMembershipVerified/);
   assert.match(html, /show\("workspacePanel",\s*founderMembershipVerified\)/);
   assert.match(html, /founderAal\s*!==\s*"aal2"/);
+});
+
+
+check("Expired access tokens receive one bounded refresh and independent re-verification", () => {
+  assert.match(html, /function isExpiredAccessTokenError\(error\)/);
+  assert.match(html, /code==="bad_jwt"&&message\.includes\("expired"\)/);
+  assert.match(html, /if\(userError&&isExpiredAccessTokenError\(userError\)\)/);
+  assert.match(html, /await supabase\.auth\.refreshSession\(\{refresh_token:refreshToken\}\)/);
+  assert.match(html, /await supabase\.auth\.getUser\(activeSession\.access_token\)/);
+  assert.match(html, /session=verifiedSession\.session/);
+  assert.match(html, /if\(userError\)throw userError/);
 });
 
 check("AAL claim is normalized to lowercase Supabase value", () => {

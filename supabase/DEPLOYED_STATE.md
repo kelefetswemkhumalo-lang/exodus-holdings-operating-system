@@ -256,3 +256,16 @@ The Founder Gateway now contains a role-15 plan review form and an approved-plan
 ## Authenticated acceptance HTTP observation — 6 December 2026
 
 The deployed JWT-protected `ehos-acceptance-tests` Edge Function v2 recorded a founder-authenticated POST with HTTP 200 at `2026-12-06T12:59:55Z`. The checked-in handler calls `auth.getUser()` and only returns HTTP 200 when the protected database RPC returns `data.ok === true`. This verifies the authenticated Edge Function path and an `ok=true` response. The edge log does not retain the assertion payload, so it does not independently prove the exact 43/43 assertion count or browser rendering. The 43/43 count remains the database acceptance-suite result reported above.
+
+
+## Expired access-token recovery — 6 December 2026
+
+### Observed condition
+- Auth log at `2026-12-06T20:55:34Z`: GET `/auth/v1/user` returned HTTP 403 with code `bad_jwt` and message `token has invalid claims: token is expired`.
+- The same 24-hour review contained a subsequent founder-authenticated POST to `ehos-acceptance-tests` at `2026-12-06T20:56:48Z`, HTTP 200. This confirms a later authenticated request succeeded; it does not prove the exact same access token was refreshed.
+- No PostgreSQL `ERROR:`, `FATAL:` or `PANIC:` records were returned in the checked 24-hour window. No HTTP 5xx responses were found in the source-level log aggregation.
+
+### Source change on the review branch
+The Founder Gateway now reads the current SDK session, verifies the access token with `auth.getUser(jwt)`, and only when Auth returns the explicit `bad_jwt` expired-token condition, attempts one `auth.refreshSession({ refresh_token })` and re-verifies the returned access token with `auth.getUser(jwt)`. Other 4xx responses remain fail-closed. A refresh failure is surfaced; no new login, role elevation or MFA bypass is attempted.
+
+**Deployment status:** this is a source change on PR #2's draft branch only. The live Render deployment still serves the existing `main` commit. The native static verifier has not yet been run from a clean checkout, and a live browser test of the expiry-recovery path remains outstanding.
