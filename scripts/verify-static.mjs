@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -27,7 +27,11 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206132821_ehos_manual_execution_idempotency_acceptance_v1.sql"),
   read("../supabase/migrations/20261206133427_ehos_founder_aal2_manual_lane_activation_and_kill_switch_v1.sql"),
   read("../supabase/migrations/20261206133544_ehos_manual_lane_activation_acceptance_v1.sql"),
-  read("../supabase/migrations/20261206133905_ehos_index_manual_run_claimed_by_user_id_v1.sql")
+  read("../supabase/migrations/20261206133905_ehos_index_manual_run_claimed_by_user_id_v1.sql"),
+  read("../supabase/migrations/20261206134627_ehos_require_independent_operator_for_manual_lane_v1.sql"),
+  read("../supabase/migrations/20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"),
+  read("../supabase/migrations/20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"),
+  read("../supabase/migrations/20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -366,13 +370,37 @@ check("Founder Gateway exposes the audited activation and emergency stop", () =>
   assert.match(html, /manualLaneDeactivate.*addEventListener/);
 });
 
+check("Manual lane activation requires independent operator membership", () => {
+  assert.match(independentOperatorMigration, /INDEPENDENT_OPERATOR_REQUIRED/);
+  assert.match(independentOperatorMigration, /m\.user_id<>v_actor/);
+  assert.match(independentOperatorMigration, /m\.role_code in \('operator','company_admin'\)/);
+  assert.match(html, /INDEPENDENT_OPERATOR_REQUIRED/);
+  assert.match(html, /separate active Operator or Company Administrator/i);
+});
+
+check("Revoking the last operator automatically closes the lane", () => {
+  assert.match(independentOperatorMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+  assert.match(independentOperatorMigration, /update public\.ehos_system_controls set enabled=true where key='global_pause'/i);
+  assert.match(independentOperatorMigration, /update public\.ehos_system_controls set enabled=false where key in \('task_intake_enabled','manual_execution_enabled'\)/i);
+  assert.match(correctedAutoPauseAcceptanceMigration, /AUTO_PAUSE_PRECONDITION_ACTIVATION_FAILED/);
+  assert.match(correctedAutoPauseAcceptanceMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+  assert.match(correctedAutoPauseAcceptanceMigration, /manual_lane_auto_pauses_after_last_operator_revoked/);
+});
+
+check("Independent operator negative/auto-pause assertions are in the acceptance suite", () => {
+  assert.match(independentOperatorAcceptanceMigration, /manual_lane_requires_separate_operator/);
+  assert.match(independentOperatorAcceptanceMigration, /manual_lane_auto_pauses_after_last_operator_revoked/);
+  assert.match(independentOperatorRefreshMigration, /INDEPENDENT_OPERATOR_REQUIRED/);
+  assert.match(independentOperatorRefreshMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+});
+
 check("Manual-run owner foreign key is indexed", () => {
   assert.match(manualRunIndexMigration, /create index if not exists ehos_agent_runs_claimed_by_user_id_idx/i);
   assert.match(manualRunIndexMigration, /on public\.ehos_agent_runs\(claimed_by_user_id\)/i);
 });
 
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 35, "Expected at least 35 applied migration source files");
+  assert.ok(migrationNames.length >= 39, "Expected at least 39 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -390,7 +418,11 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206133427_ehos_founder_aal2_manual_lane_activation_and_kill_switch_v1.sql"));
   assert.ok(migrationNames.includes("20261206133544_ehos_manual_lane_activation_acceptance_v1.sql"));
   assert.ok(migrationNames.includes("20261206133905_ehos_index_manual_run_claimed_by_user_id_v1.sql"));
-  assert.match(deployedState, /35\/35 exact/);
+  assert.ok(migrationNames.includes("20261206134627_ehos_require_independent_operator_for_manual_lane_v1.sql"));
+  assert.ok(migrationNames.includes("20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"));
+  assert.ok(migrationNames.includes("20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"));
+  assert.ok(migrationNames.includes("20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"));
+  assert.match(deployedState, /39\/39 exact/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
