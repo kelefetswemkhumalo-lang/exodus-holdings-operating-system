@@ -12,7 +12,7 @@
 | G05 Temporary probe retirement | PASS | UI runner removed; tenant probe v8 JWT-required inert 410; temporary service-role grants revoked; lock RPCs/table dropped |
 | G06 Database foundation | PASS — DIAGNOSTIC | 31/31 EHOS tables RLS and FORCE RLS; 31 policies; direct client DML denied; quickcheck `ok=true` |
 | G07 Chief of Staff command workspace | PASS — GOVERNED FIRST RELEASE | Five authenticated views; 11 RLS-scoped SELECT sources; four named RPC workflow surfaces; no direct table DML |
-| G08 Task intake | INTEGRATED — HELD | `ehos_create_task` connected with idempotency and AAL2/company/entity/agent checks; global and integration pauses block creation; no task has been created |
+| G08 Task intake | INTEGRATED — HELD | `ehos_create_task` connected; immutable payload/idempotency key; ambiguous responses freeze exact retry; AAL2/company/entity/agent checks; global and integration pauses block creation |
 | G09 Evidence lifecycle | INTEGRATED — NOT EXERCISED | `ehos_add_evidence` and `ehos_verify_evidence` connected; HTTPS/SHA validation and independent-review UI; zero open tasks and zero evidence rows |
 | G10 Founder approval desk | INTEGRATED — NOT EXERCISED | `ehos_decide_approval` connected; explicit rationale, pending-state and no-self-approval checks; zero pending requests |
 | G11 Broader tenant policy coverage | PARTIAL | Real-session proof covers named company, membership, exception, release-gate and shared-agent SELECT surfaces; other relations and RPC/write paths remain untested |

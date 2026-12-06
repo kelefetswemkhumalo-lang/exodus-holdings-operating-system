@@ -8,7 +8,7 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 6 December 2026
 
-**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. Governed command workspace: deployed. Operational release: HOLD.**
+**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. Governed command workspace: deployed. Task intake: integrated and server-held. Operational release: HOLD.**
 
 EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway now includes a five-section Chief of Staff workspace and four manually invoked, server-governed RPC workflows. The 14 specialist-role definitions are not 14 live autonomous workers.
 

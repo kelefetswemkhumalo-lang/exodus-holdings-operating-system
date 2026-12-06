@@ -19,9 +19,10 @@ Render static hosting is used without a paid web service or dedicated database. 
 - Chief of Staff command workspace: Overview, Portfolio, Workforce, Governance and Operations.
 - Eleven RLS-scoped SELECT data sources match the generated public database types.
 - Four governed RPC workflows: task creation, evidence submission, evidence verification and founder approval decision.
+- Task retries freeze the original payload and idempotency key after an ambiguous transport response; only an exact replay is offered. The pending payload is in-memory for the active page session.
 - Tenant-isolation assurance is non-interactive; the one-time test runner was removed after the successful real-session test.
 
-The dashboard does not expose direct table DML. Task intake is held by live global/integration pauses. Evidence and approval actions are only shown for eligible records and require explicit user input. No system-control editor, payment, customer messaging, credit decision or AI execution is exposed.
+The dashboard does not expose direct table DML. Task intake uses an immutable idempotency payload and is held by live global/integration pauses. Evidence and approval actions are only shown for eligible records and require explicit user input. No system-control editor, payment, customer messaging, credit decision or AI execution is exposed.
 
 ## Authentication
 

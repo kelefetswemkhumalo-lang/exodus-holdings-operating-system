@@ -561,3 +561,7 @@ The task-intake form is intentionally held by the two live pause controls. The e
 
 ### 18.4 Production status
 The frontend commits for task intake, evidence submission, approval desk, independent evidence verification and sign-out state cleanup auto-deployed through Render. The deployment state is verified separately. No live business record, AI provider, payment, customer contact or external integration was invoked. Operational release remains HOLD pending positive isolated workflow tests, broader RPC tenant isolation, evidence idempotency, clean migration replay, backup/restore, watchdog and independent security review.
+
+
+### 18.5 Task intake retry integrity
+A review of the initial client implementation identified an ambiguous-network retry weakness: the idempotency key survived an uncertain response while the user could edit the request form. The client has been hardened to freeze the exact payload together with its key. A retry replays the same payload; explicit PostgreSQL errors clear the key only where the RPC transaction is known to have rolled back. Unknown transport failures preserve the key/payload pair and block edits. This reduces duplicate/mismatched request risk. The pending payload is in page memory only, so closing or refreshing the page during an ambiguous response can still lose the client-side reconciliation context; a server-side request-status resolver is required before high-volume operational use.

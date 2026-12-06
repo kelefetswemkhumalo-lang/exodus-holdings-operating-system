@@ -99,3 +99,7 @@ The no-dependency verifier checks HTML structure, DOM IDs/references, JavaScript
 - There is no general-purpose task editor, task transition console, compliance disposition UI, system-control UI, payment flow or agent runtime.
 - The database formal release-gate register remains separate from the GitHub engineering register.
 - The four workflow actions are wired but have not yet been exercised with positive live business records. The current environment has no eligible tasks, evidence or approval requests, and the global/integration pauses remain active.
+
+
+### Task retry integrity
+The task form creates an immutable in-memory payload and cryptographic idempotency key before calling `ehos_create_task`. When a server rejection is explicit, the transaction is treated as rolled back and the form can be corrected. When the transport outcome is ambiguous, the form freezes the exact payload and key and offers only **Retry exact same request**. The retry reuses both values; it cannot silently turn into a different task. The frozen payload exists in the current page session only. Do not refresh or close the page while an ambiguous request is awaiting reconciliation; a durable server-side request-status lookup is a later hardening item.

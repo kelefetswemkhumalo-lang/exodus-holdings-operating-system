@@ -86,3 +86,13 @@ The live `ehos_create_task` server function rejects task creation when `ai_execu
 
 ### Release evidence boundary
 The latest Render deployment is verified separately from workflow business outcomes. The four RPC paths are integrated in the browser source and static-checked; none has yet been exercised against a positive live business record because the current database contains no eligible tasks, evidence or approvals and task intake is held by kill switches. They remain integrated but not operationally commissioned.
+
+
+## Task intake retry hardening — 6 December 2026
+
+- Task request payload and idempotency key are created together and frozen before the RPC call.
+- Explicit server-side PostgreSQL rejection codes clear the pending key/payload because the RPC transaction is rolled back.
+- An ambiguous transport/unknown response retains the exact immutable payload and key, freezes the form and offers only an exact replay.
+- Exact replay returns the prior task if the initial request committed, or remains subject to current server-side controls if it did not.
+- The pending payload is held in page memory, not localStorage/sessionStorage. Page refresh/closure during an ambiguous outcome remains a limitation; a later hardening step should add a safe server-side request-status lookup without persisting confidential instruction text in browser storage.
+- No task was created for this test; live task count remains zero and global/integration pauses remain ON.
