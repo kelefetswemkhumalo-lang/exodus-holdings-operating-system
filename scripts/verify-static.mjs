@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -38,7 +38,12 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206144626_ehos_founder_review_of_manual_specialist_outputs_v1.sql"),
   read("../supabase/migrations/20261206144854_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"),
   read("../supabase/migrations/20261206145042_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"),
-  read("../supabase/migrations/20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql")
+  read("../supabase/migrations/20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"),
+  read("../supabase/migrations/20261206153619_ehos_chief_of_staff_plan_delegation_and_synthesis_v1.sql"),
+  read("../supabase/migrations/20261206153901_ehos_guard_chief_of_staff_release_with_all_manual_lane_switches_v1.sql"),
+  read("../supabase/migrations/20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"),
+  read("../supabase/migrations/20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"),
+  read("../supabase/migrations/20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -123,7 +128,7 @@ check("Read-only Chief of Staff dashboard sections exist", () => {
   for (const id of ["workspacePanel", "dash-overview", "dash-portfolio", "dash-workforce", "dash-governance", "dash-operations"]) {
     assert.ok(ids.includes(id), "Missing dashboard section: " + id);
   }
-  for (const table of ["ehos_companies", "ehos_agents", "ehos_tasks", "ehos_approval_requests", "ehos_evidence_items", "ehos_exceptions", "ehos_release_gates", "ehos_system_controls", "ehos_feature_flags", "ehos_agent_runs", "ehos_company_agent_assignments", "ehos_audit_events"]) {
+  for (const table of ["ehos_companies", "ehos_agents", "ehos_tasks", "ehos_approval_requests", "ehos_evidence_items", "ehos_exceptions", "ehos_release_gates", "ehos_system_controls", "ehos_feature_flags", "ehos_agent_runs", "ehos_company_agent_assignments", "ehos_chief_of_staff_plans", "ehos_audit_events"]) {
     assert.ok(html.includes(table), "Missing dashboard data source: " + table);
   }
   assert.match(html, /RLS-scoped/);
@@ -137,7 +142,7 @@ check("Dashboard projections match generated database types", () => {
   assert.ok(start >= 0 && end > start, "Dashboard query specifications missing");
   const specs = [...app.slice(start, end).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"/g)]
     .map((match) => ({ table: match[2], columns: match[3].split(",") }));
-  assert.equal(specs.length, 13, "Expected thirteen dashboard data sources");
+  assert.equal(specs.length, 14, "Expected fourteen dashboard data sources");
 
   for (const spec of specs) {
     const tableStart = databaseTypes.indexOf("      " + spec.table + ": {");
@@ -157,11 +162,16 @@ check("Governed workflow writes use only approved founder and manual-lane RPC co
     "ehos_activate_manual_lane","ehos_add_evidence","ehos_complete_manual_execution","ehos_create_task",
     "ehos_deactivate_manual_lane","ehos_decide_approval","ehos_founder_review_manual_result",
     "ehos_grant_company_membership","ehos_heartbeat_manual_execution","ehos_recover_expired_manual_execution",
-    "ehos_revoke_company_membership","ehos_start_manual_execution","ehos_submit_for_founder",
+    "ehos_release_ready_chief_of_staff_tasks","ehos_revoke_company_membership","ehos_start_manual_execution","ehos_accept_chief_of_staff_plan","ehos_submit_for_founder",
     "ehos_transition_task","ehos_verify_evidence"
   ].sort());
   for (const required of [
     "Message your Chief of Staff",
+    "Approve plan and create specialist tasks",
+    "ehos_accept_chief_of_staff_plan",
+    "ehos_release_ready_chief_of_staff_tasks",
+    "renderChiefOfStaffPlans(plans,tasks,err(\"plans\"))",
+    "dependency-ready work",
     "p_agent_number:15",
     "ehos_company_agent_assignments",
     "SPECIALIST_NOT_ASSIGNED_TO_ENTITY",
@@ -330,10 +340,10 @@ check("Manual task UI is fail-closed and does not depend on integration pause be
 });
 
 check("Generated database types include manual run fields and public RPCs", () => {
-  for (const field of ["execution_mode","claimed_by_user_id","lease_expires_at","last_checkpoint","declared_cost_zar","zero_cost_attested"]) {
+  for (const field of ["execution_mode","claimed_by_user_id","lease_expires_at","last_checkpoint","declared_cost_zar","zero_cost_attested","ehos_chief_of_staff_plans","child_task_map","acceptance_rationale"]) {
     assert.ok(databaseTypes.includes(field), "Missing database type field " + field);
   }
-  for (const rpc of ["ehos_start_manual_execution","ehos_heartbeat_manual_execution","ehos_complete_manual_execution","ehos_recover_expired_manual_execution","ehos_grant_company_membership","ehos_revoke_company_membership"]) {
+  for (const rpc of ["ehos_start_manual_execution","ehos_heartbeat_manual_execution","ehos_complete_manual_execution","ehos_recover_expired_manual_execution","ehos_grant_company_membership","ehos_revoke_company_membership","ehos_accept_chief_of_staff_plan","ehos_release_ready_chief_of_staff_tasks"]) {
     assert.ok(databaseTypes.includes(rpc), "Missing generated public function type " + rpc);
   }
 });
@@ -411,7 +421,7 @@ check("Last-eligible operator revocation retains automatic emergency pause as a 
   assert.match(founderOnlyActivationMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
 });
 
-check("Current founder-only acceptance suite contains the 37 expected rollback assertions", () => {
+check("Current founder-only acceptance suite contains the 43 expected rollback assertions", () => {
   const expected = [
     "global_pause_blocks_task_creation",
     "task_intake_control_blocks_task_creation",
@@ -449,12 +459,49 @@ check("Current founder-only acceptance suite contains the 37 expected rollback a
     "verified_evidence_and_independent_approval_complete_task",
     "completed_parent_releases_child",
     "founder_self_approval_rejected",
+    "chief_of_staff_plan_acceptance_creates_task_graph",
+    "chief_of_staff_plan_acceptance_is_idempotent",
+    "chief_of_staff_plan_founder_approval_completes_parent",
+    "chief_of_staff_root_task_queued_and_dependencies_held",
+    "chief_of_staff_dependency_released_after_root_completion",
+    "chief_of_staff_synthesis_released_after_all_specialists",
     "audit_chain_valid"
   ];
-  assert.equal(expected.length, 37);
+  assert.equal(expected.length, 43);
   for (const marker of expected) {
     assert.ok(founderCosAcceptanceMigration.includes("'" + marker + "'"), "Missing acceptance assertion " + marker);
   }
+});
+
+check("Chief of Staff plan delegation creates a validated, dependency-gated work graph", () => {
+  assert.ok(cosPlanMigration.includes("create table if not exists public.ehos_chief_of_staff_plans"));
+  assert.ok(cosPlanMigration.includes("enable row level security"));
+  assert.ok(cosPlanMigration.includes("force row level security"));
+  assert.ok(cosPlanMigration.includes("SPECIALIST_NOT_ASSIGNED_TO_ENTITY"));
+  assert.ok(cosPlanMigration.includes("CHIEF_OF_STAFF_DEPENDENCY_REFERENCE_UNKNOWN_OR_SELF"));
+  assert.ok(cosPlanMigration.includes("cos-plan-"));
+  assert.ok(cosPlanMigration.includes("cos-synthesis-"));
+  assert.ok(cosPlanMigration.includes("ehos_founder_review_manual_result"));
+  assert.ok(cosPlanMigration.includes("independent_second_person_review"));
+  assert.ok(html.includes("ehos_accept_chief_of_staff_plan"));
+  assert.ok(html.includes("ehos_release_ready_chief_of_staff_tasks"));
+  assert.ok(html.includes("data-cos-plan-accept"));
+  assert.ok(html.includes("data-release-cos-plan"));
+  assert.ok(html.includes("defaultChiefOfStaffPlanTemplate"));
+  assert.ok(html.includes("CHIEF OF STAFF — FOUNDER-REVIEWED PLAN OUTPUT"));
+});
+
+check("Chief of Staff task release rechecks all kill switches and dependency completion", () => {
+  for (const marker of [
+    "global_pause","task_intake_enabled","manual_execution_enabled","integration_pause",
+    "ai_execution_enabled","ai_provider_execution","external_customer_messaging","finance_mutations",
+    "dependency.status<>'COMPLETED'","CHIEF_OF_STAFF_PLAN_PARENT_NOT_COMPLETED"
+  ]) assert.ok(cosReleaseSafetyMigration.includes(marker), "Missing release safety guard " + marker);
+  assert.ok(cosPlanAcceptanceMigration.includes("chief_of_staff_dependency_released_after_root_completion"));
+  assert.ok(cosPlanAcceptanceMigration.includes("chief_of_staff_synthesis_released_after_all_specialists"));
+  assert.ok(cosPlanReplayFixMigration.includes("jsonb_array_length(v_existing.plan_json->'work_items')"));
+  assert.ok(!cosPlanReplayFixMigration.includes("jsonb_object_length"));
+  assert.ok(cosPlanReplayMarkerMigration.includes("'independent_second_person_review',false"));
 });
 
 check("Founder → Exodus → Chief of Staff → dedicated ventures hierarchy is provisioned", () => {
@@ -481,7 +528,7 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 48, "Expected exactly 48 applied production migration files");
+  assert.equal(migrationNames.length, 53, "Expected exactly 53 applied production migration files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -510,6 +557,11 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206144854_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"));
   assert.ok(migrationNames.includes("20261206145042_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"));
   assert.ok(migrationNames.includes("20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"));
+  assert.ok(migrationNames.includes("20261206153619_ehos_chief_of_staff_plan_delegation_and_synthesis_v1.sql"));
+  assert.ok(migrationNames.includes("20261206153901_ehos_guard_chief_of_staff_release_with_all_manual_lane_switches_v1.sql"));
+  assert.ok(migrationNames.includes("20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"));
+  assert.ok(migrationNames.includes("20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"));
+  assert.ok(migrationNames.includes("20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"));
   assert.match(deployedState, /39\/39 exact/);
 });
 
