@@ -1003,7 +1003,7 @@ function updateTaskIntake(companies, agents, controls, flags, errors) {
   if(founderAal!=="aal2")blockers.push("A genuine AAL2 session is required.");
   if(!workspaceCanOperate)blockers.push("An active operator, company administrator or founder membership is required for this entity.");
   if(manualExecutionState.globalPaused)blockers.push("Global pause is ON; all manual execution is held.");
-  if(!manualExecutionState.intakeEnabled)blockers.push("Task intake is OFF; the founder has not opened internal work intake.");
+  if(!manualExecutionState.intakeEnabled)blockers.push("Task intake is OFF; internal work intake has not been enabled by the founder.");
   if(!manualExecutionState.manualEnabled)blockers.push("Manual execution is OFF; no work lease can be started.");
   if(manualExecutionState.aiEnabled)blockers.push("AI provider/API execution must remain OFF in the R0 manual lane.");
   if(manualExecutionState.aiProviderEnabled)blockers.push("The AI provider feature flag must remain disabled.");
@@ -1095,8 +1095,10 @@ async function submitGuardedTask() {
     const raw = String(error?.message || error || "Unknown task intake error");
     const known = {
       GLOBAL_PAUSE_ACTIVE:"Global pause is ON. No task was created.",
-      INTEGRATION_PAUSE_ACTIVE:"Integration pause is ON. No task was created.",
-      AI_EXECUTION_NOT_YET_APPROVED:"The server's current AI-execution control rule blocked task creation. No task was created.",
+      TASK_INTAKE_DISABLED:"Task intake is OFF. No task was created.",
+      MANUAL_EXECUTION_DISABLED:"The manual execution lane is OFF. No task was created.",
+      AI_PROVIDER_MODE_MUST_REMAIN_DISABLED_FOR_MANUAL_LANE:"AI provider/API execution must remain OFF for the manual lane.",
+      AI_PROVIDER_FEATURE_FLAG_MUST_REMAIN_DISABLED:"The AI provider feature flag must remain OFF.",
       COMPANY_PAUSED:"The selected entity is paused.",
       COMPANY_NOT_FOUND_OR_INACTIVE:"The selected entity is no longer active.",
       ACTIVE_DEFAULT_WORKSPACE_REQUIRED:"The selected entity does not have an active default workspace.",
@@ -1721,6 +1723,7 @@ async function boot() {
     $("taskSubmit").disabled = !ready;
   });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
+  $("memberGrant").addEventListener("click",grantCompanyMembership);
   $("evidenceConfirm").addEventListener("change",()=>{$("evidenceSubmit").disabled=!$("evidenceConfirm").checked||$("evidenceDescription").disabled;});
   $("evidenceSubmit").addEventListener("click",submitEvidence);
   $("sendLink").addEventListener("click", signIn);
