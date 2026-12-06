@@ -1,10 +1,12 @@
 Deno.serve(async (req: Request) => {
   const cors = {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
     "Access-Control-Allow-Headers": "content-type",
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
   };
 
   if (req.method === "OPTIONS") {
@@ -12,7 +14,8 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "GET" && req.method !== "HEAD") {
     return new Response(JSON.stringify({ ok: false, error: "METHOD_NOT_ALLOWED" }), {
-      status: 405, headers: { ...cors, "Allow": "GET, HEAD, OPTIONS" },
+      status: 405,
+      headers: { ...cors, "Allow": "GET, HEAD, OPTIONS" },
     });
   }
 
@@ -22,13 +25,13 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     if (!url || !anonKey) {
       return new Response(JSON.stringify({
-        ok: false, status: "MISCONFIGURED",
-        checks: { edge_runtime: "PASS", database_rpc: "NOT_RUN" },
-        error: "Required Supabase runtime configuration is missing.",
+        ok: false,
+        status: "MISCONFIGURED",
+        error: "PUBLIC_HEALTH_UNAVAILABLE",
       }), { status: 503, headers: cors });
     }
 
-    const response = await fetch(`${url}/rest/v1/rpc/ehos_quickcheck`, {
+    const response = await fetch(`${url}/rest/v1/rpc/ehos_public_health`, {
       method: "POST",
       headers: {
         "apikey": anonKey,
@@ -40,36 +43,32 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 240);
       return new Response(JSON.stringify({
-        ok: false, status: "DEGRADED",
-        checks: { edge_runtime: "PASS", database_rpc: "FAIL" },
-        database_http_status: response.status,
-        detail,
+        ok: false,
+        status: "DEGRADED",
+        error: "PUBLIC_HEALTH_UNAVAILABLE",
         latency_ms: Math.round(performance.now() - started),
       }), { status: 503, headers: cors });
     }
 
-    const database = await response.json();
-    const latency = Math.round(performance.now() - started);
+    const health = await response.json();
+    const ok = health?.ok === true;
     return new Response(JSON.stringify({
-      ok: database?.ok === true,
+      ok,
       system: "EXODUS HOLDINGS OPERATING SYSTEM",
-      check: "EHOS_QUICKCHECK",
-      status: database?.ok === true ? "READY_FOR_NEXT_BUILD_GATE" : "DEGRADED",
-      checks: {
-        edge_runtime: "PASS",
-        database_rpc: database?.ok === true ? "PASS" : "FAIL",
-      },
-      database,
-      latency_ms: latency,
-      scope: "Infrastructure smoke test only; does not validate Auth, RLS tenant isolation, AI execution, or production readiness.",
-    }), { status: database?.ok === true ? 200 : 503, headers: cors });
-  } catch (error) {
+      check: "EHOS_PUBLIC_HEALTH",
+      status: ok ? "FOUNDATION_HEALTHY" : "DEGRADED",
+      latency_ms: Math.round(performance.now() - started),
+      scope: "Minimal public health signal only. Detailed diagnostics, entity and user counts, audit details and operating controls are withheld. This signal is not production-release approval.",
+    }), {
+      status: ok ? 200 : 503,
+      headers: cors,
+    });
+  } catch {
     return new Response(JSON.stringify({
-      ok: false, status: "DEGRADED",
-      checks: { edge_runtime: "PASS", database_rpc: "FAIL" },
-      error: error instanceof Error ? error.message : "Unknown runtime error",
+      ok: false,
+      status: "DEGRADED",
+      error: "PUBLIC_HEALTH_UNAVAILABLE",
       latency_ms: Math.round(performance.now() - started),
     }), { status: 503, headers: cors });
   }
