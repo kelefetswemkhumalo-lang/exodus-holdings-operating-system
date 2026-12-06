@@ -1768,6 +1768,8 @@ function updateChiefOfStaffCommand(companies,assignments,controls,flags,errors) 
   if(controlMap.get("manual_execution_enabled")!==true)blockers.push("The manual execution lane is OFF.");
   if(controlMap.get("integration_pause")!==true)blockers.push("External integrations must remain paused.");
   if(controlMap.get("ai_execution_enabled")!==false||flagMap.get("ai_provider_execution")!==false)blockers.push("AI provider/API execution must remain OFF in the R0 lane.");
+  if(flagMap.get("external_customer_messaging")!==false)blockers.push("External customer messaging must remain disabled.");
+  if(flagMap.get("finance_mutations")!==false)blockers.push("Finance mutations must remain disabled.");
   if(!safeCompanies.length)blockers.push("No active group or operating venture is available.");
   if(errors?.companies)dashPopulateSelect(select,[],x=>x.id,x=>x.name,"Entity register unavailable");
   else dashPopulateSelect(select,safeCompanies,x=>x.id,x=>x.name+" · "+(x.entity_type==="GROUP_PARENT"?"Group":"Venture"),"No active entity available",previous);
