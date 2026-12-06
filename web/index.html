@@ -643,7 +643,7 @@ async function buildManualWorkPacket(task) {
   const profileCollaboration = profile.collaboration_contract || profile.collaborates || [];
   const profileEscalations = profile.escalation_triggers || profile.escalates || [];
   const profileBoundaries = profile.authority_boundaries || profile.boundaries || "Remain within the assigned role and human approval boundary.";
-  const lensBlocks = (profile.decision_lenses || []).map(lensId => {
+  const lensBlocks = (profile.lenses || profile.decision_lenses || []).map(lensId => {
     const lens = standard.decision_lenses[lensId];
     if (!lens) throw new Error("A role references an unknown decision lens: " + lensId);
     return [
