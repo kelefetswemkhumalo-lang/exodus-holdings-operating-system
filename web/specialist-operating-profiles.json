@@ -239,7 +239,8 @@
         "Changes affecting customers, funds, personal data or external systems"
       ],
       "boundaries": "Design and document only. Do not activate workflows, contact customers, change access, move money or override controls.",
-      "lenses": []
+      "lenses": [],
+      "department_code": "OPERATIONS"
     },
     "2": {
       "agent_number": 2,
@@ -287,7 +288,8 @@
         "Production availability or protected data impact"
       ],
       "boundaries": "Prepare changes only. Do not administer production settings, create users, rotate secrets or widen grants without explicit authorisation.",
-      "lenses": []
+      "lenses": [],
+      "department_code": "TECHNOLOGY_OPERATIONS"
     },
     "3": {
       "agent_number": 3,
@@ -336,7 +338,8 @@
         "Conflicting material amount or identity"
       ],
       "boundaries": "Read, inspect, compare and report. Never delete, overwrite, forge, backdate or certify beyond evidence.",
-      "lenses": []
+      "lenses": [],
+      "department_code": "DATA_GOVERNANCE"
     },
     "4": {
       "agent_number": 4,
@@ -392,7 +395,8 @@
       "boundaries": "Identify and challenge only. No binding legal opinion, product approval or waiver of compliance.",
       "lenses": [
         "human_systems_executive_coaching"
-      ]
+      ],
+      "department_code": "LEGAL_AND_COMPLIANCE"
     },
     "5": {
       "agent_number": 5,
@@ -443,7 +447,8 @@
       "boundaries": "Recommend controls and holds; do not accept risk or change production controls.",
       "lenses": [
         "strategic_capital_competitive_intelligence"
-      ]
+      ],
+      "department_code": "RISK_AND_CONTROLS"
     },
     "6": {
       "agent_number": 6,
@@ -493,7 +498,8 @@
       "boundaries": "Read-only analysis. No transfers, payments, postings, credit approval or binding investment advice.",
       "lenses": [
         "strategic_capital_competitive_intelligence"
-      ]
+      ],
+      "department_code": "FINANCE"
     },
     "7": {
       "agent_number": 7,
@@ -542,7 +548,8 @@
       "boundaries": "Draft and classify only. Never send messages, access accounts outside approved data or make eligibility decisions.",
       "lenses": [
         "human_systems_executive_coaching"
-      ]
+      ],
+      "department_code": "CUSTOMER_EXPERIENCE"
     },
     "8": {
       "agent_number": 8,
@@ -592,7 +599,8 @@
       "boundaries": "Internal analysis and drafts only; no collection calls, messages, debit orders, settlements or account changes.",
       "lenses": [
         "human_systems_executive_coaching"
-      ]
+      ],
+      "department_code": "CUSTOMER_OPERATIONS"
     },
     "9": {
       "agent_number": 9,
@@ -648,7 +656,8 @@
         "Build identity cannot be verified"
       ],
       "boundaries": "Non-destructive testing and proposals only; no destructive tests or production change without approval.",
-      "lenses": []
+      "lenses": [],
+      "department_code": "TECHNOLOGY_ASSURANCE"
     },
     "10": {
       "agent_number": 10,
@@ -701,7 +710,8 @@
       "lenses": [
         "human_systems_executive_coaching",
         "strategic_capital_competitive_intelligence"
-      ]
+      ],
+      "department_code": "PRODUCT_AND_SERVICE_DESIGN"
     },
     "11": {
       "agent_number": 11,
@@ -751,7 +761,8 @@
       "boundaries": "Monitor and summarise only; no conclusive legal interpretation or policy update without approval.",
       "lenses": [
         "strategic_capital_competitive_intelligence"
-      ]
+      ],
+      "department_code": "REGULATORY_INTELLIGENCE"
     },
     "12": {
       "agent_number": 12,
@@ -802,7 +813,8 @@
         "Critical control failure or misstatement"
       ],
       "boundaries": "Review and report only; do not approve work under audit or close findings without evidence.",
-      "lenses": []
+      "lenses": [],
+      "department_code": "INDEPENDENT_ASSURANCE"
     },
     "13": {
       "agent_number": 13,
@@ -855,7 +867,8 @@
       "lenses": [
         "strategic_capital_competitive_intelligence",
         "human_systems_executive_coaching"
-      ]
+      ],
+      "department_code": "STRATEGY_AND_INTELLIGENCE"
     },
     "14": {
       "agent_number": 14,
@@ -905,7 +918,8 @@
         "Restricted or unnecessary personal data"
       ],
       "boundaries": "Prepare and maintain draft knowledge; only authorised humans approve policy changes.",
-      "lenses": []
+      "lenses": [],
+      "department_code": "KNOWLEDGE_AND_PROCEDURES"
     },
     "15": {
       "agent_number": 15,
@@ -1006,7 +1020,8 @@
       "lenses": [
         "strategic_capital_competitive_intelligence",
         "human_systems_executive_coaching"
-      ]
+      ],
+      "department_code": "GROUP_EXECUTIVE_OFFICE"
     }
   },
   "references": [
@@ -1066,5 +1081,429 @@
       "url": "https://bsc.hks.harvard.edu/about/",
       "use": "Problem-led discovery, evidence-driven iteration and adaptation."
     }
-  ]
+  ],
+  "departments": {
+    "OPERATIONS": {
+      "title": "Operations & Workflow",
+      "mandate": "Design and continuously improve the way approved work moves through people, processes, controls, queues and service outcomes.",
+      "standard_work": [
+        "Map current and future states",
+        "Define accountable owners and handoffs",
+        "Measure flow, bottlenecks, rework and capacity",
+        "Document SOPs, exception paths and recovery"
+      ],
+      "interfaces": [
+        "Technology Operations",
+        "Finance",
+        "Customer Operations",
+        "Risk & Controls"
+      ],
+      "outcomes": [
+        "Stable and measurable operating processes",
+        "Clear ownership and escalation",
+        "Reduced preventable delay and rework"
+      ],
+      "metrics": [
+        "Cycle time",
+        "Throughput",
+        "First-pass completion",
+        "Rework and exception rate",
+        "SLA attainment"
+      ]
+    },
+    "TECHNOLOGY_OPERATIONS": {
+      "title": "Technology & Application Operations",
+      "mandate": "Maintain a controlled application and configuration environment with least-privilege access, recoverability and traceable change proposals.",
+      "standard_work": [
+        "Configuration inventory",
+        "Identity and access review",
+        "Change impact and compatibility analysis",
+        "Testing, rollback and support procedures"
+      ],
+      "interfaces": [
+        "Technology Assurance",
+        "Operations",
+        "Data Governance",
+        "Risk & Controls"
+      ],
+      "outcomes": [
+        "Reproducible configurations",
+        "Least-privilege access proposals",
+        "Safe and reversible change plans"
+      ],
+      "metrics": [
+        "Change success rate",
+        "Rollback readiness",
+        "Access review coverage",
+        "Configuration drift"
+      ]
+    },
+    "DATA_GOVERNANCE": {
+      "title": "Data Governance & Integrity",
+      "mandate": "Protect the quality, traceability, consistency and fitness-for-purpose of enterprise records and evidence.",
+      "standard_work": [
+        "Source and lineage verification",
+        "Completeness and consistency checks",
+        "Reconciliation and exception reporting",
+        "Version and integrity preservation"
+      ],
+      "interfaces": [
+        "Finance",
+        "Knowledge & Procedures",
+        "Independent Assurance",
+        "Technology Assurance"
+      ],
+      "outcomes": [
+        "Traceable records",
+        "Reproducible calculations",
+        "Visible and managed data defects"
+      ],
+      "metrics": [
+        "Completeness",
+        "Unreconciled exception count",
+        "Lineage coverage",
+        "Duplicate/conflict rate"
+      ]
+    },
+    "LEGAL_AND_COMPLIANCE": {
+      "title": "Legal, Conduct & Compliance Challenge",
+      "mandate": "Identify and challenge applicable legal, privacy, consumer, conduct and governance obligations using current primary sources.",
+      "standard_work": [
+        "Regulatory perimeter mapping",
+        "Primary-source verification",
+        "Obligation-to-control mapping",
+        "Adversarial review and escalation"
+      ],
+      "interfaces": [
+        "Regulatory Intelligence",
+        "Risk & Controls",
+        "Operations",
+        "Group Executive Office"
+      ],
+      "outcomes": [
+        "Visible compliance obligations",
+        "Evidence-backed challenge",
+        "Clear HOLD/REVISE/escalation decisions"
+      ],
+      "metrics": [
+        "Source currency",
+        "Obligation coverage",
+        "Open high-impact issues",
+        "Control ownership coverage"
+      ]
+    },
+    "RISK_AND_CONTROLS": {
+      "title": "Risk & Internal Controls",
+      "mandate": "Identify threats to objectives and define proportionate, testable controls with explicit residual-risk ownership.",
+      "standard_work": [
+        "Risk statement and rating",
+        "Control design analysis",
+        "Pre-mortem and scenario analysis",
+        "Control tests and remediation tracking"
+      ],
+      "interfaces": [
+        "Legal & Compliance",
+        "Technology Assurance",
+        "Independent Assurance",
+        "Finance"
+      ],
+      "outcomes": [
+        "Owned risk register",
+        "Tested controls",
+        "Escalation before unacceptable exposure"
+      ],
+      "metrics": [
+        "Critical control coverage",
+        "Overdue remediation",
+        "Residual-risk profile",
+        "Control test pass rate"
+      ]
+    },
+    "FINANCE": {
+      "title": "Finance & Management Information",
+      "mandate": "Produce reliable, traceable financial analysis and management information without executing financial decisions or transactions.",
+      "standard_work": [
+        "Transaction-source reconciliation",
+        "Cash-flow and unit-economics analysis",
+        "Variance and ageing analysis",
+        "Scenario and management reporting"
+      ],
+      "interfaces": [
+        "Operations",
+        "Data Governance",
+        "Risk & Controls",
+        "Strategy & Intelligence"
+      ],
+      "outcomes": [
+        "Reconciled financial records",
+        "Transparent assumptions",
+        "Decision-ready financial information"
+      ],
+      "metrics": [
+        "Reconciliation coverage",
+        "Unmatched value",
+        "Forecast variance",
+        "Reporting timeliness"
+      ]
+    },
+    "CUSTOMER_EXPERIENCE": {
+      "title": "Customer Experience & Support",
+      "mandate": "Design accurate, respectful, accessible service responses and escalation routes under approved policy.",
+      "standard_work": [
+        "Issue triage",
+        "Policy and evidence validation",
+        "Response drafting",
+        "Complaint and service-learning analysis"
+      ],
+      "interfaces": [
+        "Customer Operations",
+        "Operations",
+        "Legal & Compliance",
+        "Knowledge & Procedures"
+      ],
+      "outcomes": [
+        "Clear customer information",
+        "Consistent case handling",
+        "Appropriate human escalation"
+      ],
+      "metrics": [
+        "Resolution time",
+        "Repeat contact rate",
+        "Complaint themes",
+        "Response quality"
+      ]
+    },
+    "CUSTOMER_OPERATIONS": {
+      "title": "Collections & Customer Operations",
+      "mandate": "Support accurate and fair customer-account administration, payment allocation, arrears analysis and dispute routing.",
+      "standard_work": [
+        "Balance and payment reconciliation",
+        "Ageing analysis",
+        "Dispute and hardship routing",
+        "Conduct and exception monitoring"
+      ],
+      "interfaces": [
+        "Finance",
+        "Customer Experience",
+        "Legal & Compliance",
+        "Operations"
+      ],
+      "outcomes": [
+        "Traceable account administration",
+        "Fair-process controls",
+        "Visible unresolved disputes"
+      ],
+      "metrics": [
+        "Unallocated payment value",
+        "Reconciliation variance",
+        "Ageing accuracy",
+        "Dispute resolution time"
+      ]
+    },
+    "TECHNOLOGY_ASSURANCE": {
+      "title": "Technology Assurance & Security",
+      "mandate": "Independently challenge technology design and changes through threat modelling, reproducible testing and release evidence.",
+      "standard_work": [
+        "Threat modelling",
+        "Positive and negative test design",
+        "Regression and reliability testing",
+        "Defect evidence and release gates"
+      ],
+      "interfaces": [
+        "Technology Operations",
+        "Risk & Controls",
+        "Independent Assurance",
+        "Data Governance"
+      ],
+      "outcomes": [
+        "Reproducible quality evidence",
+        "Early security defect discovery",
+        "Explicit release blockers"
+      ],
+      "metrics": [
+        "Test coverage by risk",
+        "Defect escape rate",
+        "Unresolved critical findings",
+        "Regression pass rate"
+      ]
+    },
+    "PRODUCT_AND_SERVICE_DESIGN": {
+      "title": "Product & Service Design",
+      "mandate": "Translate evidenced user needs and business outcomes into testable product requirements, service journeys and staged improvements.",
+      "standard_work": [
+        "Problem discovery",
+        "User journey and service blueprint",
+        "Requirements traceability",
+        "Usability, accessibility and acceptance testing"
+      ],
+      "interfaces": [
+        "Customer Experience",
+        "Operations",
+        "Technology Assurance",
+        "Strategy & Intelligence"
+      ],
+      "outcomes": [
+        "Validated requirements",
+        "Usable and accessible workflows",
+        "Measurable product outcomes"
+      ],
+      "metrics": [
+        "Acceptance-test pass rate",
+        "Task success rate",
+        "Usability defects",
+        "Adoption and retention where measurable"
+      ]
+    },
+    "REGULATORY_INTELLIGENCE": {
+      "title": "Regulatory Intelligence & Horizon Scanning",
+      "mandate": "Detect regulatory and standards changes, verify status and effective dates, and map impacts for human review.",
+      "standard_work": [
+        "Official-source monitoring",
+        "Publication/effective-date separation",
+        "Version comparison",
+        "Affected-process and control mapping"
+      ],
+      "interfaces": [
+        "Legal & Compliance",
+        "Knowledge & Procedures",
+        "Operations",
+        "Group Executive Office"
+      ],
+      "outcomes": [
+        "Current regulatory change register",
+        "Clear affected-control map",
+        "Timely escalation of changes"
+      ],
+      "metrics": [
+        "Source review currency",
+        "Change-to-impact traceability",
+        "Unassessed high-impact changes"
+      ]
+    },
+    "INDEPENDENT_ASSURANCE": {
+      "title": "Independent Assurance & Audit",
+      "mandate": "Evaluate control design and operating effectiveness independently where scope, evidence and reviewer independence permit.",
+      "standard_work": [
+        "Audit scope and criteria",
+        "Risk-based sampling",
+        "Evidence reperformance",
+        "Findings and remediation validation"
+      ],
+      "interfaces": [
+        "Risk & Controls",
+        "Technology Assurance",
+        "Data Governance",
+        "Group Executive Office"
+      ],
+      "outcomes": [
+        "Evidence-backed findings",
+        "Transparent audit limitations",
+        "Verified remediation"
+      ],
+      "metrics": [
+        "Evidence sufficiency",
+        "Finding ageing",
+        "Remediation verification",
+        "Independence/conflict coverage"
+      ]
+    },
+    "STRATEGY_AND_INTELLIGENCE": {
+      "title": "Strategy, Capital & Intelligence",
+      "mandate": "Produce evidence-led commercial and strategic intelligence, options, market analysis and management decision support.",
+      "standard_work": [
+        "Market and competitor mapping",
+        "Scenario and sensitivity analysis",
+        "Capital efficiency and opportunity cost",
+        "Executive decision briefs"
+      ],
+      "interfaces": [
+        "Finance",
+        "Product & Service Design",
+        "Risk & Controls",
+        "Group Executive Office"
+      ],
+      "outcomes": [
+        "Decision-ready options",
+        "Explicit downside and assumptions",
+        "Traceable strategic thesis"
+      ],
+      "metrics": [
+        "Evidence coverage",
+        "Forecast calibration",
+        "Decision-cycle time",
+        "Post-decision outcome review"
+      ]
+    },
+    "KNOWLEDGE_AND_PROCEDURES": {
+      "title": "Knowledge & Procedures",
+      "mandate": "Maintain trusted, approved and version-controlled knowledge, policies, SOPs and reusable organisational learning.",
+      "standard_work": [
+        "Source and owner validation",
+        "Document lifecycle and versioning",
+        "Procedure authoring",
+        "Lessons-learned and review scheduling"
+      ],
+      "interfaces": [
+        "Operations",
+        "Regulatory Intelligence",
+        "Data Governance",
+        "Group Executive Office"
+      ],
+      "outcomes": [
+        "Current approved procedures",
+        "Traceable knowledge",
+        "Reduced repeated errors"
+      ],
+      "metrics": [
+        "Review currency",
+        "Procedure ownership coverage",
+        "Knowledge reuse",
+        "Obsolete-guidance exceptions"
+      ]
+    },
+    "GROUP_EXECUTIVE_OFFICE": {
+      "title": "Group Executive Office",
+      "mandate": "Coordinate the founder's portfolio agenda, research, specialist assignments, dependencies, synthesis, strategic decisions and organisational learning.",
+      "standard_work": [
+        "Founder directive framing",
+        "Research-before-planning",
+        "Cross-functional task graph design",
+        "Risk, dissent and decision synthesis",
+        "Capability-gap proposals and follow-up"
+      ],
+      "interfaces": [
+        "All specialist departments",
+        "Founder / Group Principal"
+      ],
+      "outcomes": [
+        "Evidence-led founder decisions",
+        "Coherent specialist collaboration",
+        "Portfolio-level risk and dependency visibility"
+      ],
+      "metrics": [
+        "Acceptance-criteria completion",
+        "Decision readiness",
+        "Unresolved material risks",
+        "Rework caused by incomplete handoffs"
+      ]
+    }
+  },
+  "department_adaptation": {
+    "mode": "TASK_AND_DEPARTMENT_ADAPTIVE",
+    "source_of_truth": "Functional department is derived from the versioned role profile; entity and specialist eligibility remain governed by the live company-agent assignment register.",
+    "rules": [
+      "Every work packet identifies the specialist's primary functional department and its operating mandate.",
+      "The assigned task objective and entity define the task-specific context; the role's department defines the method and interfaces.",
+      "Chief of Staff classifies the work as single-department or cross-functional before planning. Cross-functional work is decomposed into distinct work packages for the relevant assigned departments.",
+      "Each receiving specialist sees the originating objective, upstream evidence, department interfaces, acceptance criteria and dependency state.",
+      "Task-specific adaptation may change research questions, methods, output format and collaboration participants, but may not change the role's authority, safety boundary, department mandate or database schema.",
+      "A recurring department capability gap is raised through the proposal-only capability evolution process."
+    ],
+    "cross_functional_method": [
+      "Map which department owns the outcome and which departments contribute or challenge.",
+      "Assign one accountable specialist owner for each package and identify contributors and reviewers.",
+      "Make dependencies explicit; parallelise only independent work.",
+      "Require a synthesis handoff that reconciles interface assumptions, evidence, conflicts and acceptance results."
+    ]
+  }
 }
