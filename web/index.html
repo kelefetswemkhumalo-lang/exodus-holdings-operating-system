@@ -735,6 +735,9 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
         '<h4>Manual execution lease · '+(mine?"claimed by you":"claimed by another authorised operator")+'</h4>'+
         '<div class="dash-small-note">Run '+runId+' · lease '+dashEscape(dashDate(activeRun.lease_expires_at))+' · no EHOS model API is running.</div>';
       if(expired&&founderIsActive&&founderAal==="aal2") {
+        actionHtml+='<div class="dash-small-note">Lease expired. Founder recovery will close this run and return the task to BLOCKED.</div>'+
+          '<button type="button" data-manual-recover="'+id+'" data-run-id="'+runId+'">Recover expired run</button>';
+      } else if(mine&&canOperate) {
         actionHtml+='<button type="button" data-manual-copy="'+id+'">Copy work packet</button>'+
           '<button type="button" data-manual-heartbeat="'+id+'" data-run-id="'+runId+'">Renew 30-minute lease</button>'+
           '<label>Execution result / deliverable</label>'+
@@ -743,8 +746,6 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
           '<label>SHA-256 of submitted result (optional)</label><input type="text" data-manual-sha="'+id+'" maxlength="64" placeholder="64 lowercase hex characters">'+
           '<label class="dash-confirm"><input type="checkbox" data-manual-zero-cost="'+id+'"><span>I attest this task used no paid/metered API, no paid model feature, no customer contact, no money movement and no external system mutation.</span></label>'+
           '<button type="button" data-manual-complete="'+id+'" data-run-id="'+runId+'">Submit result for independent verification</button>';
-      } else if(mine&&canOperate) {
-        actionHtml+='<button type="button" data-manual-recover="'+id+'" data-run-id="'+runId+'">Recover expired run</button>';
       } else {
         actionHtml+='<div class="dash-small-note">This lease is held by another operator. It cannot be taken over until it expires and the group founder completes recovery.</div>';
       }
