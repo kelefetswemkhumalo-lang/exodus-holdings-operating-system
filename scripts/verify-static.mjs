@@ -641,10 +641,11 @@ check("Manual work packets load and validate assigned role playbooks before copy
   assert.match(html, /standard_version !== "1\.0\.0"/);
   assert.match(html, /profile\.code !== agent\.code/);
   assert.match(html, /profile\.department_code/);
+  assert.match(html, /standard\.departments/);
   assert.match(html, /Department mandate:/);
   assert.match(html, /Department standard work:/);
   assert.match(html, /department_code: specialistProfile\.department_code/);
-  assert.match(html, /!roleIsAssigned/);
+  assert.match(html, /!roleAssignment/);
   assert.match(html, /No work packet was generated/);
   assert.match(html, /const packet = await buildManualWorkPacket\(task\)/);
   assert.match(html, /specialistOperatingStandardPromise = null/);
