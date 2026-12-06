@@ -608,7 +608,7 @@ check("All fifteen EHOS role playbooks are versioned, complete and aligned to th
     "finance-records","customer-support","collections-admin","security-qa","product-process",
     "regulatory-monitor","independent-audit","reporting-intelligence","knowledge-procedures","chief-of-staff"
   ];
-  assert.deepEqual(Object.keys(specialistOperatingProfiles.profiles).sort(), Array.from({length:15},(_,i)=>String(i+1)));
+  assert.deepEqual(Object.keys(specialistOperatingProfiles.profiles).map(Number).sort((a,b)=>a-b), Array.from({length:15},(_,i)=>i+1));
   for (let i = 1; i <= 15; i += 1) {
     const profile = specialistOperatingProfiles.profiles[String(i)];
     assert.equal(profile.agent_number, i);
