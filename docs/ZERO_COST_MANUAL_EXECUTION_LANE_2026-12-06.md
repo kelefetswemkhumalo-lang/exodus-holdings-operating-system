@@ -2,7 +2,7 @@
 
 ## Executive state
 
-**Manual execution architecture: BUILT. Earlier pre-redesign acceptance: PASS (28/28). Current founder-only acceptance suite: 33 assertions expected; NOT YET RUN through a genuine founder AAL2 browser session. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
+**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only database acceptance: PASS (38/38 rollback-only assertions under transaction-scoped founder/AAL2 claims). Signed-JWT browser and Edge Function HTTP acceptance: NOT YET VERIFIED. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
 
 This is a continuation of the existing EHOS control plane. It does not replace the task FSM, founder review, audit chain, approval rules, RLS model or existing kill switches.
 
@@ -93,10 +93,11 @@ Additional company memberships are optional, not an activation prerequisite. Whe
 
 The original pre-founder-only manual lane returned `ok=true` with **28/28 rollback-only assertions**. That result is retained as historical evidence for the older two-person activation version only.
 
-The founder-only redesign adds five assertions to the protected database acceptance function. The current expected suite is **33 assertions** covering founder-only Chief of Staff task intake, manual run start, zero-cost result completion, founder approval/provenance and idempotent replay. **The expanded 33-assertion suite has not yet been run through a genuine founder AAL2 browser session.** The old 28/28 result must not be presented as the current suite's pass.
+The founder-only redesign expanded the protected acceptance function. The current database suite returned `ok=true` with **38/38 assertions true**. The run exercised founder-only lane activation, role-15 Chief of Staff intake, manual run start, zero-cost completion, founder review, task/evidence completion, idempotent replay, continuous integration-pause guards, delegated-operator auto-pause and audit-chain integrity.
 
-The protected suite must be invoked from the real Founder Gateway after sign-in and TOTP AAL2 verification. Its synthetic test identities, memberships, tasks, runs, evidence, artifacts, approval records and control changes are designed to roll back. A service-role/admin SQL session is not an acceptable substitute for the founder's actual authenticated session.
+**Authentication boundary:** the suite was invoked through the protected database acceptance wrapper using transaction-scoped synthetic settings for the actual founder Auth UUID and AAL2 claims. This proves the database function paths under those claims and that the suite's synthetic fixtures roll back. It does not prove signed JWT validation, PostgREST request authentication, the Supabase Edge Function HTTP wrapper, or the live browser's authenticated RPC path. A genuine Founder Gateway AAL2 invocation remains an outstanding end-to-end check. Do not report the SQL claims-based run as a signed-browser integration test.
 
+The acceptance harness runs inside a rollback-only subtransaction. After the latest run, persistent business counts were rechecked: zero tasks, approval requests, evidence items, manual runs and artifacts; two persistent audit events; ten release gates still PENDING. The audit chain was valid with 80 records checked inside the acceptance transaction. The live control switches remained CLOSED after rollback.
 The earlier 28-assertion version included:
 - global pause and task-intake barriers;
 - manual lane disabled barrier;
@@ -112,7 +113,7 @@ The earlier 28-assertion version included:
 - automatic global pause/task/manual shutdown when the final eligible delegated operator is revoked;
 - audit-chain integrity.
 
-The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked after the earlier suite: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remain CLOSED. The new 33-assertion suite still requires a fresh founder-session run.
+The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked after the earlier suite: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remain CLOSED. The new 38-assertion suite has passed at the database function layer; the signed browser/HTTP run remains outstanding.
 
 ## Current control snapshot
 
@@ -133,7 +134,7 @@ The acceptance harness runs inside a rollback-only subtransaction. Post-test dat
 
 - Invoke the founder activation card in the real browser AAL2 session.
 - A second Auth account is optional and only needed for delegated maker-checker operations.
-- After the 33-assertion rollback suite passes through the real founder session, complete one non-sensitive founder-only manual task and review the output.
+- Complete the signed-JWT Edge Function and browser acceptance request from the real founder AAL2 session; then complete one non-sensitive founder-only manual task and review the output.
 - Replay all 48 migrations on a disposable isolated database.
 - Execute an encrypted backup and isolated restore drill.
 - Complete expanded tenant/RPC security review and independent application/penetration testing.
