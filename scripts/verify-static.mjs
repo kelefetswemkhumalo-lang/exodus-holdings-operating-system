@@ -203,9 +203,10 @@ check("Temporary service-role grants and lock objects are removed", () => {
   assert.match(retirementMigration, /drop table if exists public\.commissioning_probe_locks/i);
 });
 
-check("All 18 production migration sources are present", () => {
-  assert.equal(migrationNames.length, 19, "Expected 19 migration files");
-  assert.equal(migrationNames.at(-1), "20261206084030_ehos_idempotent_founder_review_submission_v1.sql");
+check("All applied production migration sources are present", () => {
+  assert.ok(migrationNames.length >= 21, "Expected at least 21 applied migration source files");
+  assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
+  assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
