@@ -8,9 +8,9 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 6 December 2026
 
-**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. Governed command workspace: deployed. Task intake and lifecycle: integrated, with production execution held. Operational release: HOLD.**
+**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. R0 manual execution lane: implemented and rollback-acceptance tested. Founder/AAL2 activation UI: deployed; live lane remains closed pending activation from the founder's authenticated session. Operational release: commissioning HOLD.**
 
-EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway now includes a five-section Chief of Staff workspace and six manually invoked, server-governed workflow actions. The 14 specialist-role definitions are not 14 live autonomous workers.
+EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes a five-section Chief of Staff workspace, six governed business-workflow actions, four manual-execution lifecycle RPCs and two founder-controlled membership RPCs. The 14 specialist-role definitions are not 14 live autonomous workers.
 
 ## Verified foundation
 
@@ -22,25 +22,41 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 25/25 production migration SQL files exact-match the Supabase migration ledger: 177,405 SQL characters.
+- 35/35 production migration SQL files exact-match the Supabase migration ledger: 316,998 SQL characters.
 
-These are scoped commissioning results, not a penetration-test report or production certification.
+These are scoped commissioning results, not a penetration-test report or production certification. The R0 manual execution lane passed 26/26 rollback-only database acceptance assertions, including activation/deactivation, task/run idempotency, lease heartbeat/recovery, zero-cost completion, pending evidence and independent founder approval. No test task, run, artifact or evidence record persisted.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
 
 ## Command workspace capabilities
 
-The authenticated Founder workspace has Overview, Portfolio, Workforce, Governance and Operations views. It reads 11 RLS-scoped EHOS data sources: companies, agents, tasks, approvals, evidence, exceptions, release gates, system controls, feature flags, agent runs and audit events.
+The authenticated workspace has Overview, Portfolio, Workforce, Governance and Operations views. It reads 12 RLS-scoped EHOS data sources: companies, agents, tasks, approvals, evidence, exceptions, release gates, system controls, feature flags, agent runs, memberships and audit events.
 
 Six manually invoked workflow actions use the existing database RPCs:
 
-1. **Task intake:** `ehos_create_task`. Requires AAL2 in the UI, active entity and enabled role, explicit founder confirmation and a cryptographic idempotency key. The server checks company role, default workspace, global pause, integration pause, governance MFA and the existing AI-execution control rule.
+1. **Task intake:** `ehos_create_task`. Requires AAL2, active entity and enabled company role, explicit request confirmation and cryptographic idempotency key. The server checks company role, default workspace, global pause, task-intake switch, manual-lane switch, governance MFA, AI/API OFF and provider feature flag OFF. Internal manual task intake does not require external integrations to be unpaused.
 2. **Evidence submission:** `ehos_add_evidence`. Requires an open task, company-role authority, meaningful description, HTTPS source URL if supplied and valid SHA-256 if supplied. The UI additionally requires AAL2. New evidence is PENDING; submission does not verify it or complete a task.
 3. **Evidence review:** `ehos_verify_evidence`. Requires AAL2 group-founder authority, a PENDING evidence item and a reviewer other than its submitter. Rejection requires a reason.
 4. **Task state progression:** `ehos_transition_task`. The UI mirrors the observed FSM and provides only permitted next states with a reason. `WAITING FOR FOUNDER` and `COMPLETED` are withheld from generic transitions and remain reserved for founder review and approval.
 5. **Submit for founder review:** `ehos_submit_for_founder`. Requires AAL2, a permitted company role, a task in `IN PROGRESS` or `WAITING FOR REVIEW`, a summary and rationale. The server now serialises submissions per task and returns the existing pending request on same-proposer retry.
 6. **Founder approval:** `ehos_decide_approval`. Requires AAL2 group-founder authority, a PENDING request proposed by somebody else, an explicit decision and written rationale. The server enforces no-self-approval and task completion prerequisites.
 
-No direct table INSERT/UPDATE/DELETE methods are exposed. There is no UI action to change system controls, move money, contact customers, make lending decisions or execute AI.
+No direct table INSERT/UPDATE/DELETE methods are exposed. The only system-control mutation in the UI is the group founder's AAL2-gated activation/deactivation of the restricted manual lane. It cannot enable AI/API providers, external integrations, customer messaging or finance mutations.
+
+## Zero-cost manual execution lane
+
+The execution path is human-operated, not an autonomous agent runtime. It is explicitly separated from AI provider/API execution and external integrations.
+
+- A founder with AAL2 may open the lane using the Governance activation card, the exact confirmation phrase ACTIVATE ZERO-COST MANUAL LANE, and a written reason. The database checks test mode ON, governance MFA required, integration pause ON, AI/API execution OFF, and AI-provider, customer-messaging and finance-mutation flags OFF.
+- Activation changes only global pause OFF, task intake ON and manual execution ON. It leaves external integrations paused and AI/API execution disabled. The deactivation action immediately sets global pause ON and closes both manual switches; actions are audited.
+- An authorised operator with AAL2 can submit a governed task, transition permitted task states, claim a task with an exclusive 30-minute lease, renew a heartbeat, copy a structured work packet and return a result. A run is recorded as MANUAL_FREE_TIER, NOT_METERED, zero tokens and declared R0.00.
+- The person must use a genuinely free, manually operated model interface outside EHOS. EHOS does not call a provider API, perform browser automation, send customer communications or mutate financial/external systems. The zero-cost result is an operator attestation; EHOS cannot independently verify another provider's billing state.
+- The operator must inspect and redact the objective before copying it outside EHOS. The UI warns against personal data, customer identifiers, credentials, financial account data and confidential material. Do not paste restricted information into external models.
+- Completion stores a run result and artifact, creates HUMAN_ATTESTATION evidence in PENDING, and moves the task to WAITING FOR REVIEW. A separate group founder with AAL2 must verify evidence and decide approval. Self-verification and self-approval remain prohibited.
+- Run leases, heartbeats, result submissions, task submissions and recovery are idempotent. A lost mobile response can be retried with the same key and payload; duplicate artifacts/evidence are not created. Expired work is returned to BLOCKED by founder recovery and requires governed re-scoping.
+
+Current commissioning state: the lane activation switches remain OFF. The founder UI has the activation and emergency-stop controls, but they have not yet been invoked in the live browser session. No task or manual run has been created.
+
+Maker-checker prerequisite: Supabase currently has one Auth user, the group founder. A separate pre-provisioned operator Auth user is required for independent execution/review. The founder can grant that existing user an operator or other permitted non-founder role from the Governance access desk; EHOS deliberately does not create accounts or allow self-signup. The operator performs the work and the founder verifies/approves it.
 
 ## Current live operating state
 
@@ -48,13 +64,17 @@ No direct table INSERT/UPDATE/DELETE methods are exposed. There is no UI action 
 - Tasks: 0; approvals: 0; evidence records: 0; exceptions: 0; agent runs: 0.
 - Database release-gate records: 10, all PENDING. GitHub evidence does not silently update the database register.
 - Global pause: ON.
+- Task intake: OFF.
+- Manual execution: OFF.
 - Integration pause: ON.
-- AI execution: OFF.
+- AI execution: OFF; AI provider execution flag OFF.
+- Customer messaging: OFF.
+- Finance mutations: OFF.
 - Governance MFA: required.
 - Test mode: ON.
-- The task-intake form is held by the global and integration pauses. Evidence intake is unavailable because there are no open tasks. The approval desk has no pending requests. No write workflow was invoked during this build.
+- No tasks, approvals, evidence, manual runs or artifacts exist. Ten release gates remain PENDING. The activation card is ready but has not been used.
 
-**Server-rule clarification:** the current task RPC returns `AI_EXECUTION_NOT_YET_APPROVED` when `ai_execution_enabled=true`. This behaviour is preserved in the UI and tests; the semantics of this flag require formal design review before any control-state change. It has not been silently reinterpreted.
+**Provider boundary:** AI execution and the AI provider feature flag must remain OFF for the manual lane. The R0 manual lane is a separate execution mode; it does not make API calls or execute autonomous models.
 
 ## Public diagnostic boundary
 
@@ -77,7 +97,7 @@ The database contains 14 configured specialist roles. They are not live autonomo
 ## Source and verification
 
 - `web/index.html` — Founder Gateway and governed command workspace.
-- `supabase/migrations/` — 25 production-applied SQL payloads exact-matched to the production migration ledger.
+- `supabase/migrations/` — 35 production-applied SQL payloads exact-matched to the production migration ledger.
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.
@@ -93,17 +113,17 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 25 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 35 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
-3. Exercise all six governed workflow actions with separate test identities and isolated fixtures before live operational use.
+3. Provision a second Auth user, grant an operator membership, then run one real operator-to-founder maker-checker cycle in test mode.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
 5. Produce an encrypted manual backup and complete an isolated restore drill. The CLI script remains unexecuted; no backup artifact exists.
 6. Design a no-cost watchdog/stale-run recovery strategy. `pg_cron` and `pg_net` are not installed; no watchdog is active.
-7. Resolve the AI-execution control semantic and complete cost/kill-switch assurance.
+7. Maintain AI/API, integrations, customer messaging and finance mutation controls OFF; independently review the manual-lane activation and emergency stop before leaving test mode.
 8. Complete workflow-specific POPIA, NCA, FICA/payment and consumer-law review.
 9. Obtain explicit founder release approval.
 
-EHOS remains on commissioning HOLD. Successful authentication, RLS tests and a deployed command UI do not authorise autonomous execution.
+EHOS remains on commissioning HOLD for general production use. The restricted manual lane is ready for founder activation in test mode; this is not autonomous execution or approval for customer-facing/financial operations.
 
 ## Task lifecycle control
 
