@@ -156,4 +156,6 @@ The role playbooks are source-controlled in `specs/EHOS_SPECIALIST_OPERATING_PRO
 - The sign-in email field no longer contains a prefilled account identity.
 - Task-state changes now require an audit rationale of 5–1,000 characters at the database boundary in addition to configured AAL2; null or blank reasons are rejected.
 
+The browser keeps the retrieved registry only in an in-memory promise bound to the verified founder user ID. The cache is invalidated on every Supabase auth-state transition (including sign-in, token refresh, MFA verification and sign-out) and on explicit sign-out. A read that completes after the founder identity/AAL2 state changes is discarded; a stale request cannot clear a newer session's cache. This reduces cross-session residue in the page but is not secure memory erasure and does not replace a browser reload or endpoint-level authorisation.
+
 The specialist registry is not served as a public static asset. It is stored in a private Supabase table with RLS and FORCE RLS; the Founder Gateway retrieves it through `ehos_get_specialist_operating_standard`, which requires active group-founder membership and AAL2. The RPC is not executable by anonymous users. This is a restricted application data path, not a formal classified-environment accreditation.
