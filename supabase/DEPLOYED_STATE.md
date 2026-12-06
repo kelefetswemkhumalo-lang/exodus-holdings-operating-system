@@ -208,7 +208,7 @@ The `ehos_activate_manual_lane` RPC now accepts the authenticated group founder 
 
 ## Founder-only acceptance and current command-line assurance — 6 December 2026
 
-The protected database acceptance suite was run after the founder-only redesign. It returned `ok=true` with **38/38 rollback-only assertions true**, including:
+The protected database acceptance suite was run after the founder-only redesign. It returned `ok=true` with **37/37 rollback-only assertions true**, including:
 - Founder-only manual-lane activation with a synthetic inactive second operator;
 - Chief of Staff role-15 task creation under the founder identity;
 - Manual run start, zero-cost completion, pending evidence and provenance;
