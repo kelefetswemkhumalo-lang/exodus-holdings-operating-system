@@ -128,3 +128,26 @@ Capability improvements are proposal-only. A specialist can identify a repeated 
 ## Functional department routing
 
 Each versioned role profile carries a primary functional department from the 15-department taxonomy in `web/specialist-operating-profiles.json`. Manual packets display the department mandate, standard work, interfaces, outcomes and operating indicators alongside the role-specific playbook. Chief of Staff classifies a directive as single-department or cross-functional and proposes work packages for the correct entity-assigned specialists. Department adaptation may change research, method and collaboration, but cannot change role authority or safety boundaries. The live database has no task-level department field, so no department column is fabricated or added to the current version 1.0 task-plan contract.
+
+## Founder command channel and workload visibility
+
+The Overview command channel is an **in-app text directive composer**, not an SMS gateway or an autonomous chat agent. It submits a founder instruction to the central Chief of Staff task through `ehos_create_task` using an idempotency key. A successful response means the directive was recorded; it does not mean the Chief of Staff or a specialist has completed the work.
+
+The Overview now includes a founder-visible workload snapshot sourced from the same RLS-scoped reads as the Operations view. It reports open work items, Chief of Staff-owned tasks, specialist work packages, active manual runs and the latest founder-approved delegation plans. The Operations view remains the detailed workboard and exposes the governed task/run/evidence/review controls. Refreshing the dashboard retrieves a new database snapshot; no background agent scheduler is implied.
+
+### First manual-only operating sequence
+
+1. Sign in with the already provisioned founder account using the secure email link, in the same browser context that requested it.
+2. Complete the registered TOTP challenge and confirm the session is AAL2.
+3. In **Governance → Manual lane activation**, review the live controls and enter the exact confirmation phrase `ACTIVATE ZERO-COST MANUAL LANE` with a reason. The database function may open only the R0 human-bridged lane: global pause OFF, task intake ON and manual execution ON. Test mode and integration pause must remain ON; AI/API execution, customer messaging and finance mutations must remain OFF.
+4. Return to **Overview → Message your Chief of Staff**, select the relevant Exodus entity, describe the required outcome, confirm the boundary and send the instruction. The confirmed task ID is displayed and the parent task appears in the workload snapshot and Operations queue.
+5. In **Operations**, start the Chief of Staff manual run. Copy the generated work packet into a genuinely free, user-operated model interface. Do not submit restricted or confidential business/customer data to an external model. Return the result through the EHOS completion workflow with zero-cost attestation.
+6. Review the Chief of Staff's structured plan and evidence. Founder AAL2 approval is required before specialist tasks are created. The plan creates entity-assigned specialist work packages, explicit dependencies and a synthesis task. Only dependency-ready work is released.
+7. Run each specialist manually, return its output and evidence, then complete the required founder review. The Chief of Staff synthesis task can be released only after its specialist dependencies are complete.
+
+The current model is deliberately **human-bridged, not hands-off**. This workflow does not send SMS, invoke a model API, schedule background work, contact customers, move money, or make legal/credit decisions. A user-operated free model interface must be checked for actual free-tier terms and quota before each use; when free capacity is unavailable, pause rather than incur cost.
+
+### Activation is not full production release
+
+Opening the manual-only lane does not pass the ten formal release gates and does not turn off test mode or the integration pause. The manual activation RPC independently checks founder identity, AAL2, control-register completeness, R0/API separation, disabled external messaging and finance mutations. It does not certify the application for sensitive customer records or classified information. Full operational release still requires the formal gate evidence, authenticated browser acceptance and independent security review.
+
