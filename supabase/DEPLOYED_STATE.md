@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 20 applied migrations are committed under `supabase/migrations/`. Each file was fetched from GitHub and compared byte-for-byte against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`.
+All 23 applied migrations are committed under `supabase/migrations/`. The prior 20 sources and the three 6 December diagnostic-hardening sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -30,7 +30,10 @@ All 20 applied migrations are committed under `supabase/migrations/`. Each file 
 | 18 | 20261206070335 | `ehos_retire_tenant_probe_revoke_service_role_grants_v1` | 624 |
 | 19 | 20261206084030 | `ehos_idempotent_founder_review_submission_v1` | 15,404 |
 | 20 | 20261206085245 | `ehos_idempotent_task_dependency_audit_v1` | 13,736 |
-| **Total** | **20 migrations** | **20/20 exact** | **174,411** |
+| 21 | 20261206092524 | `ehos_add_minimal_public_health_status_v1` | 592 |
+| 22 | 20261206092630 | `ehos_restrict_anonymous_diagnostic_execution_v1` | 137 |
+| 23 | 20261206092754 | `ehos_isolate_public_health_definer_helper_v1` | 960 |
+| **Total** | **23 migrations** | **23/23 exact** | **176,100** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -39,9 +42,9 @@ No recovered migration was replayed against production. An isolated clean-databa
 | Function | Version | JWT verification | Current purpose |
 |---|---:|---|---|
 | `ehos-app` | 4 | Required | Legacy endpoint, inert 410 |
-| `ehos-console` | 5 | Not required | Public read-only assurance console |
+| `ehos-console` | 6 | Not required | Public minimal health-only page |
 | `ehos-founder-invite-once` | 2 | Required | Inert 410; no invitation logic |
-| `ehos-quickcheck` | 3 | Not required | Public read-only diagnostic |
+| `ehos-quickcheck` | 4 | Not required | Public minimal health signal only |
 | `ehos-acceptance-tests` | 2 | Required | Authenticated founder rollback-only acceptance suite |
 | `ehos-tenant-isolation-tests` | 8 | Required | Retired temporary probe; inert 410 |
 
@@ -61,6 +64,9 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 - Audit table: two persistent records; chain valid and head matches.
 - Post-tenant-test residue: zero temporary test users, memberships, sentinel exceptions and tasks.
 - Database quickcheck: `ok=true`.
+- Public health RPC: returns only `ok` and `status`; direct SQL smoke test returned `FOUNDATION_HEALTHY`.
+- Anonymous execution of detailed `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()` is revoked. Authenticated founder diagnostic access is retained.
+- Public health wrapper is `SECURITY INVOKER`; elevated calculation is isolated in `private.ehos_public_health_internal()` with an empty search path.
 
 ## Execution controls
 
@@ -85,12 +91,17 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 ## Open risks
 
 - Supabase security advisor warning: leaked-password protection disabled. EHOS remains passwordless-only; no paid upgrade is authorised.
+- Supabase RLS advisor flags `private.ehos_audit_chain_head` because RLS is disabled. Direct catalogue checks found no anon/authenticated SELECT or DML table privileges, but private-schema API exposure is not confirmed. RLS was not automatically enabled pending review of the audit-chain function path and a policy design.
 - Clean migration replay in an isolated disposable database not performed.
 - Backup script not executed; no backup artifact exists; restore drill not performed.
 - `pg_cron` and `pg_net` are absent; watchdog/stale-run scheduling is not active.
 - Full SECURITY DEFINER and all-RPC authorisation review remains incomplete.
 - Independent penetration test and workflow-specific legal/compliance review remain outstanding.
 - Full Chief of Staff write workflows and agent runtime are not commissioned.
+
+## Public diagnostic hardening — 6 December 2026
+
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The three additional migrations are 20? not—23/23 total and 176,100 SQL characters archived. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Anonymous execution of the former detailed quick-check functions is denied. The public wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Interpretation
 
