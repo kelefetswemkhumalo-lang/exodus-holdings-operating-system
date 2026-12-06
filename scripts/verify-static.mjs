@@ -126,7 +126,7 @@ check("Dashboard projections match generated database types", () => {
 
 check("Governed workflow writes use only the approved RPC contracts", () => {
   const rpcNames = [...html.matchAll(/supabase\.rpc\("([^"]+)"/g)].map((match) => match[1]).sort();
-  assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval", "ehos_verify_evidence"].sort());
+  assert.deepEqual(rpcNames, ["ehos_add_evidence", "ehos_create_task", "ehos_decide_approval", "ehos_submit_for_founder", "ehos_transition_task", "ehos_verify_evidence"].sort());
   assert.match(html, /p_idempotency_key:\s*taskIdempotencyKey/);
   assert.match(html, /let taskPendingPayload = null/);
   assert.match(html, /taskPendingPayload = Object\.freeze\(/);
@@ -154,6 +154,17 @@ check("Governed workflow writes use only the approved RPC contracts", () => {
   assert.match(html, /p_evidence_id:\s*evidenceId/);
   assert.match(html, /p_rejection_reason:/);
   assert.match(html, /Self-verification is prohibited/);
+  assert.match(html, /TASK_TRANSITIONS = Object\.freeze/);
+  assert.match(html, /RECEIVED:\s*\["SCOPED","CANCELLED"\]/);
+  assert.match(html, /"IN PROGRESS":\s*\["WAITING FOR DEPENDENCY","WAITING FOR REVIEW","BLOCKED","CANCELLED"\]/);
+  assert.match(html, /p_next_status:\s*nextStatus/);
+  assert.match(html, /p_reason:\s*reason/);
+  assert.match(html, /supabase\.rpc\("ehos_submit_for_founder"/);
+  assert.match(html, /p_summary:\s*summary/);
+  assert.match(html, /p_why:\s*why/);
+  assert.match(html, /idempotent_replay/);
+  assert.doesNotMatch(html, /value="WAITING FOR FOUNDER"/);
+  assert.doesNotMatch(html, /value="COMPLETED"/);
   assert.match(html, /data-proposed-by=/);
   assert.match(html, /data-evidence-submitter=/);
   assert.doesNotMatch(html, /\.from\([^)]+\)\.(?:insert|update|upsert|delete)\s*\(/);
@@ -190,8 +201,8 @@ check("Temporary service-role grants and lock objects are removed", () => {
 });
 
 check("All 18 production migration sources are present", () => {
-  assert.equal(migrationNames.length, 18, "Expected 18 migration files");
-  assert.equal(migrationNames.at(-1), "20261206070335_ehos_retire_tenant_probe_revoke_service_role_grants_v1.sql");
+  assert.equal(migrationNames.length, 19, "Expected 19 migration files");
+  assert.equal(migrationNames.at(-1), "20261206084030_ehos_idempotent_founder_review_submission_v1.sql");
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
