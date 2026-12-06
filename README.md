@@ -124,6 +124,7 @@ The script requires no package installation or network access. Its logic has bee
 
 - Supabase Auth currently reports leaked-password protection as disabled; enable it in the existing project before production release.
 - The founder-only `public.ehos_get_specialist_operating_standard()` RPC remains a SECURITY DEFINER advisor warning. Its body checks authenticated founder identity and AAL2, uses an empty search path, and denies `PUBLIC` and `anon` execution. This is an intentional privileged read path, but still requires negative authorization testing and explicit residual-risk acceptance.
+- A rollback-only negative authorization test set a synthetic authenticated non-founder claim with AAL2 and invoked the specialist-standard RPC; it was denied with the exact `GROUP_FOUNDER_REQUIRED` error. This verifies the founder-identity gate, not the full browser experience or every authorization branch.
 - The two flagged private tables have no direct `anon` or `authenticated` table privileges; their RLS/no-policy advisor findings are informational under this access model.
 - GitHub `main` is unprotected, the current head commit is unsigned, and there are no required status checks. Render deploys automatically from `main`, so source recovery is being prepared on a separate review branch.
 
