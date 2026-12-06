@@ -1625,6 +1625,7 @@ async function renderSession(session) {
   renderingSession = true;
   try {
     if (!session || !session.access_token) {
+      manualIdempotencyKeys.clear();
       founderAal = "unknown";
       founderIsActive = false;
       workspaceAccess = false;
@@ -1834,6 +1835,7 @@ async function signOut() {
     return;
   }
   clearCooldown();
+  manualIdempotencyKeys.clear();
   founderAal = "unknown";
   founderIsActive = false;
   workspaceAccess = false;
