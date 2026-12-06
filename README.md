@@ -22,7 +22,7 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 21/21 production migration SQL files exact-match the Supabase migration ledger: 189,815 SQL characters (including both 6 December migrations).
+- 20/20 production migration SQL files exact-match the Supabase migration ledger: 174,411 SQL characters.
 
 These are scoped commissioning results, not a penetration-test report or production certification.
 
@@ -70,7 +70,7 @@ The database contains 14 configured specialist roles. They are not live autonomo
 ## Source and verification
 
 - `web/index.html` — Founder Gateway and governed command workspace.
-- `supabase/migrations/` — 21 production-applied SQL payloads exact-matched to the production migration ledger.
+- `supabase/migrations/` — 20 production-applied SQL payloads exact-matched to the production migration ledger.
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.
@@ -86,7 +86,7 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 21 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 20 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
 3. Exercise the four governed workflows with separate test identities and isolated fixtures before live operational use.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
