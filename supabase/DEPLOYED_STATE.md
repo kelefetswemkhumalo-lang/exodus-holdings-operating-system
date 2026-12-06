@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 48 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 53 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -143,7 +143,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 23 additional migrations bring the archive to 48/48 applied sources and 526,972 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 28 migrations applied after the original 25 bring the archive to 53/53 exact sources and 617,540 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 
@@ -214,7 +214,7 @@ The live entity and role model now reflects the founder-led structure:
 - **Shared workforce:** specialist roles 1–14 are assigned to Exodus Holdings as group-shared support.
 - **Dedicated venture workforce:** specialist roles 1–14 are separately assigned to AION, AURA and PHUNGA.
 
-The `public.ehos_company_agent_assignments` register contains 60 assignment rows. The table uses RLS/FORCE RLS and a SELECT policy based on `private.ehos_has_company_access`; its policy is included in the 32 SELECT policies. Task intake and manual run start both verify that the selected specialist is actively assigned to the selected entity.
+The `public.ehos_company_agent_assignments` register contains 60 assignment rows. The table uses RLS/FORCE RLS and a SELECT policy based on `private.ehos_has_company_access`; its policy is included in the 33 SELECT policies. Task intake and manual run start both verify that the selected specialist is actively assigned to the selected entity.
 
 These are configured specialist roles and assignment records, not 60 running agents or autonomous workers. The current R0 mode is human-bridged: the founder manually uses a genuinely free external interface, then records and reviews the result in EHOS. EHOS does not call a model API, browse external services on the founder's behalf, or autonomously execute business actions.
 
