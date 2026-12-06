@@ -800,7 +800,7 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
       const mine=activeRun.claimed_by_user_id===founderUserId;
       const expired=!!activeRun.lease_expires_at&&new Date(activeRun.lease_expires_at).getTime()<=Date.now();
       actionHtml+='<div class="dash-manual-panel">'+
-        '<h4>Manual execution lease · '+(mine?"claimed by you":"claimed by another authorised operator")+'</h4>'+
+        '<h4>Manual execution lease · '+(mine?"claimed by you":"claimed by another authorised member")+'</h4>'+
         '<div class="dash-small-note">Run '+runId+' · lease '+dashEscape(dashDate(activeRun.lease_expires_at))+' · no EHOS model API is running.</div>';
       if(expired&&founderIsActive&&founderAal==="aal2") {
         actionHtml+='<div class="dash-small-note">Lease expired. Founder recovery will close this run and return the task to BLOCKED.</div>'+
@@ -1107,6 +1107,7 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
   if(manualExecutionState.globalPaused)blockers.push("Global pause is ON; all manual execution is held.");
   if(!manualExecutionState.intakeEnabled)blockers.push("Task intake is OFF; internal work intake has not been enabled by the founder.");
   if(!manualExecutionState.manualEnabled)blockers.push("Manual execution is OFF; no work lease can be started.");
+  if(!manualExecutionState.integrationPaused)blockers.push("External integrations must remain paused for founder-only manual execution.");
   if(manualExecutionState.aiEnabled)blockers.push("AI provider/API execution must remain OFF in the R0 manual lane.");
   if(manualExecutionState.aiProviderEnabled)blockers.push("The AI provider feature flag must remain disabled.");
   if(!manualExecutionState.integrationPaused)blockers.push("External integrations must remain paused in the R0 manual lane.");
@@ -1648,7 +1649,7 @@ async function refreshDashboard() {
     const manualStatus=$("dashManualExecutionStatus");
     if(manualStatus){
       const state=manualExecutionState;
-      manualStatus.textContent="Global pause: "+(state.globalPaused?"ON":"OFF")+" · Task intake: "+(state.intakeEnabled?"ON":"OFF")+" · Manual lane: "+(state.manualEnabled?"ON":"OFF")+" · AI/API execution: "+(state.aiEnabled?"ON — BLOCKED":"OFF")+" · AI provider flag: "+(state.aiProviderEnabled?"ON — BLOCKED":"OFF")+" · External integrations: "+(state.integrationPaused?"PAUSED":"NOT PAUSED")+". Manual execution requires global pause OFF, task intake ON, manual lane ON, AAL2 and an authorised operator. No external API is called.";
+      manualStatus.textContent="Global pause: "+(state.globalPaused?"ON":"OFF")+" · Task intake: "+(state.intakeEnabled?"ON":"OFF")+" · Manual lane: "+(state.manualEnabled?"ON":"OFF")+" · AI/API execution: "+(state.aiEnabled?"ON — BLOCKED":"OFF")+" · AI provider flag: "+(state.aiProviderEnabled?"ON — BLOCKED":"OFF")+" · External integrations: "+(state.integrationPaused?"PAUSED":"NOT PAUSED")+". Manual execution requires global pause OFF, task intake ON, manual lane ON, AAL2 and an authenticated founder or expressly delegated company operator. External integrations and AI/API execution remain disabled.";
     }
     if(err("controls")) { dashUnavailable("dashControls",err("controls")); dashUnavailable("dashControlsFull",err("controls")); }
     else {
@@ -1804,7 +1805,7 @@ async function verifyMembership(userId) {
     const companyIds=[...new Set(memberships.map(row=>row.company_id))];
     const {data:companies,error:companyError}=await supabase
       .from("ehos_companies")
-      .select("id,slug,is_active,is_paused")
+      .select("id,name,slug,is_active,is_paused")
       .in("id",companyIds);
     if(companyError||!Array.isArray(companies)){
       currentMemberships=[];
