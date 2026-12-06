@@ -416,6 +416,10 @@ let dashboardAgents = [];
 let dashboardTasks = [];
 let dashboardRuns = [];
 let manualExecutionBusy = new Set();
+let manualExecutionState = {
+  globalPaused:true, intakeEnabled:false, manualEnabled:false,
+  aiEnabled:true, aiProviderEnabled:true, integrationPaused:true
+};
 let evidenceSubmitting = false;
 let founderUserId = null;
 const workflowSubmittingIds = new Set();
@@ -922,8 +926,8 @@ async function submitEvidence() {
   const sourceUri=$("evidenceSource").value.trim() || null;
   const shaInput=$("evidenceSha256").value.trim();
   const sha256=shaInput ? shaInput.toLowerCase() : null;
-  if (!founderIsActive || founderAal !== "aal2") {
-    setEvidenceStatus("Submission blocked: active Exodus founder membership and AAL2 are required.","error");
+  if (!workspaceCanOperate || founderAal !== "aal2") {
+    setEvidenceStatus("Submission blocked: an authorised company operator membership and AAL2 are required.","error");
     return;
   }
   if (!taskId || description.length<5 || description.length>2000 || !$("evidenceConfirm").checked) {
@@ -931,12 +935,10 @@ async function submitEvidence() {
     return;
   }
   if (sourceUri && !/^https:\/\/[^\s]+$/i.test(sourceUri)) {
-    setEvidenceStatus("Evidence source URL must use HTTPS.","error");
-    return;
+    setEvidenceStatus("Evidence source URL must use HTTPS.","error");return;
   }
   if (sha256 && !/^[0-9a-f]{64}$/.test(sha256)) {
-    setEvidenceStatus("SHA-256 must contain exactly 64 hexadecimal characters.","error");
-    return;
+    setEvidenceStatus("SHA-256 must contain exactly 64 hexadecimal characters.","error");return;
   }
   evidenceSubmitting=true;
   $("evidenceSubmit").disabled=true;
@@ -944,11 +946,8 @@ async function submitEvidence() {
   setEvidenceStatus("Submitting evidence through the governed database RPC…");
   try {
     const {data,error}=await supabase.rpc("ehos_add_evidence",{
-      p_task_id:taskId,
-      p_evidence_type:evidenceType,
-      p_description:description,
-      p_source_uri:sourceUri,
-      p_sha256_hex:sha256
+      p_task_id:taskId,p_evidence_type:evidenceType,p_description:description,
+      p_source_uri:sourceUri,p_sha256_hex:sha256
     });
     if(error) throw error;
     if(!data || data.ok!==true || !data.evidence_id) throw new Error("Unexpected evidence RPC response. Refresh the evidence register before retrying.");
@@ -978,68 +977,76 @@ function dashPopulateSelect(node, rows, valueFn, labelFn, emptyText, previousVal
   if (previousValue && [...node.options].some(option => option.value === previousValue)) node.value = previousValue;
   else if (node.options.length > 1) node.selectedIndex = 1;
 }
-function updateTaskIntake(companies, agents, controls, errors) {
-  const companySelect = $("taskCompany");
-  const agentSelect = $("taskAgent");
-  const previousCompany = companySelect.value;
-  const previousAgent = agentSelect.value;
-  const safeCompanies = (companies || []).filter(x => x.is_active && !x.is_paused);
-  const safeAgents = (agents || []).filter(x => x.is_enabled && !x.is_paused);
-  const problem = errors?.companies || errors?.agents || errors?.controls;
-  if (errors?.companies) dashPopulateSelect(companySelect, [], x=>x.id,x=>x.name,"Entity list unavailable");
+function updateTaskIntake(companies, agents, controls, flags, errors) {
+  const companySelect=$("taskCompany"),agentSelect=$("taskAgent");
+  const previousCompany=companySelect.value,previousAgent=agentSelect.value;
+  const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused);
+  const safeAgents=(agents||[]).filter(x=>x.is_enabled&&!x.is_paused);
+  const problem=errors?.companies||errors?.agents||errors?.controls||errors?.flags;
+  if(errors?.companies)dashPopulateSelect(companySelect,[],x=>x.id,x=>x.name,"Entity list unavailable");
   else dashPopulateSelect(companySelect,safeCompanies,x=>x.id,x=>x.name,"No active entity available",previousCompany);
-  if (errors?.agents) dashPopulateSelect(agentSelect, [], x=>x.agent_number,x=>x.name,"Specialist registry unavailable");
+  if(errors?.agents)dashPopulateSelect(agentSelect,[],x=>x.agent_number,x=>x.name,"Specialist registry unavailable");
   else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,"No enabled specialist available",previousAgent);
 
-  const controlMap = new Map((controls || []).map(x=>[x.key,Boolean(x.enabled)]));
-  const blockers = [];
-  if (problem) blockers.push("Live company, specialist or control state could not be verified.");
-  if (founderAal !== "aal2") blockers.push("A genuine founder AAL2 session is required.");
-  if (!founderIsActive) blockers.push("Active Exodus founder membership has not been confirmed.");
-  if (controlMap.get("global_pause") !== false) blockers.push("Global pause is ON; task intake is held.");
-  if (controlMap.get("integration_pause") !== false) blockers.push("Integration pause is ON; task intake is held.");
-  if (controlMap.get("ai_execution_enabled") !== false) blockers.push("The current server RPC blocks task intake while the AI execution control is ON.");
-  if (!safeCompanies.length) blockers.push("No active, unpaused entity is available to this founder session.");
-  if (!safeAgents.length) blockers.push("No enabled, unpaused specialist role is available.");
+  const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
+  const flagMap=new Map((flags||[]).map(x=>[x.key,Boolean(x.enabled)]));
+  manualExecutionState={
+    globalPaused:controlMap.get("global_pause")!==false,
+    intakeEnabled:controlMap.get("task_intake_enabled")===true,
+    manualEnabled:controlMap.get("manual_execution_enabled")===true,
+    aiEnabled:controlMap.get("ai_execution_enabled")!==false,
+    aiProviderEnabled:flagMap.get("ai_provider_execution")!==false,
+    integrationPaused:controlMap.get("integration_pause")!==false
+  };
+  const blockers=[];
+  if(problem)blockers.push("Live company, specialist, control or feature-flag state could not be verified.");
+  if(founderAal!=="aal2")blockers.push("A genuine AAL2 session is required.");
+  if(!workspaceCanOperate)blockers.push("An active operator, company administrator or founder membership is required for this entity.");
+  if(manualExecutionState.globalPaused)blockers.push("Global pause is ON; all manual execution is held.");
+  if(!manualExecutionState.intakeEnabled)blockers.push("Task intake is OFF; the founder has not opened internal work intake.");
+  if(!manualExecutionState.manualEnabled)blockers.push("Manual execution is OFF; no work lease can be started.");
+  if(manualExecutionState.aiEnabled)blockers.push("AI provider/API execution must remain OFF in the R0 manual lane.");
+  if(manualExecutionState.aiProviderEnabled)blockers.push("The AI provider feature flag must remain disabled.");
+  if(!safeCompanies.length)blockers.push("No active, unpaused entity is available to this membership.");
+  if(!safeAgents.length)blockers.push("No enabled, unpaused specialist role is available.");
 
-  // An ambiguous transport failure must preserve the exact request/key pair.
-  if (taskPendingPayload) {
-    companySelect.disabled = true;
-    agentSelect.disabled = true;
-    $("taskInstruction").disabled = true;
-    $("taskPriority").disabled = true;
-    $("taskConfirm").disabled = true;
-    $("taskSubmit").disabled = founderAal !== "aal2" || !founderIsActive || taskSubmitting;
-    $("taskSubmit").textContent = taskSubmitting ? "Reconciling…" : "Retry exact same request";
+  if(taskPendingPayload){
+    companySelect.disabled=true;agentSelect.disabled=true;
+    $("taskInstruction").disabled=true;$("taskPriority").disabled=true;$("taskConfirm").disabled=true;
+    $("taskSubmit").disabled=!workspaceCanOperate||founderAal!=="aal2"||taskSubmitting;
+    $("taskSubmit").textContent=taskSubmitting?"Reconciling…":"Retry exact same request";
     setTaskIntakeStatus(
-      founderAal === "aal2" && founderIsActive
-        ? "The previous response was uncertain. The original request is frozen. Retry sends the exact same payload with the same idempotency key; the server will return the existing task or apply its current safety gates."
-        : "An earlier task request has an uncertain outcome. Sign in again with the same founder identity and AAL2 before reconciling it.",
+      workspaceCanOperate&&founderAal==="aal2"
+        ?"The previous response was uncertain. The original request is frozen. Retry sends the exact same payload and idempotency key."
+        :"The previous outcome is uncertain. Sign in as the same authorised member with AAL2 before reconciling.",
       "warn"
     );
     return;
   }
-
-  const enabled = blockers.length === 0 && !taskSubmitting;
-  if (blockers.length) $("taskConfirm").checked = false;
-  companySelect.disabled = !safeCompanies.length || !!errors?.companies;
-  agentSelect.disabled = !safeAgents.length || !!errors?.agents;
-  $("taskInstruction").disabled = !enabled;
-  $("taskPriority").disabled = !enabled;
-  $("taskConfirm").disabled = !enabled;
-  $("taskSubmit").disabled = !enabled || !$("taskConfirm").checked;
-  $("taskSubmit").textContent = taskSubmitting ? "Submitting…" : "Submit guarded task request";
-  if (blockers.length) setTaskIntakeStatus(blockers.join("\n"),"warn");
-  else setTaskIntakeStatus("All current preconditions are satisfied. The database RPC remains authoritative and may still reject a request if any server-side condition changes.","good");
+  const enabled=blockers.length===0&&!taskSubmitting;
+  if(blockers.length)$("taskConfirm").checked=false;
+  companySelect.disabled=!safeCompanies.length||!!errors?.companies;
+  agentSelect.disabled=!safeAgents.length||!!errors?.agents;
+  $("taskInstruction").disabled=!enabled;
+  $("taskPriority").disabled=!enabled;
+  $("taskConfirm").disabled=!enabled;
+  $("taskSubmit").disabled=!enabled||!$("taskConfirm").checked;
+  $("taskSubmit").textContent=taskSubmitting?"Submitting…":"Submit guarded task request";
+  if(blockers.length)setTaskIntakeStatus(blockers.join("\n"),"warn");
+  else setTaskIntakeStatus("Internal work intake is enabled. New tasks enter the manual free-tier lane only; external integrations and AI provider APIs remain disabled.","good");
 }
+
 async function submitGuardedTask() {
   if (taskSubmitting) return;
-  if (!founderIsActive || founderAal !== "aal2") {
-    setTaskIntakeStatus("Submission blocked: active Exodus founder membership and AAL2 are required.","error");
+  if (!workspaceCanOperate || founderAal !== "aal2") {
+    setTaskIntakeStatus("Submission blocked: an authorised company operator membership and AAL2 are required.","error");
     return;
   }
 
   if (!taskPendingPayload) {
+    if(manualExecutionState.globalPaused||!manualExecutionState.intakeEnabled||!manualExecutionState.manualEnabled||manualExecutionState.aiEnabled||manualExecutionState.aiProviderEnabled){
+      setTaskIntakeStatus("Task intake is not authorised under the current manual-only control state. No task was sent.","warn");return;
+    }
     const companyId = $("taskCompany").value;
     const agentNumber = Number($("taskAgent").value);
     const instruction = $("taskInstruction").value.trim();
