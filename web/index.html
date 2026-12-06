@@ -669,8 +669,13 @@ async function completeManualExecution(taskId,runId) {
     if(error)throw error;
     if(!data||data.ok!==true||data.evidence_status!=="PENDING"||data.declared_cost_zar!==0)throw new Error("Completion response did not meet the zero-cost pending-review contract.");
     setManualRunStatus(taskId,"Result stored. Evidence is PENDING, run cost declared R0.00, and independent founder verification/approval is still required.","good");
-  }catch(error){setManualRunStatus(taskId,"Manual result not confirmed: "+String(error?.message||error)+". Refresh records before retrying.","error");}
-  finally{manualExecutionBusy.delete(lock);await refreshDashboard();}
+  }catch(error){
+    setManualRunStatus(taskId,"Manual result not confirmed: "+String(error?.message||error)+". The exact result remains in this form; retry without changing it if the outcome is uncertain.","error");
+    if(button){button.disabled=false;button.textContent="Retry exact same result";}
+  }finally{
+    manualExecutionBusy.delete(lock);
+    if(!button?.textContent?.startsWith("Retry exact same result")) await refreshDashboard();
+  }
 }
 async function recoverExpiredManualExecution(taskId,runId) {
   if(!founderIsActive||founderAal!=="aal2"){setManualRunStatus(taskId,"Only the group founder with AAL2 can recover an expired run.","error");return;}
