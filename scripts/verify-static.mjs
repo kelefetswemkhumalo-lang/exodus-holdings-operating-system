@@ -139,6 +139,18 @@ check("Read-only Chief of Staff dashboard sections exist", () => {
   assert.match(html, /RLS-scoped/);
 });
 
+check("Founder-visible live workload snapshot is wired to the governed database projection", () => {
+  for (const id of ["overviewWorkloadCard","overviewWorkloadMetrics","overviewWorkloadRows","overviewWorkloadPlans"]) {
+    assert.ok(ids.includes(id), "Missing founder workload UI element: " + id);
+  }
+  assert.match(html, /function renderOverviewWorkload\(tasks,agents,runs,plans,companies,errors=\{\}\)/);
+  assert.match(html, /renderOverviewWorkload\(tasks,agents,runs,plans,companies,/);
+  assert.match(html, /data-dash-view="operations">Open full operations workboard/);
+  assert.match(html, /No open tasks are currently recorded/);
+  assert.match(html, /founder reviews the Chief of Staff output and explicitly accepts the work breakdown/);
+  assert.match(html, /No AI\/API execution, external customer messaging or finance mutations are enabled/);
+});
+
 check("Dashboard projections match generated database types", () => {
   assert.equal(modules.length, 1);
   const app = modules[0][1];
