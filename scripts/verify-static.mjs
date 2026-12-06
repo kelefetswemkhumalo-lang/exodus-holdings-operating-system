@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -17,7 +17,14 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206092630_ehos_restrict_anonymous_diagnostic_execution_v1.sql"),
   read("../supabase/migrations/20261206092754_ehos_isolate_public_health_definer_helper_v1.sql"),
   read("../supabase/migrations/20261206093327_ehos_revoke_authenticated_detailed_diagnostics_v1.sql"),
-  read("../supabase/migrations/20261206093745_ehos_gate_audit_verification_to_founder_aal2_v1.sql")
+  read("../supabase/migrations/20261206093745_ehos_gate_audit_verification_to_founder_aal2_v1.sql"),
+  read("../supabase/migrations/20261206130915_ehos_zero_cost_manual_execution_lane_v1.sql"),
+  read("../supabase/migrations/20261206131037_ehos_manual_execution_acceptance_suite_v1.sql"),
+  read("../supabase/migrations/20261206131205_ehos_manual_run_claim_existing_in_progress_tasks_v1.sql"),
+  read("../supabase/migrations/20261206131356_ehos_founder_controlled_company_access_management_v1.sql"),
+  read("../supabase/migrations/20261206131636_ehos_harden_manual_lane_intake_and_membership_validation_v1.sql"),
+  read("../supabase/migrations/20261206132701_ehos_harden_manual_execution_retries_and_membership_v1.sql"),
+  read("../supabase/migrations/20261206132821_ehos_manual_execution_idempotency_acceptance_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -43,7 +50,7 @@ check("HTML document and viewport metadata", () => {
   assert.match(html, /<title>EHOS/);
 });
 
-const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+const ids = [...html.matchAll(/\s+id="([^"]+)"/g)].map((match) => match[1]);
 check("DOM IDs are unique", () => {
   assert.equal(ids.length, new Set(ids).size, "Duplicate HTML id attributes found");
 });
@@ -246,8 +253,89 @@ check("Audit-chain verification requires founder AAL2", () => {
   assert.match(auditVerificationMigration, /revoke execute on function private\.ehos_verify_audit_chain_internal\(\) from anon, authenticated/i);
 });
 
+check("R0 manual lane keeps AI APIs and external providers disabled", () => {
+  assert.match(manualExecutionMigration, /'MANUAL_FREE_TIER'/);
+  assert.match(manualExecutionMigration, /'USER_SELECTED_FREE_UI'/);
+  assert.match(manualExecutionMigration, /prompt_tokens,completion_tokens/);
+  assert.match(manualExecutionMigration, /'NOT_METERED'/);
+  assert.match(manualExecutionMigration, /AI_PROVIDER_MODE_MUST_REMAIN_DISABLED_FOR_MANUAL_LANE/);
+  assert.match(manualExecutionMigration, /AI_PROVIDER_FEATURE_FLAG_MUST_REMAIN_DISABLED/);
+  assert.match(manualExecutionMigration, /global_pause/);
+  assert.match(manualExecutionMigration, /task_intake_enabled/);
+  assert.match(manualExecutionMigration, /manual_execution_enabled/);
+  assert.doesNotMatch(manualExecutionMigration, /https?:\/\/[^\s]+\/v1\/chat\/completions/i);
+});
+
+check("Manual run lease, heartbeat, completion and founder recovery are deployed", () => {
+  for (const rpc of ["ehos_start_manual_execution","ehos_heartbeat_manual_execution","ehos_complete_manual_execution","ehos_recover_expired_manual_execution"]) {
+    assert.ok(html.includes('supabase.rpc("' + rpc + '"'), "Missing UI RPC " + rpc);
+  }
+  assert.match(manualExecutionMigration, /interval '30 minutes'/);
+  assert.match(manualExecutionMigration, /lease_expires_at/);
+  assert.match(manualExecutionMigration, /HUMAN_REVIEW_REQUIRED/);
+  assert.match(manualExecutionMigration, /declared_cost_zar=0/);
+  assert.match(manualExecutionMigration, /MANUAL_LEASE_EXPIRED/);
+  assert.match(manualExecutionMigration, /WAITING FOR REVIEW/);
+  assert.match(manualExecutionMigration, /TIMED_OUT/);
+});
+
+check("Manual execution retries are payload-bound and duplicate-safe", () => {
+  assert.match(manualRetryMigration, /IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_TASK_PAYLOAD/);
+  assert.match(manualRetryMigration, /MANUAL_RUN_IDEMPOTENCY_KEY_REUSED_FOR_DIFFERENT_TASK/);
+  assert.match(manualRetryMigration, /completion_artifact_id/);
+  assert.match(manualRetryMigration, /completion_evidence_id/);
+  assert.match(manualRetryMigration, /idempotent_replay/);
+  assert.match(manualIdempotencyAcceptanceMigration, /manual_run_completion_idempotency/);
+  assert.match(manualIdempotencyAcceptanceMigration, /manual_run_start_key_task_binding/);
+  assert.match(manualIdempotencyAcceptanceMigration, /manual_run_recovery_idempotency/);
+});
+
+check("Membership grant/revoke is founder-only and cannot create new users", () => {
+  assert.match(membershipManagementMigration, /private\.ehos_is_group_founder\(\)/);
+  assert.match(membershipManagementMigration, /private\.ehos_mfa_satisfied\(\)/);
+  assert.match(membershipManagementMigration, /AUTH_USER_NOT_PROVISIONED/);
+  assert.match(membershipManagementMigration, /FOUNDER_CANNOT_GRANT_ROLE_TO_SELF/);
+  assert.match(membershipManagementMigration, /FOUNDER_MEMBERSHIP_CANNOT_BE_REVOKED_HERE/);
+  assert.match(html, /shouldCreateUser:\s*false/);
+  assert.match(html, /grantCompanyMembership/);
+  assert.match(html, /revokeCompanyMembership/);
+  assert.doesNotMatch(html, /auth\.admin\.(?:createUser|inviteUserByEmail)/);
+});
+
+check("Maker-checker is preserved across operator and founder permissions", () => {
+  assert.match(html, /workspaceCanOperate/);
+  assert.match(html, /const canDecide=isPending&&!isSelf&&founderIsActive&&founderAal==="aal2"/);
+  assert.match(html, /const canVerify=isPending&&!isSelf&&founderIsActive&&founderAal==="aal2"/);
+  assert.match(html, /data-proposed-by=/);
+  assert.match(html, /data-evidence-submitter=/);
+});
+
+check("Manual task UI is fail-closed and does not depend on integration pause being OFF", () => {
+  assert.match(html, /manualExecutionState\.globalPaused/);
+  assert.match(html, /manualExecutionState\.intakeEnabled/);
+  assert.match(html, /manualExecutionState\.manualEnabled/);
+  assert.match(html, /manualExecutionState\.aiEnabled/);
+  assert.match(html, /manualExecutionState\.aiProviderEnabled/);
+  assert.match(html, /integrationPaused/);
+  assert.match(html, /Copy work packet/);
+  assert.match(html, /Claim task and start manual run/);
+  assert.match(html, /Submit result for independent verification/);
+  assert.match(html, /Retry exact same result/);
+  assert.match(html, /I attest this task used no paid\/metered API/);
+  assert.match(html, /renderTaskQueue\(tasks,agents,runs,err\("tasks"\),err\("runs"\)\)/);
+});
+
+check("Generated database types include manual run fields and public RPCs", () => {
+  for (const field of ["execution_mode","claimed_by_user_id","lease_expires_at","last_checkpoint","declared_cost_zar","zero_cost_attested"]) {
+    assert.ok(databaseTypes.includes(field), "Missing database type field " + field);
+  }
+  for (const rpc of ["ehos_start_manual_execution","ehos_heartbeat_manual_execution","ehos_complete_manual_execution","ehos_recover_expired_manual_execution","ehos_grant_company_membership","ehos_revoke_company_membership"]) {
+    assert.ok(databaseTypes.includes(rpc), "Missing generated public function type " + rpc);
+  }
+});
+
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 25, "Expected at least 25 applied migration source files");
+  assert.ok(migrationNames.length >= 32, "Expected at least 32 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -255,7 +343,14 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206092754_ehos_isolate_public_health_definer_helper_v1.sql"));
   assert.ok(migrationNames.includes("20261206093327_ehos_revoke_authenticated_detailed_diagnostics_v1.sql"));
   assert.ok(migrationNames.includes("20261206093745_ehos_gate_audit_verification_to_founder_aal2_v1.sql"));
-  assert.match(deployedState, /25\/25 exact/);
+  assert.ok(migrationNames.includes("20261206130915_ehos_zero_cost_manual_execution_lane_v1.sql"));
+  assert.ok(migrationNames.includes("20261206131037_ehos_manual_execution_acceptance_suite_v1.sql"));
+  assert.ok(migrationNames.includes("20261206131205_ehos_manual_run_claim_existing_in_progress_tasks_v1.sql"));
+  assert.ok(migrationNames.includes("20261206131356_ehos_founder_controlled_company_access_management_v1.sql"));
+  assert.ok(migrationNames.includes("20261206131636_ehos_harden_manual_lane_intake_and_membership_validation_v1.sql"));
+  assert.ok(migrationNames.includes("20261206132701_ehos_harden_manual_execution_retries_and_membership_v1.sql"));
+  assert.ok(migrationNames.includes("20261206132821_ehos_manual_execution_idempotency_acceptance_v1.sql"));
+  assert.match(deployedState, /32\/32 exact/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
