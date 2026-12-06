@@ -236,7 +236,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     </div>
     <div class="dash-card"><h3>Evidence register</h3><div id="dashEvidence"><div class="dash-empty">Loading evidence records…</div></div></div>
 
-    <div class="dash-card"><h3>Approval requests</h3><div id="dashApprovals"><div class="dash-empty">Loading approval records…</div></div></div>
+    <div class="dash-card"><h3>Approval desk · founder decision</h3><p class="dash-callout">A decision requires AAL2, active Exodus founder membership, a pending request proposed by somebody else, and a written rationale. The database independently enforces no-self-approval and task completion prerequisites. Read the supporting evidence and risks before deciding.</p><div id="dashApprovals"><div class="dash-empty">Loading approval records…</div></div></div>
     <div class="dash-card"><h3>Exceptions</h3><div id="dashExceptions"><div class="dash-empty">Loading exception records…</div></div></div>
   </div>
   <div class="dash-foot" id="dashLastRefresh">Data not yet refreshed.</div>
@@ -360,8 +360,76 @@ let dashRefreshing = false;
 let founderAal = "unknown";
 let founderIsActive = false;
 let evidenceSubmitting = false;
+let founderUserId = null;
+const approvalSubmittingIds = new Set();
 let taskIdempotencyKey = null;
 let taskSubmitting = false;
+function renderApprovalDesk(rows,error) {
+  const node=$("dashApprovals");
+  if(error){dashUnavailable("dashApprovals",error);return;}
+  if(!rows||rows.length===0){node.innerHTML='<div class="dash-empty">No approval requests are visible in this scope.</div>';return;}
+  const ordered=rows.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  node.innerHTML=ordered.map(request=>{
+    const isPending=request.status==="PENDING";
+    const isSelf=!!founderUserId&&request.proposed_by_user_id===founderUserId;
+    const canDecide=isPending&&!isSelf&&founderIsActive&&founderAal==="aal2";
+    const id=dashEscape(request.id);
+    let blockedReason="";
+    if(isSelf)blockedReason="Self-approval is prohibited by the database.";
+    else if(!isPending)blockedReason="This request is no longer pending.";
+    else if(!founderIsActive)blockedReason="Active Exodus founder membership is required.";
+    else if(founderAal!=="aal2")blockedReason="An AAL2 founder session is required.";
+    return '<div class="dash-approval-row" data-approval-card="'+id+'" data-proposed-by="'+dashEscape(request.proposed_by_user_id||"")+'">'+
+      '<div class="dash-row-title">'+dashEscape(request.proposal_summary)+'</div>'+
+      '<div class="dash-approval-meta">Why approval is required: '+dashEscape(request.why_required||"Not recorded")+'</div>'+
+      '<div class="dash-approval-meta">Unresolved risks: '+dashEscape(request.unresolved_risks||"None recorded")+'</div>'+
+      '<div class="dash-approval-meta">Task: '+dashEscape(request.task_id)+' · Submitted: '+dashEscape(dashDate(request.created_at))+' · Status: '+dashEscape(request.status)+'</div>'+
+      (canDecide
+        ? '<div class="dash-approval-actions"><select data-decision="'+id+'"><option value="">Choose a decision…</option><option value="APPROVE">Approve</option><option value="REVISE">Request revision</option><option value="REJECT">Reject</option><option value="HOLD">Hold</option></select><textarea data-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Write the rationale. Address the proposal and unresolved risks…" ></textarea><button type="button" data-approval-submit="'+id+'">Record founder decision</button></div>'
+        : '<div class="dash-callout">'+dashEscape(blockedReason)+'</div>')+
+      '<div class="dash-workflow-status" data-approval-status="'+id+'"></div>'+
+      '</div>';
+  }).join("");
+  node.querySelectorAll("button[data-approval-submit]").forEach(button=>{
+    button.addEventListener("click",()=>decideApproval(button.dataset.approvalSubmit));
+  });
+}
+function setApprovalStatus(requestId,message,kind="") {
+  const node=$("dashApprovals").querySelector('[data-approval-status="'+requestId+'"]');
+  if(node){node.textContent=message;node.className="dash-workflow-status "+kind;}
+}
+async function decideApproval(requestId) {
+  if(approvalSubmittingIds.has(requestId))return;
+  if(!founderIsActive||founderAal!=="aal2"){setApprovalStatus(requestId,"AAL2 Exodus founder session required.","error");return;}
+  const card=$("dashApprovals").querySelector('[data-approval-card="'+requestId+'"]');
+  const proposedBy=card?.dataset.proposedBy;
+  if(proposedBy&&proposedBy===founderUserId){setApprovalStatus(requestId,"Self-approval is prohibited.","error");return;}
+  const decision=card?.querySelector("[data-decision]")?.value;
+  const rationale=card?.querySelector("[data-rationale]")?.value.trim();
+  if(!["APPROVE","REVISE","REJECT","HOLD"].includes(decision)||!rationale||rationale.length<5||rationale.length>2000){
+    setApprovalStatus(requestId,"Choose a decision and enter a rationale of at least five characters.","warn");return;
+  }
+  approvalSubmittingIds.add(requestId);
+  const button=card.querySelector("[data-approval-submit]");
+  if(button){button.disabled=true;button.textContent="Recording…";}
+  setApprovalStatus(requestId,"Submitting the explicit founder decision through the governed RPC…");
+  try{
+    const {data,error}=await supabase.rpc("ehos_decide_approval",{
+      p_request_id:requestId,
+      p_decision:decision,
+      p_rationale:rationale
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true)throw new Error("Unexpected approval RPC response. Refresh the register before retrying.");
+    setApprovalStatus(requestId,"Decision recorded: "+decision+". The live approval register will refresh.","good");
+  }catch(error){
+    setApprovalStatus(requestId,"Decision not confirmed: "+String(error?.message||error)+". Refresh the register before retrying.","error");
+  }finally{
+    approvalSubmittingIds.delete(requestId);
+    await refreshDashboard();
+  }
+}
+
 function setEvidenceStatus(message, kind = "") {
   const node = $("evidenceStatus");
   node.textContent = message;
@@ -654,8 +722,7 @@ async function refreshDashboard() {
     else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
     if(err("tasks"))dashUnavailable("dashTasks",err("tasks"));
     else dashRows("dashTasks",tasks,x=>x.title,x=>(x.priority||"Priority not set")+" · "+dashDate(x.created_at),x=>x.status,"No task records are visible in this scope.");
-    if(err("approvals"))dashUnavailable("dashApprovals",err("approvals"));
-    else dashRows("dashApprovals",approvals,x=>x.proposal_summary,x=>x.why_required+" · "+dashDate(x.created_at),x=>x.status,"No approval requests are visible in this scope.");
+    renderApprovalDesk(approvals,err("approvals"));
     updateEvidenceIntake(tasks,companies,err("tasks"));
     renderEvidenceRegister(evidence,err("evidence"));
     if(err("exceptions"))dashUnavailable("dashExceptions",err("exceptions"));
@@ -799,6 +866,7 @@ async function renderSession(session) {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     const user = userData && userData.user;
+    founderUserId = user?.id || null;
     if (!user || String(user.email || "").toLowerCase() !== FOUNDER_EMAIL) {
       await supabase.auth.signOut({ scope: "local" });
       throw new Error("The authenticated identity does not match the configured EHOS founder account.");
