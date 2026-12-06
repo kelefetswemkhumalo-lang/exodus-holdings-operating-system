@@ -1,6 +1,6 @@
 # EHOS Backup and Restore Standard
 
-**Status:** Manual backup procedure documented; no backup or restore drill has been executed.
+**Status:** Manual backup procedure documented; no backup artifact or restore drill exists. Migration archive is 18/18 exact-matched.
 **Cost rule:** R0 incremental operating cost. No paid backup add-on, PITR, storage, runner, database or monitoring service.
 
 ## 1. Platform reality
@@ -105,7 +105,7 @@ A backup is useful only if it can be restored. The minimum proposed policy is:
 
 | Control | State |
 |---|---|
-| Migration source archive | PASS — 14/14 exact matches |
+| Migration source archive | PASS — 18/18 exact matches; 145,271 SQL characters |
 | Generated public TypeScript database contract | COMMITTED |
 | Manual backup script | COMMITTED, NOT EXECUTED |
 | Backup artifact | NOT CREATED |
@@ -124,3 +124,8 @@ The manual script requires a Supabase CLI installation and Docker because the CL
 ## Role export decision
 
 A live query of pg_roles found only Supabase-managed PostgreSQL roles (for example anon, authenticated, service_role, authenticator, pgbouncer and supabase_* platform roles). No custom EHOS PostgreSQL roles were found. Do not export or restore this managed role catalogue; it can contain platform-specific privileges and password material. EHOS business roles are stored in public.ehos_roles and memberships in public.ehos_memberships, both part of the application data export.
+
+
+## 8. Current migration-source status — 6 December 2026
+
+The production migration archive contains 18 applied migrations (145,271 SQL characters), all committed and byte-for-byte matched to the Supabase migration ledger. This improves source recovery but does not change backup status: no logical backup file has been created and no isolated restore drill has been completed. The backup/restore gate remains BLOCKED.
