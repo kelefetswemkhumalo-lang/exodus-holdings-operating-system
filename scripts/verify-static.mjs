@@ -458,7 +458,7 @@ check("Current founder-only acceptance suite contains the 37 expected rollback a
 });
 
 check("Founder → Exodus → Chief of Staff → dedicated ventures hierarchy is provisioned", () => {
-  assert.match(founderHierarchyMigration, /values\\('aura','AURA','OPERATING_VENTURE'/);
+  assert.ok(founderHierarchyMigration.includes("values('aura','AURA','OPERATING_VENTURE'"));
   assert.match(founderHierarchyMigration, /'chief-of-staff'/);
   assert.match(founderHierarchyMigration, /'GROUP_EXECUTIVE'/);
   assert.match(founderHierarchyMigration, /'DEDICATED_SPECIALIST'/);
