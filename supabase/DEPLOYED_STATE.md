@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 57 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 58 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -67,7 +67,8 @@ All 57 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
 | 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
 | 57 | 20261206175610 | `ehos_require_reason_for_task_transitions_v1` | 2,362 |
-| **Total** | **57 migrations** | **57/57 exact** | **634,245** |
+| 58 | 20261206180707 | `ehos_protect_specialist_operating_standard_v1` | 51,619 |
+| **Total** | **58 migrations** | **58/58 exact** | **685,864** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -266,4 +267,12 @@ Capability evolution is proposal-only: role updates require task-linked evidence
 Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` updates the internal task-transition RPC so that every generic task-state transition requires AAL2 whenever `require_mfa_for_governance` is ON. A missing control row fails closed. Dedicated founder-only paths remain responsible for `WAITING FOR FOUNDER` and `COMPLETED`; the existing task FSM continues to validate legal state transitions and dependencies.
 
 A rollback-free, non-mutating claim test exercised the public transition RPC with a synthetic AAL1 founder claim and confirmed `MFA_AAL2_REQUIRED` before task lookup. A second migration now requires a nonblank 5–1,000 character reason at the database boundary and records the trimmed rationale in the audit payload. Rollback-only claims confirmed null rationale returns `VALID_TRANSITION_REASON_REQUIRED` and a valid rationale reaches `TASK_NOT_FOUND` for a random UUID. A synthetic AAL2 claim reached task lookup and returned `TASK_NOT_FOUND` for a random non-existent UUID. No task row, control, audit record or production business record was changed by this check. The migration is archived exactly as applied; no task or execution control was activated.
+
+## Protected specialist playbooks — 6 December 2026
+
+The machine-readable v1.0.0 source is maintained at `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`, outside Render's published `web/` directory. Migration `20261206180707_ehos_protect_specialist_operating_standard_v1` stores the exact registry in `private.ehos_specialist_operating_standards`. The private table has RLS enabled and FORCE RLS, and no direct SELECT grant to `anon`, `authenticated` or `service_role`.
+
+The only application read path is `public.ehos_get_specialist_operating_standard()`. It is SECURITY DEFINER with an empty search path, requires an active Exodus group founder and AAL2, and has EXECUTE revoked from PUBLIC and `anon`; authenticated sessions may invoke the function, but the function itself enforces founder/AAL2 before returning the registry. The Founder Gateway now obtains the playbook through this RPC. The public static JSON file and public download link were removed.
+
+Rollback-only database checks confirmed: an AAL1 founder claim is rejected with `MFA_AAL2_REQUIRED`; a synthetic AAL2 founder claim retrieves the 15-role/15-department registry; a non-founder AAL2 claim is rejected with `GROUP_FOUNDER_REQUIRED`. Catalogue checks confirm RLS and FORCE RLS, no direct SELECT privilege for client/service roles, no anonymous RPC execution and authenticated RPC execution. These synthetic-claim checks are not a substitute for a real signed-JWT PostgREST/browser test.
 
