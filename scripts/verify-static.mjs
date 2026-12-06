@@ -108,7 +108,7 @@ check("Supabase SDK and PKCE configuration are pinned", () => {
 });
 
 check("Founder email is not hard-coded in the public frontend bundle", () => {
-  assert.doesNotMatch(html, /id="email"[^>]*\\bvalue=/i);
+  assert.doesNotMatch(html, /id="email"[^>]*\bvalue=/i);
 });
 
 check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
