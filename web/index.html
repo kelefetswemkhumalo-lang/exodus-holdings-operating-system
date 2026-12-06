@@ -368,6 +368,9 @@ let currentFactorId = null;
 let pendingFactorId = null;
 let activeChallengeId = null;
 let renderingSession = false;
+let authSessionGeneration = 0;
+let verifiedAuthSessionGeneration = -1;
+let renderSessionGeneration = 0;
 let founderMembershipVerified = false;
 const CALLBACK_QUERY = new URLSearchParams(window.location.search);
 const CALLBACK_HASH = new URLSearchParams(window.location.hash.slice(1));
@@ -455,6 +458,7 @@ function dashUnavailable(containerId, error) {
   if(node) node.innerHTML='<div class="dash-empty">Not available to this session: '+dashEscape(error || "Read permission or query unavailable")+'</div>';
 }
 let dashRefreshing = false;
+let dashRefreshGeneration = 0;
 let founderAal = "unknown";
 let founderIsActive = false;
 let workspaceAccess = false;
@@ -599,11 +603,12 @@ function invalidateSpecialistOperatingStandard() {
 }
 
 async function loadSpecialistOperatingStandard() {
-  if (!supabase || !founderIsActive || founderAal !== "aal2" || !founderUserId) {
+  if (!supabase || !founderIsActive || founderAal !== "aal2" || !founderUserId || verifiedAuthSessionGeneration !== authSessionGeneration) {
     invalidateSpecialistOperatingStandard();
     throw new Error("The specialist operating standard requires an authenticated Exodus founder AAL2 session.");
   }
   const requestingFounderId = founderUserId;
+  const requestingAuthGeneration = authSessionGeneration;
   if (specialistOperatingStandardPromise && specialistOperatingStandardOwnerId !== requestingFounderId) {
     invalidateSpecialistOperatingStandard();
   }
@@ -612,7 +617,8 @@ async function loadSpecialistOperatingStandard() {
     let requestPromise;
     requestPromise = Promise.resolve().then(async () => {
         const { data, error } = await supabase.rpc("ehos_get_specialist_operating_standard");
-        if (!founderIsActive || founderAal !== "aal2" || founderUserId !== requestingFounderId) {
+        if (!founderIsActive || founderAal !== "aal2" || founderUserId !== requestingFounderId ||
+            authSessionGeneration !== requestingAuthGeneration || verifiedAuthSessionGeneration !== requestingAuthGeneration) {
           throw new Error("The founder session changed while the specialist operating standard was loading. Retry after founder verification.");
         }
         if (error) throw new Error("The protected specialist operating standard could not be loaded: " + String(error.message || error));
@@ -2088,7 +2094,14 @@ async function deactivateManualLane() {
 }
 
 async function refreshDashboard() {
-  if (!supabase || dashRefreshing) return;
+  if (!supabase || !founderMembershipVerified || verifiedAuthSessionGeneration !== authSessionGeneration) return;
+  const refreshGeneration = ++dashRefreshGeneration;
+  const refreshAuthGeneration = authSessionGeneration;
+  const refreshFounderId = founderUserId;
+  const isCurrentRefresh = () => refreshGeneration === dashRefreshGeneration &&
+    refreshAuthGeneration === authSessionGeneration &&
+    verifiedAuthSessionGeneration === refreshAuthGeneration &&
+    refreshFounderId === founderUserId;
   dashRefreshing = true;
   $("dashRefresh").disabled = true;
   $("dashLastRefresh").textContent = "Refreshing permitted records…";
@@ -2113,6 +2126,7 @@ async function refreshDashboard() {
       try { return [key,await dashRead(table,columns,order,ascending,limit)]; }
       catch (error) { return [key,{rows:null,error:error.message || "Query failed"}]; }
     }));
+    if (!isCurrentRefresh()) return;
     const data = Object.fromEntries(results);
     const rows = (key) => data[key]?.rows;
     dashboardCompanies=rows("companies")||[];
@@ -2206,10 +2220,12 @@ async function refreshDashboard() {
     const now=new Date().toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"});
     $("dashLastRefresh").textContent="Last refreshed "+now+". Counts reflect up to 100 recent rows per queue; they are not guaranteed portfolio-wide totals.";
   } catch (error) {
-    $("dashLastRefresh").textContent="Dashboard refresh encountered an error: "+(error.message||String(error));
+    if (isCurrentRefresh()) $("dashLastRefresh").textContent="Dashboard refresh encountered an error: "+(error.message||String(error));
   } finally {
-    dashRefreshing=false;
-    $("dashRefresh").disabled=false;
+    if (isCurrentRefresh()) {
+      dashRefreshing=false;
+      $("dashRefresh").disabled=false;
+    }
   }
 }
 function activateDashView(name) {
@@ -2352,8 +2368,10 @@ async function verifyMembership(userId) {
   }
 }
 
-async function renderSession(session) {
-  if (renderingSession) return;
+async function renderSession(session, expectedAuthGeneration = authSessionGeneration) {
+  if (expectedAuthGeneration !== authSessionGeneration) return;
+  const renderGeneration = ++renderSessionGeneration;
+  const isCurrentSessionRender = () => expectedAuthGeneration === authSessionGeneration && renderGeneration === renderSessionGeneration;
   renderingSession = true;
   try {
     if (!session || !session.access_token) {
@@ -2365,12 +2383,14 @@ async function renderSession(session) {
       currentMemberships = [];
       founderMembershipVerified = false;
       founderUserId = null;
+      verifiedAuthSessionGeneration = expectedAuthGeneration;
       show("workspacePanel", false);
       show("accountPanel", false);
       show("authPanel", true);
       return;
     }
     const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (!isCurrentSessionRender()) return;
     if (userError) throw userError;
     const user = userData && userData.user;
     founderUserId = user?.id || null;
@@ -2393,7 +2413,7 @@ async function renderSession(session) {
     $("sessionStatus").className = aal === "aal2" ? "status ok" : "status warn";
     let factors = [];
     let factorReadError = null;
-    try { factors = await listTotpFactors(); } catch (error) { factorReadError = error; }
+    try { factors = await listTotpFactors(); if (!isCurrentSessionRender()) return; } catch (error) { if (!isCurrentSessionRender()) return; factorReadError = error; }
     const verified = factors.find((factor) => factor.status === "verified");
     const pending = factors.find((factor) => factor.status !== "verified");
     currentFactorId = verified ? verified.id : null;
@@ -2401,8 +2421,9 @@ async function renderSession(session) {
     let nextLevel = null;
     try {
       const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!isCurrentSessionRender()) return;
       if (!assurance.error) nextLevel = assurance.data?.nextLevel || null;
-    } catch (_) {}
+    } catch (_) { if (!isCurrentSessionRender()) return; }
     const incomplete = !!pending || (!verified && nextLevel === "aal2");
     $("mfaState").textContent = factorReadError ? "CHECK FAILED" : verified ? "VERIFIED" : incomplete ? "PENDING SETUP" : "NOT ENROLLED";
     show("factorSetup", !factorReadError && !verified);
@@ -2411,6 +2432,7 @@ async function renderSession(session) {
     $("replacePending").disabled = !pending;
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     const membership = await verifyMembership(user.id);
+    if (!isCurrentSessionRender()) return;
     founderIsActive = membership.isFounder === true;
     workspaceAccess = membership.hasWorkspaceAccess === true;
     workspaceCanOperate = membership.canOperate === true;
@@ -2419,12 +2441,14 @@ async function renderSession(session) {
     $("sessionStatus").textContent = founderIsActive
       ? (aal === "aal2" ? "GROUP FOUNDER · AAL2" : "GROUP FOUNDER · AAL1")
       : (aal === "aal2" ? "COMPANY MEMBER · AAL2" : "COMPANY MEMBER · AAL1");
+    verifiedAuthSessionGeneration = expectedAuthGeneration;
     show("workspacePanel", workspaceAccess);
     show("memberAccessCard", founderIsActive);
     if (workspaceAccess) {
       const roleLabel=founderIsActive?"Group founder":membership.canOperate?"Authorised operator":"Read-only company member";
       $("dashIdentity").textContent=user.email+" · "+roleLabel+" · "+(aal==="aal2"?"AAL2":"AAL1");
       await refreshDashboard();
+      if (!isCurrentSessionRender()) return;
     }
     if (!workspaceAccess) {
       setMessage("Auth identity verified, but no active EHOS workspace role is assigned. " + membership.message, "error");
@@ -2438,7 +2462,7 @@ async function renderSession(session) {
       setMessage(membership.message+" Register a TOTP authenticator before governed actions can run.", "warn");
     }
   } finally {
-    renderingSession = false;
+    if (isCurrentSessionRender()) renderingSession = false;
   }
 }
 
@@ -2645,11 +2669,45 @@ async function boot() {
     // Supabase owns PKCE callback parsing, one-time code exchange,
     // refresh-token rotation and persistent session storage.
     supabase.auth.onAuthStateChange((event, session) => {
-      // The specialist standard is privileged in-memory data. Never carry it across
-      // an auth transition or token refresh; an in-flight read also checks its owner.
+      // Invalidate every session-derived permission and protected read before any
+      // asynchronous verification of the new Supabase identity begins.
+      const eventGeneration = ++authSessionGeneration;
+      verifiedAuthSessionGeneration = -1;
+      renderSessionGeneration += 1;
+      dashRefreshGeneration += 1;
+      dashRefreshing = false;
       invalidateSpecialistOperatingStandard();
+      founderAal = "unknown";
+      founderIsActive = false;
+      workspaceAccess = false;
+      workspaceCanOperate = false;
+      currentMemberships = [];
+      founderMembershipVerified = false;
+      founderUserId = null;
+      dashboardCompanies = [];
+      dashboardAssignments = [];
+      dashboardControls = [];
+      dashboardFlags = [];
+      dashboardAgents = [];
+      dashboardTasks = [];
+      dashboardRuns = [];
+      dashboardPlans = [];
+      show("workspacePanel", false);
+      if (session) {
+        show("accountPanel", true);
+        show("authPanel", false);
+        $("sessionStatus").textContent = "SESSION REVALIDATING";
+      }
       if (session && ["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED", "INITIAL_SESSION"].includes(event)) {
-        queueMicrotask(() => renderSession(session).catch((error) => {
+        queueMicrotask(() => renderSession(session, eventGeneration).catch((error) => {
+          if (eventGeneration !== authSessionGeneration) return;
+          founderAal = "unknown";
+          founderIsActive = false;
+          workspaceAccess = false;
+          workspaceCanOperate = false;
+          founderMembershipVerified = false;
+          founderUserId = null;
+          verifiedAuthSessionGeneration = -1;
           show("workspacePanel", false);
           show("authPanel", true);
           show("accountPanel", false);
@@ -2658,6 +2716,7 @@ async function boot() {
       }
       if (event === "SIGNED_OUT") {
         invalidateSpecialistOperatingStandard();
+        verifiedAuthSessionGeneration = -1;
         founderAal = "unknown";
         founderIsActive = false;
         workspaceAccess = false;
