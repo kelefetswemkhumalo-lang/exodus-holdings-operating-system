@@ -66,61 +66,94 @@ export type Database = {
       ehos_agent_runs: {
         Row: {
           agent_number: number
+          claimed_by_user_id: string | null
           company_id: string
           completion_tokens: number
           created_at: string
+          declared_cost_zar: number
           ended_at: string | null
           error_code: string | null
           error_message: string | null
+          execution_mode: string
+          heartbeat_at: string | null
           id: string
+          idempotency_key: string | null
+          last_checkpoint: NonNullable<Json>
           latency_ms: number | null
+          lease_expires_at: string | null
+          metering_status: string
           model_name: string
           prompt_tokens: number
           provider: string
+          result_sha256: string | null
+          result_summary: string | null
           run_role: string
           started_at: string | null
           status: string
           task_id: string
           verification_status: string
+          zero_cost_attested: boolean
         }
         ComputedFields: never
         Insert: {
           agent_number: number
+          claimed_by_user_id?: string | null
           company_id: string
           completion_tokens?: number
           created_at?: string
+          declared_cost_zar?: number
           ended_at?: string | null
           error_code?: string | null
           error_message?: string | null
+          execution_mode?: string
+          heartbeat_at?: string | null
           id?: string
+          idempotency_key?: string | null
+          last_checkpoint?: NonNullable<Json>
           latency_ms?: number | null
+          lease_expires_at?: string | null
+          metering_status?: string
           model_name: string
           prompt_tokens?: number
           provider: string
+          result_sha256?: string | null
+          result_summary?: string | null
           run_role?: string
           started_at?: string | null
           status?: string
           task_id: string
           verification_status?: string
+          zero_cost_attested?: boolean
         }
         Update: {
           agent_number?: number
+          claimed_by_user_id?: string | null
           company_id?: string
           completion_tokens?: number
           created_at?: string
+          declared_cost_zar?: number
           ended_at?: string | null
           error_code?: string | null
           error_message?: string | null
+          execution_mode?: string
+          heartbeat_at?: string | null
           id?: string
+          idempotency_key?: string | null
+          last_checkpoint?: NonNullable<Json>
           latency_ms?: number | null
+          lease_expires_at?: string | null
+          metering_status?: string
           model_name?: string
           prompt_tokens?: number
           provider?: string
+          result_sha256?: string | null
+          result_summary?: string | null
           run_role?: string
           started_at?: string | null
           status?: string
           task_id?: string
           verification_status?: string
+          zero_cost_attested?: boolean
         }
         Relationships: [
           {
@@ -1392,6 +1425,16 @@ export type Database = {
         Args: { p_depends_on_task_id: string; p_task_id: string }
         Returns: Json
       }
+      ehos_complete_manual_execution: {
+        Args: {
+          p_result_sha256?: string
+          p_result_summary: string
+          p_run_id: string
+          p_source_uri?: string
+          p_zero_cost_attestation?: boolean
+        }
+        Returns: Json
+      }
       ehos_create_task: {
         Args: {
           p_agent_number: number
@@ -1406,13 +1449,39 @@ export type Database = {
         Args: { p_decision: string; p_rationale: string; p_request_id: string }
         Returns: Json
       }
+      ehos_grant_company_membership: {
+        Args: {
+          p_company_id: string
+          p_email: string
+          p_reason: string
+          p_role_code: string
+        }
+        Returns: Json
+      }
+      ehos_heartbeat_manual_execution: {
+        Args: { p_checkpoint?: Json; p_run_id: string }
+        Returns: Json
+      }
+      ehos_public_health: { Args: Record<PropertyKey, never>; Returns: Json }
       ehos_quickcheck: { Args: Record<PropertyKey, never>; Returns: Json }
+      ehos_recover_expired_manual_execution: {
+        Args: { p_reason: string; p_run_id: string }
+        Returns: Json
+      }
       ehos_resolve_compliance_review: {
         Args: { p_rationale: string; p_resolution: string; p_review_id: string }
         Returns: Json
       }
+      ehos_revoke_company_membership: {
+        Args: { p_membership_id: string; p_reason: string }
+        Returns: Json
+      }
       ehos_run_acceptance_tests: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      ehos_start_manual_execution: {
+        Args: { p_idempotency_key: string; p_task_id: string }
         Returns: Json
       }
       ehos_submit_for_founder: {
