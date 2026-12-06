@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 25 applied migrations are committed under `supabase/migrations/`. The prior 20 sources and the five 6 December diagnostic-hardening sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
+All 35 applied migrations are committed under `supabase/migrations/`. The prior 20 foundation/security sources and the 15 subsequent execution/governance sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -35,7 +35,17 @@ All 25 applied migrations are committed under `supabase/migrations/`. The prior 
 | 23 | 20261206092754 | `ehos_isolate_public_health_definer_helper_v1` | 960 |
 | 24 | 20261206093327 | `ehos_revoke_authenticated_detailed_diagnostics_v1` | 155 |
 | 25 | 20261206093745 | `ehos_gate_audit_verification_to_founder_aal2_v1` | 1,150 |
-| **Total** | **25 migrations** | **25/25 exact** | **177,405** |
+| 26 | 20261206130915 | `ehos_zero_cost_manual_execution_lane_v1` | 29,627 |
+| 27 | 20261206131037 | `ehos_manual_execution_acceptance_suite_v1` | 16,186 |
+| 28 | 20261206131205 | `ehos_manual_run_claim_existing_in_progress_tasks_v1` | 7,346 |
+| 29 | 20261206131356 | `ehos_founder_controlled_company_access_management_v1` | 5,668 |
+| 30 | 20261206131636 | `ehos_harden_manual_lane_intake_and_membership_validation_v1` | 7,949 |
+| 31 | 20261206132701 | `ehos_harden_manual_execution_retries_and_membership_v1` | 26,834 |
+| 32 | 20261206132821 | `ehos_manual_execution_idempotency_acceptance_v1` | 18,107 |
+| 33 | 20261206133427 | `ehos_founder_aal2_manual_lane_activation_and_kill_switch_v1` | 8,398 |
+| 34 | 20261206133544 | `ehos_manual_lane_activation_acceptance_v1` | 19,327 |
+| 35 | 20261206133905 | `ehos_index_manual_run_claimed_by_user_id_v1` | 151 |
+| **Total** | **35 migrations** | **35/35 exact** | **316,998** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -100,15 +110,45 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 - `pg_cron` and `pg_net` are absent; watchdog/stale-run scheduling is not active.
 - Full SECURITY DEFINER and all-RPC authorisation review remains incomplete.
 - Independent penetration test and workflow-specific legal/compliance review remain outstanding.
-- Full Chief of Staff write workflows and agent runtime are not commissioned.
+- General autonomous agent runtime, provider orchestration, customer communications and financial automation are not commissioned.
+- One Auth user only is currently present (the founder); independent operator membership must be provisioned before a maker-checker workflow can be used.
+- Founder-only manual-lane activation controls are deployed but remain unused; current live manual switches are OFF.
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The five additional migrations bring the archive to 25/25 applied sources and 177,405 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 15 additional migrations bring the archive to 35/35 applied sources and 316,998 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 
 `public.ehos_verify_audit_chain()` remains an authenticated `SECURITY INVOKER` wrapper, but now delegates to a private `SECURITY DEFINER` helper which checks `auth.uid()`, group-founder membership and AAL2 before returning chain-integrity statistics. Direct execution of `private.ehos_verify_audit_chain_internal()` is revoked from `anon` and `authenticated`. Internal owner-side calls used by acceptance and health diagnostics remain available.
+
+## R0 manual execution lane — 6 December 2026
+
+- Added manual-only run metadata to ehos_agent_runs: execution mode, claimant, idempotency key, heartbeat, 30-minute lease, checkpoint, result summary/hash, declared ZAR cost, zero-cost attestation and metering state.
+- Added four AAL2-protected manual execution RPCs: ehos_start_manual_execution, ehos_heartbeat_manual_execution, ehos_complete_manual_execution and ehos_recover_expired_manual_execution.
+- A manual run is recorded as MANUAL_FREE_TIER, provider MANUAL_FREE_TIER, model USER_SELECTED_FREE_UI, zero prompt/completion tokens, NOT_METERED and declared R0.00. No model API is called.
+- Completion creates a manual artifact and HUMAN_ATTESTATION evidence with PENDING status, changes the task to WAITING FOR REVIEW, and requires a distinct group-founder AAL2 review/approval. Self-verification and self-approval remain prohibited.
+- Added founder-only AAL2 membership grant/revoke for existing Auth users. No self-signup or Auth user creation is provided by EHOS.
+- Added founder-only AAL2 manual-lane activation/deactivation. Activation checks test mode, governance MFA, integration pause and AI/customer/finance flags. It changes only global pause, task intake and manual execution. Deactivation raises global pause and closes both manual switches.
+- Acceptance suite now has 26 rollback-only assertions; all passed. It checks manual lane activation/deactivation, idempotency, leases, heartbeat, completion, pending evidence and independent approval. All fixtures and control mutations rolled back.
+- Added index ehos_agent_runs_claimed_by_user_id_idx to support claimant foreign-key lookups.
+
+## Current manual-lane switches
+
+| Control | Live state |
+|---|---|
+| global_pause | ON |
+| task_intake_enabled | OFF |
+| manual_execution_enabled | OFF |
+| integration_pause | ON |
+| ai_execution_enabled | OFF |
+| ai_provider_execution | OFF |
+| external_customer_messaging | OFF |
+| finance_mutations | OFF |
+| require_mfa_for_governance | ON |
+| test_mode | ON |
+
+The manual lane is commissioned but not activated. The founder must use the Governance activation card in the live UI with AAL2 and the exact phrase ACTIVATE ZERO-COST MANUAL LANE. The activation RPC must execute in the founder's authenticated browser session; an administrative database connection is not a substitute for a founder session.
 
 ## Interpretation
 
