@@ -408,6 +408,14 @@ function dashUnavailable(containerId, error) {
 let dashRefreshing = false;
 let founderAal = "unknown";
 let founderIsActive = false;
+let workspaceAccess = false;
+let workspaceCanOperate = false;
+let currentMemberships = [];
+let dashboardCompanies = [];
+let dashboardAgents = [];
+let dashboardTasks = [];
+let dashboardRuns = [];
+let manualExecutionBusy = new Set();
 let evidenceSubmitting = false;
 let founderUserId = null;
 const workflowSubmittingIds = new Set();
@@ -1058,11 +1066,16 @@ async function signIn() {
     applyCooldown(remainingCooldownMs());
     return;
   }
+  const email = String($("email").value || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    setMessage("Enter the email address of an already provisioned Auth user.", "warn");
+    return;
+  }
   button.disabled = true;
   setMessage("Requesting a secure sign-in link…");
   try {
     const { error } = await supabase.auth.signInWithOtp({
-      email: FOUNDER_EMAIL,
+      email,
       options: {
         emailRedirectTo: window.location.origin + window.location.pathname,
         shouldCreateUser: false
@@ -1097,40 +1110,59 @@ async function listTotpFactors() {
 }
 
 async function verifyMembership(userId) {
-  // Resolve the canonical Exodus group row first; never infer group membership
-  // from a founder role attached to another company.
   try {
-    const { data: group, error: groupError } = await supabase
-      .from("ehos_companies")
-      .select("id")
-      .eq("slug", "exodus")
-      .eq("is_active", true)
-      .maybeSingle();
-    if (groupError || !group) {
-      return { isFounder: false, message: "The active Exodus group record could not be verified. The command dashboard remains withheld." };
-    }
-
-    const { data, error } = await supabase
+    const { data: memberships, error: membershipError } = await supabase
       .from("ehos_memberships")
       .select("company_id,role_code,is_active")
       .eq("user_id", userId)
-      .eq("company_id", group.id)
-      .eq("role_code", "founder")
-      .eq("is_active", true)
-      .limit(1);
-
-    if (error || !Array.isArray(data)) {
-      return { isFounder: false, message: "Exodus founder membership could not be verified under RLS. The command dashboard remains withheld." };
+      .eq("is_active", true);
+    if (membershipError || !Array.isArray(memberships) || memberships.length===0) {
+      currentMemberships = [];
+      return {
+        isFounder:false,
+        hasWorkspaceAccess:false,
+        canOperate:false,
+        memberships:[],
+        message:"No active company membership is visible for this Auth user. The command workspace remains withheld."
+      };
     }
-    const isFounder = data.length === 1;
+
+    const companyIds=[...new Set(memberships.map(row=>row.company_id))];
+    const {data:companies,error:companyError}=await supabase
+      .from("ehos_companies")
+      .select("id,slug,is_active,is_paused")
+      .in("id",companyIds);
+    if(companyError||!Array.isArray(companies)){
+      currentMemberships=[];
+      return {isFounder:false,hasWorkspaceAccess:false,canOperate:false,memberships:[],message:"Company membership scope could not be verified under RLS."};
+    }
+
+    const companyMap=new Map(companies.map(row=>[row.id,row]));
+    const active=memberships.filter(row=>{
+      const company=companyMap.get(row.company_id);
+      return row.is_active && company && company.is_active;
+    }).map(row=>({...row,company_slug:companyMap.get(row.company_id).slug,company_name:companyMap.get(row.company_id).name}));
+
+    const isFounder=active.some(row=>row.company_slug==="exodus"&&row.role_code==="founder");
+    const workspaceRoles=["founder","company_admin","operator","finance_readonly","auditor","viewer"];
+    const operateRoles=["founder","company_admin","operator"];
+    const hasWorkspaceAccess=active.some(row=>workspaceRoles.includes(row.role_code));
+    const canOperate=active.some(row=>operateRoles.includes(row.role_code));
+    currentMemberships=active;
     return {
       isFounder,
-      message: isFounder
-        ? "Active Exodus founder membership verified."
-        : "No active founder membership is visible for the Exodus Holdings entity."
+      hasWorkspaceAccess,
+      canOperate,
+      memberships:active,
+      message:isFounder
+        ? "Active Exodus group-founder membership verified."
+        : hasWorkspaceAccess
+          ? "Active company membership verified. Founder approvals remain restricted to the Exodus group founder."
+          : "No authorised EHOS workspace role is active for this session."
     };
   } catch (_) {
-    return { isFounder: false, message: "Exodus founder membership verification is unavailable. The command dashboard remains withheld." };
+    currentMemberships=[];
+    return {isFounder:false,hasWorkspaceAccess:false,canOperate:false,memberships:[],message:"Company membership verification is unavailable. The command workspace remains withheld."};
   }
 }
 
@@ -1141,6 +1173,9 @@ async function renderSession(session) {
     if (!session || !session.access_token) {
       founderAal = "unknown";
       founderIsActive = false;
+      workspaceAccess = false;
+      workspaceCanOperate = false;
+      currentMemberships = [];
       founderMembershipVerified = false;
       founderUserId = null;
       show("workspacePanel", false);
@@ -1152,9 +1187,9 @@ async function renderSession(session) {
     if (userError) throw userError;
     const user = userData && userData.user;
     founderUserId = user?.id || null;
-    if (!user || String(user.email || "").toLowerCase() !== FOUNDER_EMAIL) {
+    if (!user || !user.email) {
       await supabase.auth.signOut({ scope: "local" });
-      throw new Error("The authenticated identity does not match the configured EHOS founder account.");
+      throw new Error("Supabase did not return a verified Auth user identity.");
     }
 
     clearCooldown();
@@ -1189,25 +1224,31 @@ async function renderSession(session) {
     $("replacePending").disabled = !pending;
     show("factorChallenge", !factorReadError && !!verified && aal !== "aal2");
     const membership = await verifyMembership(user.id);
-    const isFounder = membership.isFounder === true;
-    founderIsActive = isFounder;
-    founderMembershipVerified = isFounder;
-    $("runTests").disabled = aal !== "aal2" || !isFounder;
-    show("workspacePanel", isFounder);
-    if (isFounder) {
-      $("dashIdentity").textContent = user.email + " · " + (aal === "aal2" ? "Founder AAL2 session" : "Founder AAL1 session");
+    founderIsActive = membership.isFounder === true;
+    workspaceAccess = membership.hasWorkspaceAccess === true;
+    workspaceCanOperate = membership.canOperate === true;
+    founderMembershipVerified = founderIsActive;
+    $("runTests").disabled = aal !== "aal2" || !founderIsActive;
+    $("sessionStatus").textContent = founderIsActive
+      ? (aal === "aal2" ? "GROUP FOUNDER · AAL2" : "GROUP FOUNDER · AAL1")
+      : (aal === "aal2" ? "COMPANY MEMBER · AAL2" : "COMPANY MEMBER · AAL1");
+    show("workspacePanel", workspaceAccess);
+    show("memberAccessCard", founderIsActive);
+    if (workspaceAccess) {
+      const roleLabel=founderIsActive?"Group founder":membership.canOperate?"Authorised operator":"Read-only company member";
+      $("dashIdentity").textContent=user.email+" · "+roleLabel+" · "+(aal==="aal2"?"AAL2":"AAL1");
       await refreshDashboard();
     }
-    if (!isFounder) {
-      setMessage("Founder identity authenticated, but access to the Exodus command workspace has not been confirmed. " + membership.message, "error");
+    if (!workspaceAccess) {
+      setMessage("Auth identity verified, but no active EHOS workspace role is assigned. " + membership.message, "error");
     } else if (factorReadError) {
-      setMessage("Founder identity is authenticated, but the MFA-factor status could not be read. Your session is preserved. Use Refresh commissioning status or retry after checking Auth service health. Detail: " + explainAuthError(factorReadError), "error");
+      setMessage("Your session is preserved, but the MFA-factor status could not be read. Detail: " + explainAuthError(factorReadError), "error");
     } else if (aal === "aal2") {
-      setMessage("Founder identity verified. MFA assurance is AAL2. " + membership.message, "good");
+      setMessage(membership.message+" Governance actions requiring founder authority remain founder-only.", "good");
     } else if (verified) {
-      setMessage("Founder identity verified. Complete the authenticator challenge to elevate this session to AAL2. " + membership.message, "warn");
+      setMessage(membership.message+" Complete the authenticator challenge to elevate this session to AAL2 before governed actions.", "warn");
     } else {
-      setMessage("Founder identity verified. Register a TOTP authenticator before governance tests can run. " + membership.message, "warn");
+      setMessage(membership.message+" Register a TOTP authenticator before governed actions can run.", "warn");
     }
   } finally {
     renderingSession = false;
@@ -1341,6 +1382,9 @@ async function signOut() {
   clearCooldown();
   founderAal = "unknown";
   founderIsActive = false;
+  workspaceAccess = false;
+  workspaceCanOperate = false;
+  currentMemberships = [];
   founderMembershipVerified = false;
   founderUserId = null;
   show("workspacePanel", false);
@@ -1415,6 +1459,9 @@ async function boot() {
       if (event === "SIGNED_OUT") {
         founderAal = "unknown";
         founderIsActive = false;
+        workspaceAccess = false;
+        workspaceCanOperate = false;
+        currentMemberships = [];
         founderMembershipVerified = false;
         founderUserId = null;
         show("workspacePanel", false);
