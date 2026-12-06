@@ -28,7 +28,7 @@ The Founder Gateway provides an authenticated Chief of Staff command workspace. 
 
 The UI requires active Exodus founder membership, AAL2, active/unpaused company, enabled/unpaused specialist role, explicit human confirmation and a cryptographic idempotency key. The database checks company role, active default workspace, global pause, integration pause, governance MFA and the current `ai_execution_enabled` rule.
 
-The UI freezes the exact payload and idempotency key after an ambiguous transport failure. A retry sends the same request; the key is not reused with edited task content. This frozen payload is in page memory only; do not refresh or close the page while an uncertain request awaits reconciliation.
+The UI clears human confirmation on every task-field edit and whenever a safety blocker appears. It freezes the exact payload and idempotency key after an ambiguous transport failure. A retry sends the same request; the key is not reused with edited task content. This frozen payload is in page memory only; do not refresh or close the page while an uncertain request awaits reconciliation.
 
 ### 2. Task state progression — `ehos_transition_task`
 

@@ -585,3 +585,7 @@ The 19th migration SQL file matches the applied Supabase migration-ledger payloa
 
 ### 19.5 Production posture
 The task FSM and founder-review UI are integrated but have not been exercised on live business records. The live queues remain empty; global and integration pauses remain ON; AI execution OFF; test mode ON; the database release-gate register remains all PENDING. Operational release remains HOLD.
+
+
+### 19.6 Human-confirmation binding
+The client now invalidates the task acknowledgement whenever the company, specialist, priority or instruction changes, and whenever a safety blocker appears. This prevents a stale checkbox state from authorising modified task content after a control transition. A pending ambiguous request remains frozen to its original payload/key pair; it cannot be edited and resubmitted under that same idempotency key.

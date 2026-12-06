@@ -103,3 +103,8 @@ EHOS remains on commissioning HOLD. Successful authentication, RLS tests and a d
 The workspace now mirrors the database task FSM. Permitted generic transitions are limited to the current status' server-defined next states. Every transition requires a reason, is sent through `ehos_transition_task`, and is recorded by the database audit trigger. The interface does not offer direct transitions to `WAITING FOR FOUNDER` or `COMPLETED`; those require the founder-review and approval RPCs.
 
 Founder-review submission is now idempotent. A task row lock serialises requests, and a unique partial index permits at most one PENDING founder request per task. If the original response is lost, the same proposer receives the existing request instead of creating a duplicate. The rollback-only acceptance suite now checks this behaviour.
+
+
+## Task confirmation integrity
+
+The task acknowledgement is cleared whenever the entity, specialist, priority or work-request text changes, and whenever a live safety blocker appears. A user must explicitly confirm the current request after those changes. An ambiguous transport response freezes the exact payload and idempotency key so a retry cannot silently become a different task.

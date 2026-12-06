@@ -107,3 +107,11 @@ The latest Render deployment is verified separately from workflow business outco
 - Post-test residue check: zero tasks, approvals, evidence, temporary acceptance users and temporary memberships. Persistent audit chain remains valid with two records.
 - Frontend includes the observed task FSM transitions, reason input and explicit submit-for-founder-review form. Both call governed RPCs; direct table mutation is not used.
 - No live task was created and no controls were changed.
+
+
+## Task confirmation integrity — 6 December 2026
+
+- Task confirmation is cleared when entity, specialist, priority or work-request text changes.
+- Task confirmation is cleared whenever live controls or other preconditions block intake.
+- The acknowledgement checkbox must be reselected for the current request before submission.
+- After an ambiguous transport response, the original payload/key pair is frozen and the exact replay remains available only under the same AAL2 founder identity.
