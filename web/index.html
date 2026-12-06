@@ -2685,6 +2685,23 @@ async function boot() {
       currentMemberships = [];
       founderMembershipVerified = false;
       founderUserId = null;
+      currentFactorId = null;
+      pendingFactorId = null;
+      activeChallengeId = null;
+      taskPendingPayload = null;
+      taskSubmitting = false;
+      cosPendingPayload = null;
+      cosSubmitting = false;
+      taskWorkflowLocks.clear();
+      cosPlanPendingPayloads.clear();
+      cosPlanSubmitting.clear();
+      manualExecutionBusy.clear();
+      manualIdempotencyKeys.clear();
+      manualExecutionState = {
+        globalPaused:true, intakeEnabled:false, manualEnabled:false,
+        aiEnabled:true, aiProviderEnabled:true, integrationPaused:false,
+        customerMessagingEnabled:true, financeMutationsEnabled:true
+      };
       dashboardCompanies = [];
       dashboardAssignments = [];
       dashboardControls = [];
