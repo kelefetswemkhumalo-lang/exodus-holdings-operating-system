@@ -8,23 +8,23 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 6 December 2026
 
-**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. R0 manual execution lane: implemented and rollback-acceptance tested. Founder/AAL2 activation UI: deployed; live lane remains closed pending activation from the founder's authenticated session. Operational release: commissioning HOLD.**
+**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its latest 33-assertion acceptance suite is not yet confirmed by a new genuine founder-AAL2 run. Live switches remain closed. Operational release: commissioning HOLD.**
 
-EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes a five-section Chief of Staff workspace, six governed business-workflow actions, four manual-execution lifecycle RPCs and two founder-controlled membership RPCs. The 14 specialist-role definitions are not 14 live autonomous workers.
+EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes group-level Chief of Staff command intake, a venture-scoped specialist assignment register, governed task lifecycle, manual execution leases, evidence and founder-review workflows. Fifteen configured role definitions (14 specialist roles plus the group Chief of Staff) are not 15 live autonomous workers.
 
 ## Verified foundation
 
-- 31 EHOS public tables with RLS enabled and FORCE RLS.
-- 31 SELECT policies; no direct anon/authenticated table DML privileges on EHOS tables.
-- Four seeded entities: Exodus Holdings, AION, PHUNGA and Future Ventures (template). AURA is not yet present in the entity register.
-- 14 configured specialist-role definitions and 10 governed workflow RPC entry points; six are connected to the Founder workspace.
+- 32 EHOS public tables with RLS enabled and FORCE RLS.
+- 32 SELECT policies; zero anon or authenticated direct INSERT/UPDATE/DELETE table privileges on EHOS tables.
+- Four operating entities: Exodus Holdings (group parent), AION, AURA and PHUNGA; one Future Ventures template. AURA has an active company record and workspace.
+- 15 configured workforce roles: one group Chief of Staff and 14 specialist roles. The database contains 60 entity-to-role assignment rows across Exodus Holdings, AION, AURA and PHUNGA.
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 39/39 production migration SQL files exact-match the Supabase migration ledger: 377,465 SQL characters.
+- 48/48 production migration SQL files exact-match the Supabase migration ledger: 526,972 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
 
-These are scoped commissioning results, not a penetration-test report or production certification. The R0 manual execution lane passed 28/28 rollback-only database acceptance assertions, including activation/deactivation, separate-operator requirement, last-operator revocation auto-pause, task/run idempotency, lease heartbeat/recovery, zero-cost completion, pending evidence and independent founder approval. No test task, run, artifact or evidence record persisted.
+These are scoped commissioning results, not a penetration-test report or production certification. The original manual-lane build passed 28/28 rollback-only assertions before the founder-only redesign. Five additional founder-only Chief of Staff assertions have since been added (33 expected total); that expanded suite has not yet been run through a genuine founder AAL2 session. Do not treat the earlier 28/28 result as proof of the current suite. The suite is designed to roll back all synthetic test records.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
 
 ## Command workspace capabilities
@@ -56,13 +56,13 @@ The execution path is human-operated, not an autonomous agent runtime. It is exp
 
 Current commissioning state: the lane activation switches remain OFF. The founder UI has the activation and emergency-stop controls, but they have not yet been invoked in the live browser session. No task or manual run has been created.
 
-Maker-checker prerequisite: Supabase currently has one Auth user, the group founder. A separate pre-provisioned operator Auth user is required for independent execution/review. The activation RPC will refuse to open the lane until an active Exodus Operator or Company Administrator membership exists for a different Auth identity. The founder can grant that existing user an operator or other permitted non-founder role from the Governance access desk; EHOS deliberately does not create accounts or allow self-signup. Revoking the last eligible operator automatically re-closes the lane. The operator performs the work and the founder verifies/approves it.
+Sole-founder operating model: Supabase currently has one Auth user, the group founder. A second human account is not required to activate the restricted manual lane. The founder can issue directives, execute tasks manually through genuinely free interfaces, submit output and record the founder decision, all under AAL2 and server-enforced kill switches. That is founder acceptance, not independent second-person assurance. Additional company memberships remain optional for delegated work; when a different operator performs work, the existing maker-checker path keeps founder verification and approval separate. EHOS does not create accounts or allow self-signup.
 
 Detailed run-state, kill-switch and activation procedure: see [the R0 manual execution lane specification](docs/ZERO_COST_MANUAL_EXECUTION_LANE_2026-12-06.md).
 
 ## Current live operating state
 
-- Companies: 4; specialist-role definitions: 14.
+- Company records: 5 (4 operating entities plus 1 template); configured workforce roles: 15.
 - Tasks: 0; approvals: 0; evidence records: 0; exceptions: 0; agent runs: 0.
 - Database release-gate records: 10, all PENDING. GitHub evidence does not silently update the database register.
 - Global pause: ON.
@@ -115,9 +115,9 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 39 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 48 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
-3. Provision a second Auth user, grant an operator membership, then run one real operator-to-founder maker-checker cycle in test mode.
+3. Run the expanded rollback-only acceptance suite through the founder's genuine AAL2 browser session; after that, complete one non-sensitive founder-only manual task. A second Auth user is optional and only needed for delegated maker-checker operations.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
 5. Produce an encrypted manual backup and complete an isolated restore drill. The CLI script remains unexecuted; no backup artifact exists.
 6. Design a no-cost watchdog/stale-run recovery strategy. `pg_cron` and `pg_net` are not installed; no watchdog is active.
@@ -125,7 +125,7 @@ The script requires no package installation or network access. Its logic has bee
 8. Complete workflow-specific POPIA, NCA, FICA/payment and consumer-law review.
 9. Obtain explicit founder release approval.
 
-EHOS remains on commissioning HOLD for general production use. The restricted manual lane is ready for founder activation in test mode; this is not autonomous execution or approval for customer-facing/financial operations.
+EHOS remains on commissioning HOLD for general production use. The restricted manual lane is configured for founder-only activation in test mode; this is not autonomous execution or approval for customer-facing/financial operations.
 
 ## Task lifecycle control
 
