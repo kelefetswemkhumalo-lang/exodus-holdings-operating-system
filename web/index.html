@@ -794,6 +794,7 @@ function updateTaskIntake(companies, agents, controls, errors) {
   }
 
   const enabled = blockers.length === 0 && !taskSubmitting;
+  if (blockers.length) $("taskConfirm").checked = false;
   companySelect.disabled = !safeCompanies.length || !!errors?.companies;
   agentSelect.disabled = !safeAgents.length || !!errors?.agents;
   $("taskInstruction").disabled = !enabled;
@@ -1326,7 +1327,24 @@ async function signOut() {
 async function boot() {
   document.querySelectorAll("[data-dash-view]").forEach(button => button.addEventListener("click", () => activateDashView(button.dataset.dashView)));
   $("dashRefresh").addEventListener("click", refreshDashboard);
-  $("taskConfirm").addEventListener("change", () => $("taskSubmit").disabled = !$("taskConfirm").checked || $("taskInstruction").disabled);
+  const invalidateTaskConfirmation = () => {
+    if (!taskPendingPayload) {
+      $("taskConfirm").checked = false;
+      $("taskSubmit").disabled = true;
+    }
+  };
+  for (const fieldId of ["taskCompany","taskAgent","taskPriority","taskInstruction"]) {
+    $(fieldId).addEventListener("input", invalidateTaskConfirmation);
+    $(fieldId).addEventListener("change", invalidateTaskConfirmation);
+  }
+  $("taskConfirm").addEventListener("change", () => {
+    const ready = $("taskConfirm").checked
+      && !$("taskInstruction").disabled
+      && !!$("taskCompany").value
+      && !!$("taskAgent").value
+      && $("taskInstruction").value.trim().length >= 5;
+    $("taskSubmit").disabled = !ready;
+  });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
   $("evidenceConfirm").addEventListener("change",()=>{$("evidenceSubmit").disabled=!$("evidenceConfirm").checked||$("evidenceDescription").disabled;});
   $("evidenceSubmit").addEventListener("click",submitEvidence);
