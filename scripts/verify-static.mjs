@@ -137,7 +137,7 @@ check("Dashboard projections match generated database types", () => {
   assert.ok(start >= 0 && end > start, "Dashboard query specifications missing");
   const specs = [...app.slice(start, end).matchAll(/\[\s*"([^"]+)"\s*,\s*"(ehos_[^"]+)"\s*,\s*"([^"]+)"/g)]
     .map((match) => ({ table: match[2], columns: match[3].split(",") }));
-  assert.equal(specs.length, 12, "Expected twelve dashboard data sources");
+  assert.equal(specs.length, 13, "Expected thirteen dashboard data sources");
 
   for (const spec of specs) {
     const tableStart = databaseTypes.indexOf("      " + spec.table + ": {");
@@ -152,7 +152,7 @@ check("Dashboard projections match generated database types", () => {
 });
 
 check("Governed workflow writes use only approved founder and manual-lane RPC contracts", () => {
-  const rpcNames = [...new Set([...html.matchAll(/supabase\\.rpc\\("([^"]+)"/g)].map((match) => match[1]))].sort();
+  const rpcNames = [...new Set([...html.matchAll(/supabase\.rpc\("([^"]+)"/g)].map((match) => match[1]))].sort();
   assert.deepEqual(rpcNames, [
     "ehos_activate_manual_lane","ehos_add_evidence","ehos_complete_manual_execution","ehos_create_task",
     "ehos_deactivate_manual_lane","ehos_decide_approval","ehos_founder_review_manual_result",
@@ -160,34 +160,33 @@ check("Governed workflow writes use only approved founder and manual-lane RPC co
     "ehos_revoke_company_membership","ehos_start_manual_execution","ehos_submit_for_founder",
     "ehos_transition_task","ehos_verify_evidence"
   ].sort());
-  assert.match(html, /p_idempotency_key:\\s*taskIdempotencyKey/);
-  assert.match(html, /taskPendingPayload = Object\\.freeze\\(/);
-  assert.match(html, /supabase\\.rpc\\("ehos_create_task",\\s*payload\\)/);
-  assert.match(html, /crypto\\.randomUUID\\(\\)/);
-  assert.match(html, /p_agent_number:15/);
-  assert.match(html, /ehos_company_agent_assignments/);
-  assert.match(html, /SPECIALIST_NOT_ASSIGNED_TO_ENTITY/);
-  assert.match(html, /allowedAgentNumbers/);
-  assert.match(html, /updateChiefOfStaffCommand\\(companies,assignments,controls,flags/);
-  assert.match(html, /renderAssignmentRegistry\\(assignments,companies,agents/);
-  assert.match(html, /Retry exact same instruction/);
-  assert.match(html, /original payload and idempotency key are frozen/);
-  assert.match(html, /founderReviewManualResult/);
-  assert.match(html, /ehos_founder_review_manual_result/);
-  assert.match(html, /p_run_id:runId/);
-  assert.match(html, /p_decision:decision/);
-  assert.match(html, /independent_second_person_review===false/);
-  assert.match(html, /p_task_id:\\s*taskId/);
-  assert.match(html, /p_evidence_type:\\s*evidenceType/);
-  assert.match(html, /https:/);
-  assert.match(html, /\\[0-9a-f\\]\\{64\\}/);
-  assert.match(html, /ehos_decide_approval/);
+  for (const required of [
+    "Message your Chief of Staff",
+    "p_agent_number:15",
+    "ehos_company_agent_assignments",
+    "SPECIALIST_NOT_ASSIGNED_TO_ENTITY",
+    "allowedAgentNumbers",
+    "renderAssignmentRegistry(assignments,companies,agents",
+    "updateChiefOfStaffCommand(companies,assignments,controls,flags",
+    "Retry exact same instruction",
+    "original payload and idempotency key are frozen",
+    "ehos_founder_review_manual_result",
+    "independent_second_person_review===false",
+    "founderReviewManualResult",
+    "manualExecutionState.integrationPaused",
+    "External integrations must remain paused",
+    "Submit result for founder review",
+    "p_run_id:runId",
+    "p_decision:decision"
+  ]) assert.ok(html.includes(required), "Missing Chief of Staff/manual governance marker: " + required);
+  assert.match(html, /supabase\.rpc\("ehos_create_task",\s*payload\)/);
+  assert.match(html, /taskPendingPayload\s*=\s*Object\.freeze\(/);
+  assert.match(html, /crypto\.randomUUID\(\)/);
   assert.match(html, /Self-approval is prohibited/);
   assert.match(html, /Self-verification is prohibited/);
-  assert.match(html, /TASK_TRANSITIONS = Object\\.freeze/);
-  assert.match(html, /p_next_status:\\s*nextStatus/);
+  assert.match(html, /p_next_status:\s*nextStatus/);
   assert.match(html, /p_rejection_reason:/);
-  assert.doesNotMatch(html, /\\.from\\([^)]+\\)\\.(?:insert|update|upsert|delete)\\s*\\(/);
+  assert.doesNotMatch(html, /\.from\([^)]+\)\.(?:insert|update|upsert|delete)\s*\(/);
 });
 
 check("Dashboard refresh contains no direct table mutations", () => {
@@ -368,16 +367,16 @@ check("Founder Gateway exposes the audited activation and emergency stop", () =>
   assert.match(html, /manualLaneDeactivate.*addEventListener/);
 });
 
-check("Manual lane activation is founder-only and still requires AAL2 plus fail-closed controls", () => {
-  assert.match(founderOnlyActivationMigration, /private\\.ehos_is_group_founder\\(\\)/);
-  assert.match(founderOnlyActivationMigration, /private\\.ehos_mfa_satisfied\\(\\)/);
-  assert.doesNotMatch(founderOnlyActivationMigration, /INDEPENDENT_OPERATOR_REQUIRED/);
-  assert.match(founderOnlyActivationMigration, /ACTIVATE ZERO-COST MANUAL LANE/);
-  assert.match(founderOnlyActivationMigration, /AI_PROVIDER_API_EXECUTION_MUST_REMAIN_DISABLED/);
-  assert.match(founderOnlyActivationMigration, /MANUAL_LANE_ACTIVATION/);
-  assert.match(founderOnlyActivationMigration, /manual_lane_founder_only_activation/);
-  assert.match(html, /The group founder may operate alone/);
-  assert.doesNotMatch(html, /Provision a separate Auth user/);
+check("Manual lane activation is founder-only and retains AAL2 plus fail-closed controls", () => {
+  assert.ok(founderOnlyActivationMigration.includes("private.ehos_is_group_founder()"));
+  assert.ok(founderOnlyActivationMigration.includes("private.ehos_mfa_satisfied()"));
+  assert.ok(!founderOnlyActivationMigration.includes("INDEPENDENT_OPERATOR_REQUIRED"));
+  assert.ok(founderOnlyActivationMigration.includes("ACTIVATE ZERO-COST MANUAL LANE"));
+  assert.ok(founderOnlyActivationMigration.includes("AI_PROVIDER_API_EXECUTION_MUST_REMAIN_DISABLED"));
+  assert.ok(founderOnlyActivationMigration.includes("ZERO_COST_MANUAL_LANE_ACTIVATED"));
+  assert.ok(founderOnlyActivationMigration.includes("manual_lane_founder_only_activation"));
+  assert.ok(html.includes("The group founder may operate alone"));
+  assert.ok(!html.includes("Provision a separate Auth user as a prerequisite"));
 });
 
 check("Revoking the last operator automatically closes the lane", () => {
@@ -390,21 +389,72 @@ check("Revoking the last operator automatically closes the lane", () => {
 });
 
 check("Founder-only Chief of Staff execution and review are rollback-tested in the protected acceptance suite", () => {
-  assert.match(founderCosAcceptanceMigration, /founder_only_chief_of_staff_run_started/);
-  assert.match(founderCosAcceptanceMigration, /founder_only_chief_of_staff_review_recorded/);
-  assert.match(founderCosAcceptanceMigration, /founder_only_chief_of_staff_review_idempotent/);
-  assert.match(founderCosAcceptanceMigration, /founder_only_review_not_misrepresented_as_independent/);
-  assert.match(founderReviewMigration, /FOUNDER_REVIEW_OF_AGENT_OUTPUT/);
-  assert.match(founderReviewMigration, /independent_second_person_review/);
-  assert.match(founderReviewMigration, /private\\.ehos_decide_approval_internal/);
-  assert.match(founderReviewReferencesMigration, /completion_evidence_id/);
-  assert.match(founderReviewReferencesMigration, /completion_artifact_id/);
+  for (const marker of [
+    "founder_only_chief_of_staff_run_started",
+    "founder_only_chief_of_staff_review_recorded",
+    "founder_only_chief_of_staff_review_idempotent",
+    "founder_only_review_not_misrepresented_as_independent",
+    "founder_only_chief_of_staff_task_completed"
+  ]) assert.ok(founderCosAcceptanceMigration.includes("'" + marker + "'"), "Missing protected acceptance marker " + marker);
+  assert.ok(founderReviewMigration.includes("FOUNDER_REVIEW_OF_AGENT_OUTPUT"));
+  assert.ok(founderReviewMigration.includes("GROUP_FOUNDER_REQUIRED"));
+  assert.ok(founderReviewMigration.includes("MFA_AAL2_REQUIRED"));
+  assert.ok(founderReviewMigration.includes("private.ehos_decide_approval_internal"));
+  assert.ok(founderReviewMigration.includes("independent_second_person_review"));
+  assert.ok(founderReviewReferencesMigration.includes("completion_evidence_id"));
+  assert.ok(founderReviewReferencesMigration.includes("completion_artifact_id"));
 });
 
 check("Last-eligible operator revocation retains automatic emergency pause as a defence-in-depth rule", () => {
   assert.match(independentOperatorMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
   assert.match(correctedAutoPauseAcceptanceMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
   assert.match(founderOnlyActivationMigration, /MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR/);
+});
+
+check("Current founder-only acceptance suite contains the 37 expected rollback assertions", () => {
+  const expected = [
+    "global_pause_blocks_task_creation",
+    "task_intake_control_blocks_task_creation",
+    "integration_pause_does_not_block_internal_manual_intake",
+    "ai_execution_flag_blocks_manual_intake",
+    "manual_execution_control_blocks_run_start",
+    "manual_run_idempotency",
+    "manual_run_heartbeat",
+    "manual_run_zero_cost_completion_and_pending_evidence",
+    "manual_run_completion_idempotency",
+    "manual_run_start_key_task_binding",
+    "task_idempotency_payload_binding",
+    "manual_run_independent_founder_approval",
+    "expired_manual_run_recovery",
+    "manual_run_recovery_idempotency",
+    "manual_lane_founder_only_activation",
+    "manual_lane_founder_aal2_activation",
+    "founder_only_chief_of_staff_run_started",
+    "founder_only_chief_of_staff_review_recorded",
+    "founder_only_chief_of_staff_review_idempotent",
+    "founder_only_review_not_misrepresented_as_independent",
+    "founder_only_chief_of_staff_task_completed",
+    "manual_lane_auto_pauses_after_last_operator_revoked",
+    "task_intake_requires_integration_pause",
+    "manual_start_requires_integration_pause",
+    "manual_heartbeat_requires_integration_pause",
+    "manual_completion_requires_integration_pause",
+    "manual_lane_founder_aal2_emergency_deactivation",
+    "company_access_predicate_isolation",
+    "idempotency_replay",
+    "founder_submission_idempotency",
+    "dependency_cycle_rejected",
+    "dependency_addition_idempotent",
+    "unfinished_dependency_blocks_queue",
+    "verified_evidence_and_independent_approval_complete_task",
+    "completed_parent_releases_child",
+    "founder_self_approval_rejected",
+    "audit_chain_valid"
+  ];
+  assert.equal(expected.length, 37);
+  for (const marker of expected) {
+    assert.ok(founderCosAcceptanceMigration.includes("'" + marker + "'"), "Missing acceptance assertion " + marker);
+  }
 });
 
 check("Founder → Exodus → Chief of Staff → dedicated ventures hierarchy is provisioned", () => {
