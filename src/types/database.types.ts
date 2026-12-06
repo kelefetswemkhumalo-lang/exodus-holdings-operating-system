@@ -247,7 +247,10 @@ export type Database = {
           decided_by_user_id: string | null
           id: string
           proposal_summary: string
+          proposed_by_agent_number: number | null
           proposed_by_user_id: string | null
+          review_mode: string
+          source_agent_run_id: string | null
           status: string
           task_id: string
           unresolved_risks: string | null
@@ -261,7 +264,10 @@ export type Database = {
           decided_by_user_id?: string | null
           id?: string
           proposal_summary: string
+          proposed_by_agent_number?: number | null
           proposed_by_user_id?: string | null
+          review_mode?: string
+          source_agent_run_id?: string | null
           status?: string
           task_id: string
           unresolved_risks?: string | null
@@ -274,7 +280,10 @@ export type Database = {
           decided_by_user_id?: string | null
           id?: string
           proposal_summary?: string
+          proposed_by_agent_number?: number | null
           proposed_by_user_id?: string | null
+          review_mode?: string
+          source_agent_run_id?: string | null
           status?: string
           task_id?: string
           unresolved_risks?: string | null
@@ -287,6 +296,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "ehos_tasks"
             referencedColumns: ["company_id", "id"]
+          },
+          {
+            foreignKeyName: "ehos_approval_requests_proposed_by_agent_number_fkey"
+            columns: ["proposed_by_agent_number"]
+            isOneToOne: false
+            referencedRelation: "ehos_agents"
+            referencedColumns: ["agent_number"]
+          },
+          {
+            foreignKeyName: "ehos_approval_requests_source_agent_run_id_fkey"
+            columns: ["source_agent_run_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_agent_runs"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -371,6 +394,46 @@ export type Database = {
           slug?: string
         }
         Relationships: []
+      }
+      ehos_company_agent_assignments: {
+        Row: {
+          agent_number: number
+          assignment_scope: string
+          company_id: string
+          created_at: string
+          is_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          agent_number: number
+          assignment_scope: string
+          company_id: string
+          created_at?: string
+          is_enabled?: boolean
+        }
+        Update: {
+          agent_number?: number
+          assignment_scope?: string
+          company_id?: string
+          created_at?: string
+          is_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ehos_company_agent_assignments_agent_number_fkey"
+            columns: ["agent_number"]
+            isOneToOne: false
+            referencedRelation: "ehos_agents"
+            referencedColumns: ["agent_number"]
+          },
+          {
+            foreignKeyName: "ehos_company_agent_assignments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "ehos_companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ehos_compliance_reviews: {
         Row: {
@@ -1452,6 +1515,10 @@ export type Database = {
       ehos_deactivate_manual_lane: { Args: { p_reason: string }; Returns: Json }
       ehos_decide_approval: {
         Args: { p_decision: string; p_rationale: string; p_request_id: string }
+        Returns: Json
+      }
+      ehos_founder_review_manual_result: {
+        Args: { p_decision: string; p_rationale: string; p_run_id: string }
         Returns: Json
       }
       ehos_grant_company_membership: {
