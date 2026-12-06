@@ -703,7 +703,7 @@ check("Specialist playbooks are not statically published and use founder-AAL2 pr
 check("Manual work packets load and validate assigned role playbooks before copy", () => {
   assert.match(html, /async function loadSpecialistOperatingStandard\(\)/);
   assert.match(html, /supabase\.rpc\("ehos_get_specialist_operating_standard"\)/);
-  assert.match(html, /founderIsActive && founderAal !== "aal2"/);
+  assert.match(html, /!supabase \|\| !founderIsActive \|\| founderAal !== "aal2" \|\| !founderUserId/);
   assert.doesNotMatch(html, /fetch\("\.\/specialist-operating-profiles\.json"/);
   assert.match(html, /standard_version !== "1\.0\.0"/);
   assert.match(html, /profile\.code !== agent\.code/);
