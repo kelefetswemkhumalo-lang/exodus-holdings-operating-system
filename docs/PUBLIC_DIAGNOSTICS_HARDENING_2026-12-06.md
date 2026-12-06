@@ -65,8 +65,14 @@ The live public quick-check was fetched over HTTPS after deployment and returned
 
 - The five new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **5/5 exact matches** (592, 137, 960, 155 and 1,150 characters).
 - The GitHub copies of `ehos-quickcheck` and `ehos-console` were compared character-for-character with the deployed Edge Function source: **2/2 exact matches**.
-- A fresh targeted source-level verification set passed **13/13 checks** after the detailed-diagnostic revocation. The latest migration adds a further founder/AAL2 audit-verification guard and is included in the extended verifier; its catalog privileges and function body were separately checked. It covered unique DOM IDs, static references, module syntax, SDK/PKCE configuration, six approved workflow RPCs, no direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, public endpoint disclosure boundaries, migration source equality and final RPC privileges.
+- A fresh targeted source-level verification set passed **14/14 checks** after the final audit-verification gate. The latest migration adds a further founder/AAL2 audit-verification guard and is included in the extended verifier; its catalog privileges and function body were separately checked. It covered unique DOM IDs, static references, module syntax, SDK/PKCE configuration, six approved workflow RPCs, no direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, public endpoint disclosure boundaries, migration source equality and final RPC privileges.
 - The full `node scripts/verify-static.mjs` command has **not** been executed in a clean Node.js checkout in this session. GitHub reported no configured commit status checks. Do not treat the targeted checks as a full native verifier or CI pass.
+
+## EHOS privileged-function inventory
+
+A read-only catalog review of EHOS routines in the `public` and `private` schemas found 16 `SECURITY DEFINER` functions. All 16 are owned by `postgres`, located in `private`, and use an empty `search_path`. No EHOS `SECURITY DEFINER` function remains in `public`. The only private definer function with anonymous execution is `private.ehos_public_health_internal()`, which returns only the minimal `ok` / `status` signal; the other private definer functions have anonymous execution revoked. Direct execution of detailed quick-check and raw audit-verifier internals is revoked from both API roles.
+
+The project's live API "Exposed schemas" configuration was not available through the connected management interface. Supabase documents that custom schemas must be explicitly added to Exposed schemas before the Data API can access them. Confirm that `private` is absent from that list; if it is included, remove it unless a deliberate reviewed API design requires it.
 
 ## Findings intentionally left open
 
