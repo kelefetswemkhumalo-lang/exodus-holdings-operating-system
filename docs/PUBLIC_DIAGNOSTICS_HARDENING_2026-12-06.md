@@ -92,7 +92,7 @@ A final privilege review showed that the former detailed quick-check RPC was no 
 
 ## Audit-chain verification restriction
 
-A separate review found that `public.ehos_verify_audit_chain()` exposed integrity metadata to any authenticated caller. It now delegates to `private.ehos_verify_audit_chain_for_founder()`, which requires an authenticated group-founder identity and AAL2. The raw `private.ehos_verify_audit_chain_internal()` is no longer executable by `anon` or `authenticated`. Its internal database-owner calls remain available to the rollback acceptance suite and private health check. The wrapper is `SECURITY INVOKER`; the elevated helper is in the private schema with an empty search path.
+A separate review found that `public.ehos_verify_audit_chain()` exposed integrity metadata to any authenticated caller. It now delegates to `private.ehos_verify_audit_chain_for_founder()`, which requires an authenticated group-founder identity and AAL2. The raw `private.ehos_verify_audit_chain_internal()` is no longer executable by `anon` or `authenticated`. Its internal database-owner calls remain available to the rollback acceptance suite and private health check. The wrapper is `SECURITY INVOKER`; the elevated helper is in the private schema with an empty search path. A no-identity SQL invocation was rejected with `42501 GROUP_FOUNDER_REQUIRED`. A successful live call using a real founder AAL2 session was not run in this session; that positive-path assertion remains part of the broader acceptance gate.
 
 ## Operating controls unchanged
 
