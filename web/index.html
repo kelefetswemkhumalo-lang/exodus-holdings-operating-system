@@ -2676,6 +2676,7 @@ async function boot() {
       renderSessionGeneration += 1;
       dashRefreshGeneration += 1;
       dashRefreshing = false;
+      $("dashRefresh").disabled = false;
       invalidateSpecialistOperatingStandard();
       founderAal = "unknown";
       founderIsActive = false;
@@ -2698,7 +2699,7 @@ async function boot() {
         show("authPanel", false);
         $("sessionStatus").textContent = "SESSION REVALIDATING";
       }
-      if (session && ["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED", "INITIAL_SESSION"].includes(event)) {
+      if (session && session.access_token) {
         queueMicrotask(() => renderSession(session, eventGeneration).catch((error) => {
           if (eventGeneration !== authSessionGeneration) return;
           founderAal = "unknown";
