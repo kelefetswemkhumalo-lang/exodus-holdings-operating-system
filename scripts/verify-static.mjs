@@ -647,8 +647,8 @@ check("Chief of Staff must research before planning and use both decision lenses
   assert.ok(cos.research_before_planning?.some(step => step.includes("primary sources")));
   assert.ok(cos.orchestration?.some(step => step.includes("Inspect the selected entity")));
   assert.ok(cos.plan_contract?.some(step => step.includes("acceptance criteria")));
-  assert.ok(cos.decision_lenses.includes("strategic_capital_competitive_intelligence"));
-  assert.ok(cos.decision_lenses.includes("human_systems_executive_coaching"));
+  assert.ok(cos.lenses.includes("strategic_capital_competitive_intelligence"));
+  assert.ok(cos.lenses.includes("human_systems_executive_coaching"));
   assert.ok(specialistOperatingProfiles.decision_lenses.strategic_capital_competitive_intelligence);
   assert.ok(specialistOperatingProfiles.decision_lenses.human_systems_executive_coaching);
   assert.match(html, /CHIEF OF STAFF — RESEARCH BEFORE PLANNING — MANDATORY/);
