@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -32,13 +32,13 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"),
   read("../supabase/migrations/20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"),
   read("../supabase/migrations/20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"),
-  founderHierarchyMigration = await read("../supabase/migrations/20261206140500_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"),
-  chiefOfStaffVentureAssignmentsMigration = await read("../supabase/migrations/20261206140630_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"),
-  founderOnlyActivationMigration = await read("../supabase/migrations/20261206141000_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"),
-  founderReviewMigration = await read("../supabase/migrations/20261206141300_ehos_founder_review_of_manual_specialist_outputs_v1.sql"),
-  sharedSpecialistsMigration = await read("../supabase/migrations/20261206141500_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"),
-  founderCosAcceptanceMigration = await read("../supabase/migrations/20261206141700_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"),
-  founderReviewReferencesMigration = await read("../supabase/migrations/20261206141900_ehos_return_founder_review_evidence_and_artifact_references_v1.sql")
+  read("../supabase/migrations/20261206140500_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"),
+  read("../supabase/migrations/20261206140630_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"),
+  read("../supabase/migrations/20261206141000_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"),
+  read("../supabase/migrations/20261206141300_ehos_founder_review_of_manual_specialist_outputs_v1.sql"),
+  read("../supabase/migrations/20261206141500_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"),
+  read("../supabase/migrations/20261206141700_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"),
+  read("../supabase/migrations/20261206141900_ehos_return_founder_review_evidence_and_artifact_references_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
