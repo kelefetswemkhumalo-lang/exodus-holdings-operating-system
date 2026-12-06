@@ -56,7 +56,7 @@ Catalog privilege checks confirmed:
 
 Supabase Security Advisor no longer reports anonymous or authenticated execution of a public-schema SECURITY DEFINER health RPC. Its remaining security warning is the existing leaked-password protection setting.
 
-The Edge Function source was fetched after deployment and inspected. A live HTTP request to the public Edge Function URL could not be independently executed through the available verification connection, so the runtime HTTP response remains a separate external smoke-test item.
+The live public quick-check was fetched over HTTPS after deployment and returned a successful JSON response containing only `ok`, `system`, `check`, `status`, `latency_ms` and the explanatory scope string. It returned `FOUNDATION_HEALTHY`; no company, user or agent counts, audit details or pause/AI values appeared. The public console URL also returned the new health-only HTML page. The deployed Edge Function source files were byte-for-byte matched to the repository copies.
 
 ## Findings intentionally left open
 
