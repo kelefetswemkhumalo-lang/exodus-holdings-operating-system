@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 53 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 58 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -63,9 +63,14 @@ All 53 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 51 | 20261206153959 | `ehos_acceptance_chief_of_staff_plan_dependency_release_v1` | 36,923 |
 | 52 | 20261206154032 | `ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1` | 14,387 |
 | 53 | 20261206154227 | `ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1` | 14,437 |
-| **Total** | **53 migrations** | **53/53 exact** | **617,540** |
+| 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
+| 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
+| 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
+| 57 | 20261206175610 | `ehos_require_reason_for_task_transitions_v1` | 2,362 |
+| 58 | 20261206180707 | `ehos_protect_specialist_operating_standard_v1` | 51,619 |
+| **Total** | **58 migrations** | **58/58 exact** | **685,864** |
 
-No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
+The five final payloads were recovered directly from `supabase_migrations.schema_migrations.statements[1]`; their UTF-8 character lengths and SHA-256 digests are recorded in `supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md`. The files are archival source recovery only: none of these already-applied statements was replayed against production. An isolated clean-database rebuild remains outstanding.
 
 ## Live Edge Functions
 
@@ -238,3 +243,15 @@ After the test, persistent business counts remained zero: Chief of Staff plans, 
 
 The Founder Gateway now contains a role-15 plan review form and an approved-plan register with a dependency-ready release action. The task plan is human-prepared through a genuinely free manual interface, then founder-approved. EHOS creates the specialist task graph and synthesis task; it does not invoke a model API, run unattended agents or perform external actions. Specialist tasks and synthesis still use the human-bridged R0 workflow.
 
+
+
+## Security advisor findings and disposition — 6 December 2026
+
+- **Leaked-password protection is disabled.** Supabase Auth currently reports this as a security warning. Enable the control in the existing Auth password-security settings before production release; this assessment did not change Auth configuration.
+- **Founder-only SECURITY DEFINER RPC:** `public.ehos_get_specialist_operating_standard()` is owned by `postgres`, uses an empty `search_path`, revokes execution from `PUBLIC` and `anon`, and grants `authenticated` execution. Its body explicitly requires a non-null `auth.uid()`, active group-founder authority and a satisfied AAL2 check before reading the private operating-standard row. It remains a Supabase advisor warning because SECURITY DEFINER bypasses caller RLS; treat it as an intentional but security-sensitive founder endpoint, retain negative authorization tests, and do not blanket-revoke the grant without proving the founder UI still works.
+- **Private-table RLS informational findings:** `private.ehos_audit_chain_head` and `private.ehos_specialist_operating_standards` have RLS and FORCE RLS enabled with no policies. A direct privilege check found `anon` and `authenticated` have no SELECT/INSERT/UPDATE/DELETE privileges on either table. Private schema USAGE is present, but table access is not granted. The intended read path is through tightly scoped database functions.
+- **Repository release governance:** the `main` branch is currently unprotected, the latest commit is unsigned, and no required status checks are configured. Render auto-deploys from `main`. Source-recovery changes must therefore remain on a review branch until explicitly approved; avoid a direct push to `main`.
+
+## Authenticated acceptance HTTP observation — 6 December 2026
+
+The deployed JWT-protected `ehos-acceptance-tests` Edge Function v2 recorded a founder-authenticated POST with HTTP 200 at `2026-12-06T12:59:55Z`. The checked-in handler calls `auth.getUser()` and only returns HTTP 200 when the protected database RPC returns `data.ok === true`. This verifies the authenticated Edge Function path and an `ok=true` response. The edge log does not retain the assertion payload, so it does not independently prove the exact 43/43 assertion count or browser rendering. The 43/43 count remains the database acceptance-suite result reported above.

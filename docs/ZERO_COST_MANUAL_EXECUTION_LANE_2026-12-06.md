@@ -2,7 +2,7 @@
 
 ## Executive state
 
-**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only plan-orchestration database acceptance: PASS (43/43 rollback-only assertions under transaction-scoped founder/AAL2 claims). Signed-JWT browser and Edge Function HTTP acceptance: NOT YET VERIFIED. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
+**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only plan-orchestration database acceptance: PASS (43/43 rollback-only assertions under transaction-scoped founder/AAL2 claims). Founder-authenticated JWT-protected Edge Function invocation: HTTP 200 observed; handler returned success only after the protected database RPC reported `ok=true`. Exact assertion payload and browser rendering are not independently established by the edge log. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
 
 This is a continuation of the existing EHOS control plane. It does not replace the task FSM, founder review, audit chain, approval rules, RLS model or existing kill switches.
 

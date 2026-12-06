@@ -8,7 +8,7 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 6 December 2026
 
-**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its current database acceptance suite passed 43/43 rollback-only assertions under a transaction-scoped founder/AAL2 claims context. The signed-JWT browser and Edge Function HTTP path remain unverified for this latest suite. Live switches remain closed. Operational release: commissioning HOLD.**
+**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its current database acceptance suite passed 43/43 rollback-only assertions under a transaction-scoped founder/AAL2 claims context. A founder-authenticated request to the deployed JWT-protected acceptance Edge Function subsequently returned HTTP 200; the handler only returns 200 when the protected database RPC reports `ok=true`. The edge log does not preserve the assertion array, so it does not independently attest the 43/43 count or browser rendering. Live switches remain closed. Operational release: commissioning HOLD.**
 
 EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes group-level Chief of Staff command intake, a venture-scoped specialist assignment register, governed task lifecycle, manual execution leases, evidence and founder-review workflows. Fifteen configured role definitions (14 specialist roles plus the group Chief of Staff) are not 15 live autonomous workers.
 
@@ -22,9 +22,9 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 53/53 production migration SQL files exact-match the Supabase migration ledger: 617,540 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
+- 58/58 production migration SQL files exact-match the Supabase migration ledger: 685,864 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
 
-These are scoped commissioning results, not a penetration-test report or production certification. The original two-person manual-lane version passed 28/28 rollback-only assertions. The current founder-only plan-orchestration database suite returned `ok=true` with 43/43 assertions passing, including founder-only activation, Chief of Staff plan creation, specialist assignment validation, two-stage dependency release, synthesis release, exact plan replay, zero-cost manual runs, founder review, delegated-operator auto-pause and audit-chain integrity. The run used transaction-scoped synthetic founder/AAL2 claims through the protected database acceptance wrapper; it did not verify a signed JWT, the HTTP Edge Function path or the browser's authenticated RPC calls. All synthetic tasks, plans, runs, artifacts and evidence rolled back. The earlier 28/28 and 37/37 results are historical suite versions, not the current result.
+These are scoped commissioning results, not a penetration-test report or production certification. The original two-person manual-lane version passed 28/28 rollback-only assertions. The current founder-only plan-orchestration database suite returned `ok=true` with 43/43 assertions passing, including founder-only activation, Chief of Staff plan creation, specialist assignment validation, two-stage dependency release, synthesis release, exact plan replay, zero-cost manual runs, founder review, delegated-operator auto-pause and audit-chain integrity. The run used transaction-scoped synthetic founder/AAL2 claims through the protected database acceptance wrapper. A subsequent founder-authenticated request to the deployed JWT-protected Edge Function returned HTTP 200; the handler verifies the user with `auth.getUser()` and only returns 200 when the protected database RPC reports `ok=true`. The edge log does not preserve the assertion payload, so it does not independently attest the 43/43 count. The browser's visual response and individual UI RPC interactions have not been revalidated in this pass. All synthetic tasks, plans, runs, artifacts and evidence rolled back. The earlier 28/28 and 37/37 results are historical suite versions, not the current result.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
 
 ## Command workspace capabilities
@@ -105,7 +105,7 @@ The database contains 14 configured specialist roles. They are not live autonomo
 ## Source and verification
 
 - `web/index.html` — Founder Gateway and governed command workspace.
-- `supabase/migrations/` — 35 production-applied SQL payloads exact-matched to the production migration ledger.
+- `supabase/migrations/` — 58 production-applied SQL payloads exact-matched to the production migration ledger.
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.
@@ -119,9 +119,17 @@ node scripts/verify-static.mjs
 
 The script requires no package installation or network access. Its logic has been inspected and exercised in an isolated V8 harness; the native command has not been run on a checked-out working tree in this commissioning session. No hosted CI runner has been enabled because private-runner compute beyond included quotas may be billable.
 
+
+## Security and repository governance findings
+
+- Supabase Auth currently reports leaked-password protection as disabled; enable it in the existing project before production release.
+- The founder-only `public.ehos_get_specialist_operating_standard()` RPC remains a SECURITY DEFINER advisor warning. Its body checks authenticated founder identity and AAL2, uses an empty search path, and denies `PUBLIC` and `anon` execution. This is an intentional privileged read path, but still requires negative authorization testing and explicit residual-risk acceptance.
+- The two flagged private tables have no direct `anon` or `authenticated` table privileges; their RLS/no-policy advisor findings are informational under this access model.
+- GitHub `main` is unprotected, the current head commit is unsigned, and there are no required status checks. Render deploys automatically from `main`, so source recovery is being prepared on a separate review branch.
+
 ## Remaining before operational release
 
-1. Replay all 53 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 58 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
 3. Run the expanded rollback-only acceptance suite through the founder's genuine AAL2 browser session; after that, complete one non-sensitive founder-only manual task. A second Auth user is optional and only needed for delegated maker-checker operations.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
