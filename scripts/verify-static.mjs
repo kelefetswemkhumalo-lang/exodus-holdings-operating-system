@@ -32,13 +32,13 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"),
   read("../supabase/migrations/20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"),
   read("../supabase/migrations/20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"),
-  read("../supabase/migrations/20261206140500_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"),
-  read("../supabase/migrations/20261206140630_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"),
-  read("../supabase/migrations/20261206141000_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"),
-  read("../supabase/migrations/20261206141300_ehos_founder_review_of_manual_specialist_outputs_v1.sql"),
-  read("../supabase/migrations/20261206141500_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"),
-  read("../supabase/migrations/20261206141700_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"),
-  read("../supabase/migrations/20261206141900_ehos_return_founder_review_evidence_and_artifact_references_v1.sql")
+  read("../supabase/migrations/20261206143949_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"),
+  read("../supabase/migrations/20261206144050_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"),
+  read("../supabase/migrations/20261206144402_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"),
+  read("../supabase/migrations/20261206144626_ehos_founder_review_of_manual_specialist_outputs_v1.sql"),
+  read("../supabase/migrations/20261206144854_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"),
+  read("../supabase/migrations/20261206145042_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"),
+  read("../supabase/migrations/20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -320,6 +320,8 @@ check("Manual task UI is fail-closed and does not depend on integration pause be
   assert.match(html, /manualExecutionState\.aiEnabled/);
   assert.match(html, /manualExecutionState\.aiProviderEnabled/);
   assert.match(html, /integrationPaused/);
+  assert.match(html, /!manualExecutionState\\.integrationPaused/);
+  assert.match(html, /EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED/);
   assert.match(html, /Copy work packet/);
   assert.match(html, /Claim task and start manual run/);
   assert.match(html, /Submit result for founder review/);
@@ -394,7 +396,7 @@ check("Founder-only Chief of Staff execution and review are rollback-tested in t
   assert.match(founderCosAcceptanceMigration, /founder_only_review_not_misrepresented_as_independent/);
   assert.match(founderReviewMigration, /FOUNDER_REVIEW_OF_AGENT_OUTPUT/);
   assert.match(founderReviewMigration, /independent_second_person_review/);
-  assert.match(founderReviewMigration, /NO_SELF_APPROVAL/);
+  assert.match(founderReviewMigration, /private\\.ehos_decide_approval_internal/);
   assert.match(founderReviewReferencesMigration, /completion_evidence_id/);
   assert.match(founderReviewReferencesMigration, /completion_artifact_id/);
 });
@@ -416,6 +418,11 @@ check("Founder → Exodus → Chief of Staff → dedicated ventures hierarchy is
   assert.match(html, /Message your Chief of Staff/);
   assert.match(html, /ehos_company_agent_assignments/);
   assert.match(html, /dashAssignments/);
+  const cosStart=html.indexOf("function updateChiefOfStaffCommand(");
+  const cosEnd=html.indexOf("async function submitChiefOfStaffCommand()",cosStart);
+  const cosFunction=html.slice(cosStart,cosEnd);
+  assert.ok(cosFunction.indexOf("const assignmentAvailable")>=0);
+  assert.ok(cosFunction.indexOf("if(select.value&&!assignmentAvailable)")>cosFunction.indexOf("const assignmentAvailable"), "Chief of Staff assignment must be computed before it is tested");
 });
 
 check("Manual-run owner foreign key is indexed", () => {
@@ -424,7 +431,7 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 48, "Expected at least 48 applied migration source files");
+  assert.equal(migrationNames.length, 48, "Expected exactly 48 applied production migration files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -446,13 +453,13 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"));
   assert.ok(migrationNames.includes("20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"));
   assert.ok(migrationNames.includes("20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206140500_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206140630_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206141000_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206141300_ehos_founder_review_of_manual_specialist_outputs_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206141500_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206141700_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206141900_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206143949_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206144050_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206144402_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206144626_ehos_founder_review_of_manual_specialist_outputs_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206144854_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206145042_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"));
+  assert.ok(migrationNames.includes("  20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"));
   assert.match(deployedState, /39\/39 exact/);
 });
 
