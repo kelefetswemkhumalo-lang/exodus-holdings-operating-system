@@ -19,23 +19,25 @@ The lane is designed for founder-only use. It requires all of the following:
 - AI provider/API execution remains disabled.
 - Customer messaging and finance mutations remain disabled.
 - No money movement, customer account mutation, lending/credit decision, contract signature or other regulated external action.
-- The zero-cost value is an operator attestation recorded by EHOS. EHOS cannot independently inspect a third-party provider's billing account.
+- The zero-cost value is a founder (or delegated executor) attestation recorded by EHOS. EHOS cannot independently inspect a third-party provider's billing account.
 
 The manual run record uses execution mode `MANUAL_FREE_TIER`, provider `MANUAL_FREE_TIER`, model marker `USER_SELECTED_FREE_UI`, zero prompt/completion tokens, `NOT_METERED` and declared cost ZAR 0.00.
 
 ## Governed lifecycle
 
-1. **Task intake:** an AAL2 company operator or founder submits a task through `ehos_create_task`. The server checks active company/workspace, founder or permitted company authority, enabled specialist role, active entity-to-specialist assignment, global pause, the explicit task-intake switch, the manual-execution switch, AAL2, integration pause ON, AI/API OFF and the provider feature flag OFF. Task and run idempotency keys are payload-bound.
-2. **Claim:** the authenticated founder with AAL2 claims a queued/assigned/in-progress task using `ehos_start_manual_execution`. An advisory transaction lock and a partial unique index prevent concurrent active manual claims for the same company/task. The claim receives a 30-minute lease.
-3. **Work packet:** the operator inspects the task objective and confirms it contains no restricted personal/customer information, credentials, account details or confidential content before copying the packet to another service.
-4. **Manual work:** the operator manually uses a genuinely free UI, not an API. The task packet requires evidence, sources, limitations, assumptions, risk and human approval boundaries. It forbids claiming that an external action was performed when it was not.
-5. **Heartbeat:** `ehos_heartbeat_manual_execution` renews the 30-minute lease and records a checkpoint. It rechecks AAL2, current operator membership, run ownership and lease validity.
-6. **Completion:** `ehos_complete_manual_execution` requires a zero-cost attestation, result of 20–5,000 characters, an optional HTTPS source and optional SHA-256. It stores an artifact, creates `HUMAN_ATTESTATION` evidence in PENDING, marks the run SUCCEEDED/HUMAN_REVIEW_REQUIRED and moves the task to WAITING FOR REVIEW. Cost is declared R0.00 and metering is NOT_METERED.
-7. **Independent review:** a different group founder with AAL2 verifies evidence and approves or rejects the founder-review request. An operator cannot verify or approve their own submission; a founder cannot self-approve their own proposal.
-8. **Recovery:** after lease expiry, only the group founder with AAL2 can close the expired run. The run becomes TIMED_OUT and the task BLOCKED. Re-queueing requires governed transitions and a new claim.
+1. **Founder directive:** the group founder sends a group-level or venture-specific instruction through the Chief of Staff command channel. The Chief of Staff is role 15, assigned to the Exodus parent and to each operating venture as group coordinator.
+2. **Task intake:** the authenticated founder with AAL2 submits through `ehos_create_task`. The database checks founder or permitted company authority, active company/workspace, enabled specialist role, active company-to-specialist assignment, global pause, task-intake and manual-execution switches, integration pause ON, AI/API OFF and provider feature flag OFF. Task and run idempotency keys are payload-bound.
+3. **Claim:** the founder with AAL2 claims a queued/assigned/in-progress task using `ehos_start_manual_execution`. An advisory transaction lock and a partial unique index prevent concurrent active manual claims for the same company/task. The claim receives a 30-minute lease.
+4. **Work packet:** the founder inspects the task objective and confirms it contains no restricted personal/customer information, credentials, account details or confidential content before copying the packet to another service.
+5. **Manual work:** the founder manually uses a genuinely free UI, not an API. The task packet requires evidence, sources, limitations, assumptions, risk and human approval boundaries. It forbids claiming that an external action was performed when it was not.
+6. **Heartbeat:** `ehos_heartbeat_manual_execution` renews the 30-minute lease and records a checkpoint. It rechecks AAL2, current founder/company authority, run ownership and lease validity.
+7. **Completion:** `ehos_complete_manual_execution` requires a zero-cost attestation, result of 20–5,000 characters, an optional HTTPS source and optional SHA-256. It stores an artifact, creates `HUMAN_ATTESTATION` evidence in PENDING, marks the run SUCCEEDED/HUMAN_REVIEW_REQUIRED and moves the task to WAITING FOR REVIEW. Cost is declared R0.00 and metering is NOT_METERED.
+8. **Founder review:** the group founder with AAL2 reviews the founder-claimed manual run through `ehos_founder_review_manual_result`, checks the result, artifact and evidence references, selects APPROVE, REVISE or REJECT, and records a written rationale. The approval request records agent-role/run provenance. The response and audit event explicitly mark `independent_second_person_review=false`; this is founder acceptance, not independent second-person review.
+9. **Recovery:** after lease expiry, only the group founder with AAL2 can close the expired run. The run becomes TIMED_OUT and the task BLOCKED. Re-queueing requires governed transitions and a new claim.
 
-Retries are safe: task idempotency keys cannot be reused for a different task payload; manual run keys cannot be reused for another task; completion replay returns the original artifact/evidence IDs rather than creating duplicates; expired-run recovery is replay-safe.
+Retries are safe: task idempotency keys cannot be reused for a different task payload; manual run keys cannot be reused for another task; completion replay returns the original artifact/evidence IDs rather than creating duplicates; founder decision replay is idempotent for the same decision and rationale; expired-run recovery is replay-safe.
 
+Optional delegated work uses separately provisioned Auth users and the company membership desk. A delegated operator can execute; the founder remains the distinct verifier/approver for that operator's output. It is not needed for founder-only operation.
 ## Founder activation and emergency stop
 
 The Governance view has a founder-only AAL2 activation card and an emergency deactivation action.
@@ -44,9 +46,9 @@ To open the manual lane, the founder must sign in through EHOS, complete TOTP el
 
 `ACTIVATE ZERO-COST MANUAL LANE`
 
-provide a written reason of at least fifteen characters, and ensure a separate active Exodus Operator or Company Administrator membership already exists.
+provide a written reason of at least fifteen characters. **No second active Operator or Company Administrator membership is required.**
 
-The activation RPC refuses unless a different active Exodus member has the `operator` or `company_admin` role and all of the following controls are in the required state:
+The activation RPC checks the authenticated group-founder identity, AAL2, and all of the following safety controls:
 - `test_mode=true`
 - `require_mfa_for_governance=true`
 - `integration_pause=true`
@@ -67,10 +69,9 @@ The founder-only AAL2 emergency deactivation sets:
 - `task_intake_enabled=false`
 - `manual_execution_enabled=false`
 
-It preserves integration pause, AI/API restrictions, customer-messaging and finance-mutation restrictions. The action is audited. Existing run/evidence history is retained for review or recovery. If the last eligible Operator/Company Administrator membership is revoked, the membership-revocation RPC automatically raises global pause, closes task intake and manual execution, and writes `MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR`.
+It preserves integration pause, AI/API restrictions, customer-messaging and finance-mutation restrictions. The action is audited. Existing run/evidence history is retained for review or recovery. If the last eligible delegated Operator/Company Administrator membership is revoked, the membership-revocation RPC automatically raises global pause, closes task intake and manual execution, and writes `MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR`. This last-operator auto-pause is defence in depth for delegated access, not a founder-activation prerequisite.
 
-The activation path refuses a founder-only account: at least one separate active Exodus Operator/Company Administrator membership is required. With only the founder Auth identity currently provisioned, the live switches remain closed. The live switches were deliberately left closed during build and acceptance. The activation function was exercised within the rollback-only suite; its changes rolled back. The live UI activation must be invoked in the founder's authenticated browser session. An administrative database connection is not a substitute for the founder's signed AAL2 session.
-
+The live switches remain deliberately CLOSED until the founder invokes the activation card in the real authenticated AAL2 browser session. The activation function's rollback-only synthetic coverage does not itself activate the live lane. An administrative database connection is not a substitute for the founder's signed AAL2 session.
 ## Founder-only execution and optional delegated maker-checker
 
 There is currently one Supabase Auth user: the Exodus group founder. EHOS does not offer self-signup or create Auth users. **A second human account is not required** to activate or use the restricted R0 manual lane.
