@@ -1081,14 +1081,14 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
   const companySelect=$("taskCompany"),agentSelect=$("taskAgent");
   const previousCompany=companySelect.value,previousAgent=agentSelect.value;
   const safeCompanies=(companies||[]).filter(x=>x.is_active&&!x.is_paused&&x.entity_type!=="TEMPLATE");
-  const selectedCompany=companySelect.value;
-  const allowedAgentNumbers=new Set((assignments||[]).filter(row=>row.company_id===selectedCompany&&row.is_enabled).map(row=>Number(row.agent_number)));
-  const safeAgents=(agents||[]).filter(x=>x.is_enabled&&!x.is_paused&&allowedAgentNumbers.has(Number(x.agent_number)));
   const problem=errors?.companies||errors?.agents||errors?.assignments||errors?.controls||errors?.flags;
   if(errors?.companies)dashPopulateSelect(companySelect,[],x=>x.id,x=>x.name,"Entity list unavailable");
   else dashPopulateSelect(companySelect,safeCompanies,x=>x.id,x=>x.name,"No active entity available",previousCompany);
+  const selectedCompany=companySelect.value;
+  const allowedAgentNumbers=new Set((assignments||[]).filter(row=>row.company_id===selectedCompany&&row.is_enabled).map(row=>Number(row.agent_number)));
+  const safeAgents=(agents||[]).filter(x=>x.is_enabled&&!x.is_paused&&allowedAgentNumbers.has(Number(x.agent_number)));
   if(errors?.agents||errors?.assignments)dashPopulateSelect(agentSelect,[],x=>x.agent_number,x=>x.name,"Specialist assignments unavailable");
-  else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,"No enabled specialist available",previousAgent);
+  else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,"No assigned specialist available",previousAgent);
 
   const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
   const flagMap=new Map((flags||[]).map(x=>[x.key,Boolean(x.enabled)]));
@@ -1101,7 +1101,7 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
     integrationPaused:controlMap.get("integration_pause")!==false
   };
   const blockers=[];
-  if(problem)blockers.push("Live company, specialist, control or feature-flag state could not be verified.");
+  if(problem)blockers.push("Live entity, specialist assignment, control or feature-flag state could not be verified.");
   if(founderAal!=="aal2")blockers.push("A genuine AAL2 session is required.");
   if(!workspaceCanOperate)blockers.push("The founder or an explicitly authorised company role is required for this entity.");
   if(manualExecutionState.globalPaused)blockers.push("Global pause is ON; all manual execution is held.");
@@ -1119,7 +1119,7 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
     $("taskSubmit").textContent=taskSubmitting?"Reconciling…":"Retry exact same request";
     setTaskIntakeStatus(
       workspaceCanOperate&&founderAal==="aal2"
-        ?"The previous response was uncertain. The original request is frozen. Retry sends the exact same payload and idempotency key."
+        ?"The previous response is uncertain. The original request is frozen. Retry sends the exact same payload and idempotency key."
         :"The previous outcome is uncertain. Sign in as the same authorised member with AAL2 before reconciling.",
       "warn"
     );
@@ -1128,14 +1128,14 @@ function updateTaskIntake(companies, agents, assignments, controls, flags, error
   const enabled=blockers.length===0&&!taskSubmitting;
   if(blockers.length)$("taskConfirm").checked=false;
   companySelect.disabled=!safeCompanies.length||!!errors?.companies;
-  agentSelect.disabled=!safeAgents.length||!!errors?.agents;
+  agentSelect.disabled=!safeAgents.length||!!errors?.agents||!!errors?.assignments||!safeAgents.length;
   $("taskInstruction").disabled=!enabled;
   $("taskPriority").disabled=!enabled;
   $("taskConfirm").disabled=!enabled;
   $("taskSubmit").disabled=!enabled||!$("taskConfirm").checked;
   $("taskSubmit").textContent=taskSubmitting?"Submitting…":"Submit guarded task request";
   if(blockers.length)setTaskIntakeStatus(blockers.join("\n"),"warn");
-  else setTaskIntakeStatus("Internal work intake is enabled. New tasks enter the manual free-tier lane only; external integrations and AI provider APIs remain disabled.","good");
+  else setTaskIntakeStatus("Internal work intake is enabled. Direct specialist assignments are restricted to roles mapped to the selected entity. The free manual lane does not call external APIs.","good");
 }
 
 async function submitGuardedTask() {
@@ -1283,7 +1283,6 @@ function updateChiefOfStaffCommand(companies,assignments,controls,flags,errors) 
   const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
   const flagMap=new Map((flags||[]).map(x=>[x.key,Boolean(x.enabled)]));
   const blockers=[];
-  const assignmentAvailable=(assignments||[]).some(row=>row.company_id===select.value&&Number(row.agent_number)===15&&row.is_enabled);
   if(errors?.companies||errors?.assignments||errors?.controls||errors?.flags)blockers.push("Entity, Chief of Staff assignment and safety-control registers must be readable before a directive can be submitted.");
   if(!founderIsActive||founderAal!=="aal2")blockers.push("An authenticated group founder AAL2 session is required.");
   if(!workspaceCanOperate)blockers.push("Founder command authority has not been verified.");
@@ -1296,6 +1295,7 @@ function updateChiefOfStaffCommand(companies,assignments,controls,flags,errors) 
   if(select.value&&!assignmentAvailable)blockers.push("The Chief of Staff is not assigned to the selected entity.");
   if(errors?.companies)dashPopulateSelect(select,[],x=>x.id,x=>x.name,"Entity register unavailable");
   else dashPopulateSelect(select,safeCompanies,x=>x.id,x=>x.name+" · "+(x.entity_type==="GROUP_PARENT"?"Group":"Venture"),"No active entity available",previous);
+  const assignmentAvailable=(assignments||[]).some(row=>row.company_id===select.value&&Number(row.agent_number)===15&&row.is_enabled);
   const fieldsDisabled=!!cosPendingPayload||blockers.length>0||cosSubmitting;
   select.disabled=fieldsDisabled;
   $("cosInstruction").disabled=fieldsDisabled;
@@ -2091,8 +2091,8 @@ async function boot() {
   });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
   $("cosConfirm").addEventListener("change",()=>updateChiefOfStaffCommand(dashboardCompanies,dashboardAssignments,dashboardControls,dashboardFlags,{}));
-  $("cosCompany").addEventListener("change",()=>{$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{});});
-  $("cosInstruction").addEventListener("input",()=>{if($("cosConfirm").checked){$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardControls,dashboardFlags,{});}});
+  $("cosCompany").addEventListener("change",()=>{$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardAssignments,dashboardControls,dashboardFlags,{});});
+  $("cosInstruction").addEventListener("input",()=>{if($("cosConfirm").checked){$("cosConfirm").checked=false;updateChiefOfStaffCommand(dashboardCompanies,dashboardAssignments,dashboardControls,dashboardFlags,{});}});
   $("cosSubmit").addEventListener("click",submitChiefOfStaffCommand);
   $("memberGrant").addEventListener("click",grantCompanyMembership);
   $("manualLaneActivate").addEventListener("click",activateManualLane);
