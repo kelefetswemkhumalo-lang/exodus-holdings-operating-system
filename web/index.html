@@ -416,6 +416,7 @@ let dashboardAgents = [];
 let dashboardTasks = [];
 let dashboardRuns = [];
 let manualExecutionBusy = new Set();
+let manualIdempotencyKeys = new Map();
 let manualExecutionState = {
   globalPaused:true, intakeEnabled:false, manualEnabled:false,
   aiEnabled:true, aiProviderEnabled:true, integrationPaused:true
@@ -601,15 +602,21 @@ async function startManualExecution(taskId) {
   if(button){button.disabled=true;button.textContent="Claiming…";}
   setManualRunStatus(taskId,"Requesting an exclusive 30-minute manual work lease from the governed RPC…");
   try{
+    let idempotencyKey=manualIdempotencyKeys.get(taskId);
+    if(!idempotencyKey){
+      idempotencyKey=globalThis.crypto.randomUUID();
+      manualIdempotencyKeys.set(taskId,idempotencyKey);
+    }
     const {data,error}=await supabase.rpc("ehos_start_manual_execution",{
       p_task_id:taskId,
-      p_idempotency_key:globalThis.crypto.randomUUID()
+      p_idempotency_key:idempotencyKey
     });
     if(error) throw error;
     if(!data||data.ok!==true||!data.run_id) {
       const code=data?.code||"MANUAL_RUN_NOT_STARTED";
       throw new Error(code+(data?.task_status?": task "+data.task_status:""));
     }
+    manualIdempotencyKeys.delete(taskId);
     setManualRunStatus(taskId,"Manual run claimed. Lease expires "+dashDate(data.lease_expires_at)+". No EHOS provider API was called.","good");
   }catch(error){
     setManualRunStatus(taskId,"Manual run not started: "+String(error?.message||error)+". Refresh the queue before retrying.","error");
@@ -681,7 +688,7 @@ async function recoverExpiredManualExecution(taskId,runId) {
   }catch(error){setManualRunStatus(taskId,"Recovery failed: "+String(error?.message||error),"error");}
   finally{manualExecutionBusy.delete(lock);await refreshDashboard();}
 }
-function renderTaskQueue(tasks,agents,runs,error) {
+function renderTaskQueue(tasks,agents,runs,error,runError=null) {
   const node=$("dashTasks");
   if(error){dashUnavailable("dashTasks",error);return;}
   if(!tasks||tasks.length===0){node.innerHTML='<div class="dash-empty">No task records are visible in this scope. Submit a guarded task request above when live intake controls permit it.</div>';return;}
@@ -737,6 +744,8 @@ function renderTaskQueue(tasks,agents,runs,error) {
         actionHtml+='<div class="dash-small-note">This lease is held by another operator. It cannot be taken over until it expires and the group founder completes recovery.</div>';
       }
       actionHtml+='</div>';
+    } else if(runError) {
+      actionHtml+='<div class="dash-callout">Manual execution history is unavailable. Claiming is disabled until the run register can be read: '+dashEscape(runError)+'</div>';
     } else if(canOperate&&["QUEUED","ASSIGNED","IN PROGRESS"].includes(status)&&manualExecutionState.manualEnabled&&!manualExecutionState.globalPaused) {
       actionHtml+='<div class="dash-manual-panel"><h4>Zero-cost manual work</h4>'+
         '<div class="dash-small-note">A human claims the task, uses a free manual interface outside EHOS, then returns the result. Exclusive claim lease: 30 minutes.</div>'+
@@ -1317,7 +1326,7 @@ async function refreshDashboard() {
     }
     if(err("flags"))dashUnavailable("dashFlags",err("flags"));
     else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
-    renderTaskQueue(tasks,agents,runs,err("tasks"));
+    renderTaskQueue(tasks,agents,runs,err("tasks"),err("runs"));
     renderApprovalDesk(approvals,err("approvals"));
     updateEvidenceIntake(tasks,companies,err("tasks"));
     renderEvidenceRegister(evidence,err("evidence"));
