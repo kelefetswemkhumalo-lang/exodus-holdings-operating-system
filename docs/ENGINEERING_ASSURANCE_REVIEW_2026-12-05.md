@@ -565,3 +565,23 @@ The frontend commits for task intake, evidence submission, approval desk, indepe
 
 ### 18.5 Task intake retry integrity
 A review of the initial client implementation identified an ambiguous-network retry weakness: the idempotency key survived an uncertain response while the user could edit the request form. The client has been hardened to freeze the exact payload together with its key. A retry replays the same payload; explicit PostgreSQL errors clear the key only where the RPC transaction is known to have rolled back. Unknown transport failures preserve the key/payload pair and block edits. This reduces duplicate/mismatched request risk. The pending payload is in page memory only, so closing or refreshing the page during an ambiguous response can still lose the client-side reconciliation context; a server-side request-status resolver is required before high-volume operational use.
+
+
+## 19. Task lifecycle and founder-review idempotency — 6 December 2026
+
+### 19.1 Task lifecycle UI
+The Operations view now reads the task status, objective, assigned role, priority, evidence requirement and timestamps. It offers only FSM-permitted next states through `ehos_transition_task`; the user supplies a reason. `WAITING FOR FOUNDER` and `COMPLETED` are deliberately absent from the generic transitions. Founder-review submission is available only from `IN PROGRESS` or `WAITING FOR REVIEW` and calls `ehos_submit_for_founder`.
+
+### 19.2 Backend duplicate-submission correction
+Review identified that the previous submit-for-founder RPC could create a second approval request when a caller retried after losing the first response. Migration `20261206084030_ehos_idempotent_founder_review_submission_v1` added a unique partial index on `(company_id, task_id) WHERE status='PENDING'` and replaced the function with a task-row lock plus same-proposer replay. A different proposer cannot create a competing pending request. Summary, rationale and risk lengths are bounded. The public RPC name and signature are preserved.
+
+### 19.3 Acceptance evidence
+The database acceptance suite was extended from 11 to 12 assertions. The new `founder_submission_idempotency` assertion passed. All 12 assertions returned true in a rollback-only SQL harness with a simulated founder claim context; the audit verifier checked 37 records within the test scope and the head matched. This proves the tested database path, not a new real-browser HTTP acceptance run.
+
+Post-test SQL confirmed zero task, approval, evidence, temporary Auth-user and temporary membership residue. The persistent audit chain remained valid with two records. The live kill switches were not changed.
+
+### 19.4 Source archive
+The 19th migration SQL file matches the applied Supabase migration-ledger payload byte-for-byte. The archive now contains 19 exact-matched files and 160,675 SQL characters. A clean isolated migration replay remains outstanding.
+
+### 19.5 Production posture
+The task FSM and founder-review UI are integrated but have not been exercised on live business records. The live queues remain empty; global and integration pauses remain ON; AI execution OFF; test mode ON; the database release-gate register remains all PENDING. Operational release remains HOLD.

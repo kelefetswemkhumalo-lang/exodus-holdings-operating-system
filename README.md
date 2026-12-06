@@ -8,7 +8,7 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 6 December 2026
 
-**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. Governed command workspace: deployed. Task intake: integrated and server-held. Operational release: HOLD.**
+**Founder authentication: PASS. Protected acceptance: PASS. Tested AION/PHUNGA tenant isolation: PASS for named Data API SELECT/RLS surfaces. Governed command workspace: deployed. Task intake and lifecycle: integrated, with production execution held. Operational release: HOLD.**
 
 EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway now includes a five-section Chief of Staff workspace and four manually invoked, server-governed RPC workflows. The 14 specialist-role definitions are not 14 live autonomous workers.
 
@@ -17,12 +17,12 @@ EHOS is a secured control-plane foundation, not yet a complete autonomous enterp
 - 31 EHOS public tables with RLS enabled and FORCE RLS.
 - 31 SELECT policies; no direct anon/authenticated table DML privileges on EHOS tables.
 - Four seeded entities: Exodus Holdings, AION, PHUNGA and Future Ventures (template). AURA is not yet present in the entity register.
-- 14 configured specialist-role definitions and 10 governed workflow RPC entry points.
+- 14 configured specialist-role definitions and 10 governed workflow RPC entry points; six are connected to the Founder workspace.
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 18/18 production migration SQL files exact-match the Supabase migration ledger: 145,271 SQL characters.
+- 19/19 production migration SQL files exact-match the Supabase migration ledger: 160,675 SQL characters.
 
 These are scoped commissioning results, not a penetration-test report or production certification.
 
@@ -30,12 +30,14 @@ These are scoped commissioning results, not a penetration-test report or product
 
 The authenticated Founder workspace has Overview, Portfolio, Workforce, Governance and Operations views. It reads 11 RLS-scoped EHOS data sources: companies, agents, tasks, approvals, evidence, exceptions, release gates, system controls, feature flags, agent runs and audit events.
 
-Four manually invoked workflow actions use the existing database RPCs:
+Six manually invoked workflow actions use the existing database RPCs:
 
 1. **Task intake:** `ehos_create_task`. Requires AAL2 in the UI, active entity and enabled role, explicit founder confirmation and a cryptographic idempotency key. The server checks company role, default workspace, global pause, integration pause, governance MFA and the existing AI-execution control rule.
 2. **Evidence submission:** `ehos_add_evidence`. Requires an open task, company-role authority, meaningful description, HTTPS source URL if supplied and valid SHA-256 if supplied. The UI additionally requires AAL2. New evidence is PENDING; submission does not verify it or complete a task.
 3. **Evidence review:** `ehos_verify_evidence`. Requires AAL2 group-founder authority, a PENDING evidence item and a reviewer other than its submitter. Rejection requires a reason.
-4. **Founder approval:** `ehos_decide_approval`. Requires AAL2 group-founder authority, a PENDING request proposed by somebody else, an explicit decision and written rationale. The server enforces no-self-approval and task completion prerequisites.
+4. **Task state progression:** `ehos_transition_task`. The UI mirrors the observed FSM and provides only permitted next states with a reason. `WAITING FOR FOUNDER` and `COMPLETED` are withheld from generic transitions and remain reserved for founder review and approval.
+5. **Submit for founder review:** `ehos_submit_for_founder`. Requires AAL2, a permitted company role, a task in `IN PROGRESS` or `WAITING FOR REVIEW`, a summary and rationale. The server now serialises submissions per task and returns the existing pending request on same-proposer retry.
+6. **Founder approval:** `ehos_decide_approval`. Requires AAL2 group-founder authority, a PENDING request proposed by somebody else, an explicit decision and written rationale. The server enforces no-self-approval and task completion prerequisites.
 
 No direct table INSERT/UPDATE/DELETE methods are exposed. There is no UI action to change system controls, move money, contact customers, make lending decisions or execute AI.
 
@@ -95,3 +97,9 @@ The script requires no package installation or network access. Its logic has bee
 9. Obtain explicit founder release approval.
 
 EHOS remains on commissioning HOLD. Successful authentication, RLS tests and a deployed command UI do not authorise autonomous execution.
+
+## Task lifecycle control
+
+The workspace now mirrors the database task FSM. Permitted generic transitions are limited to the current status' server-defined next states. Every transition requires a reason, is sent through `ehos_transition_task`, and is recorded by the database audit trigger. The interface does not offer direct transitions to `WAITING FOR FOUNDER` or `COMPLETED`; those require the founder-review and approval RPCs.
+
+Founder-review submission is now idempotent. A task row lock serialises requests, and a unique partial index permits at most one PENDING founder request per task. If the original response is lost, the same proposer receives the existing request instead of creating a duplicate. The rollback-only acceptance suite now checks this behaviour.

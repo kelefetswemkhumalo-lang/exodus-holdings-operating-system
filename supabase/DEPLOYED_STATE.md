@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 18 applied migrations are committed under `supabase/migrations/`. Each file was fetched from GitHub and compared byte-for-byte against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`.
+All 19 applied migrations are committed under `supabase/migrations/`. Each file was fetched from GitHub and compared byte-for-byte against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -28,7 +28,8 @@ All 18 applied migrations are committed under `supabase/migrations/`. Each file 
 | 16 | 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 |
 | 17 | 20261205204732 | `ehos_tenant_probe_service_role_minimum_grants_v1` | 676 |
 | 18 | 20261206070335 | `ehos_retire_tenant_probe_revoke_service_role_grants_v1` | 624 |
-| **Total** | **18 migrations** | **18/18 exact** | **145,271** |
+| 19 | 20261206084030 | `ehos_idempotent_founder_review_submission_v1` | 15,404 |
+| **Total** | **19 migrations** | **19/19 exact** | **160,675** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -92,7 +93,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Interpretation
 
-Founder authentication, protected acceptance and the tested tenant-isolation Data API scope are verified. The read-only dashboard and exact migration source archive are delivered. EHOS remains a controlled commissioning platform, not a production-ready autonomous operating system.
+Founder authentication, protected acceptance and the tested tenant-isolation Data API scope are verified. The governed command workspace and exact migration source archive are delivered. EHOS remains a controlled commissioning platform, not a production-ready autonomous operating system.
 
 
 ## Command workspace integration — 6 December 2026
@@ -104,3 +105,13 @@ The Founder Gateway now exposes the authenticated Chief of Staff command workspa
 - `ehos_decide_approval`: AAL2 group-founder decision; independent proposer, pending state, no-self-approval and rationale checks.
 
 No direct table DML is exposed. The four UI paths are integrated but not positively exercised against live business records. The current database contains zero tasks, approval requests and evidence items; global and integration pauses remain ON. No workflow record or switch was changed during this build.
+
+
+## Founder-review idempotency migration — 6 December 2026
+
+- Applied migration: `20261206084030_ehos_idempotent_founder_review_submission_v1`.
+- Added unique partial index `ehos_approval_requests_one_pending_per_task_idx` on `(company_id, task_id)` where `status='PENDING'`.
+- Replaced `private.ehos_submit_for_founder_internal` with a task-row-locked, same-proposer idempotent replay path. A second submission for a task with a pending request returns that request; a different proposer cannot create another pending request.
+- Preserved the public RPC signature and permission boundary. Authenticated execution remains allowed through the wrapper; anonymous execution is denied.
+- Expanded the rollback-only acceptance suite with `founder_submission_idempotency`; all 12 assertions passed in the database test harness.
+- No production task, approval, evidence or audit record was added by the migration/test. The acceptance fixtures rolled back.

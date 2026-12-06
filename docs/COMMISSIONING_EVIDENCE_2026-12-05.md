@@ -38,9 +38,9 @@
 - Quickcheck: `ok=true`.
 
 ## Migration source integrity
-- 18 applied migration SQL payloads committed in `supabase/migrations/`.
-- Total SQL characters: 145,271.
-- All 18 GitHub files retrieved and compared exactly with Supabase migration ledger statements: 18/18 exact matches.
+- 19 applied migration SQL payloads committed in `supabase/migrations/`.
+- Total SQL characters: 160,675.
+- All 19 GitHub files retrieved and compared exactly with Supabase migration ledger statements: 19/19 exact matches.
 - No historical migration replayed on production.
 - Isolated clean-database replay remains outstanding.
 
@@ -96,3 +96,14 @@ The latest Render deployment is verified separately from workflow business outco
 - Exact replay returns the prior task if the initial request committed, or remains subject to current server-side controls if it did not.
 - The pending payload is held in page memory, not localStorage/sessionStorage. Page refresh/closure during an ambiguous outcome remains a limitation; a later hardening step should add a safe server-side request-status lookup without persisting confidential instruction text in browser storage.
 - No task was created for this test; live task count remains zero and global/integration pauses remain ON.
+
+
+## Task lifecycle and founder-review hardening — 6 December 2026
+
+- Founder review submission is now safely replayable. Migration `20261206084030_ehos_idempotent_founder_review_submission_v1` adds a unique partial index permitting only one PENDING founder request per company/task.
+- `ehos_submit_for_founder_internal` locks the task row. A same-proposer retry returns the existing pending request; a different proposer is denied; the public RPC signature and anonymous-deny/authenticated-allow boundary are preserved.
+- The rollback-only database acceptance suite was expanded to 12 assertions. New assertion `founder_submission_idempotency` passed, alongside the previous 11. Audit chain validated 37 test-scope records and head matched.
+- The 12/12 test was run using a simulated founder claim context in the database SQL harness. It is not a fresh authenticated browser-session HTTP run.
+- Post-test residue check: zero tasks, approvals, evidence, temporary acceptance users and temporary memberships. Persistent audit chain remains valid with two records.
+- Frontend includes the observed task FSM transitions, reason input and explicit submit-for-founder-review form. Both call governed RPCs; direct table mutation is not used.
+- No live task was created and no controls were changed.

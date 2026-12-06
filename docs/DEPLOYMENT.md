@@ -18,8 +18,8 @@ Render static hosting is used without a paid web service or dedicated database. 
 - Protected rollback-only acceptance suite.
 - Chief of Staff command workspace: Overview, Portfolio, Workforce, Governance and Operations.
 - Eleven RLS-scoped SELECT data sources match the generated public database types.
-- Four governed RPC workflows: task creation, evidence submission, evidence verification and founder approval decision.
-- Task retries freeze the original payload and idempotency key after an ambiguous transport response; only an exact replay is offered. The pending payload is in-memory for the active page session.
+- Six governed RPC workflows: task creation, task state transition, submit for founder review, evidence submission, evidence verification and founder approval decision.
+- Task retries freeze the original payload and idempotency key after an ambiguous transport response; only an exact replay is offered. The pending payload is in-memory for the active page session. Founder-review submission is server-idempotent through a task-row lock and unique pending-request index.
 - Tenant-isolation assurance is non-interactive; the one-time test runner was removed after the successful real-session test.
 
 The dashboard does not expose direct table DML. Task intake uses an immutable idempotency payload and is held by live global/integration pauses. Evidence and approval actions are only shown for eligible records and require explicit user input. No system-control editor, payment, customer messaging, credit decision or AI execution is exposed.
@@ -38,7 +38,7 @@ The one-time `ehos-tenant-isolation-tests` Edge Function completed the real-sess
 
 ## Source and verification
 
-- All 18 applied Supabase migrations are committed under `supabase/migrations/` and exact-matched to the production migration ledger.
+- All 19 applied Supabase migrations are committed under `supabase/migrations/` and exact-matched to the production migration ledger.
 - Six current Edge Function entrypoints are snapshotted under `supabase/functions/`.
 - Run static checks from repository root with Node.js 22 or later:
 
@@ -54,7 +54,7 @@ No package installation or network access is required. No hosted CI runner is en
 - Real-session tenant test: 11/11 assertions pass for tested Data API SELECT/RLS surfaces; cleanup verified; audit unchanged.
 - Tenant probe endpoint retired and temporary service-role privileges removed.
 - Database quickcheck: `ok=true`.
-- Migration archive: 18/18 exact matches, 145,271 SQL characters.
+- Migration archive: 18/18 exact matches, 160,675 SQL characters.
 - Current data set: four companies, 14 agent roles, zero tasks, approvals, evidence, exceptions or agent runs; ten database release gates PENDING.
 - Clean rebuild, backup/restore, watchdog and broader RPC tenant coverage remain open.
 
