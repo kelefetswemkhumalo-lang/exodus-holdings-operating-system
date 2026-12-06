@@ -694,6 +694,7 @@ check("Specialist playbooks are not statically published and use founder-AAL2 pr
   assert.match(html, /specialistOperatingStandardOwnerId !== requestingFounderId/);
   assert.match(html, /founderUserId !== requestingFounderId/);
   assert.match(html, /specialistOperatingStandardPromise === requestPromise/);
+  assert.match(databaseTypes, /ehos_get_specialist_operating_standard:\s*\{\s*Args: Record<PropertyKey, never>\s*Returns: Json\s*\}/);
   assert.match(html, /supabase\.auth\.onAuthStateChange\(\(event, session\) => \{\s*\/\/ The specialist standard is privileged in-memory data[\s\S]*?invalidateSpecialistOperatingStandard\(\)/);
   assert.match(html, /async function signOut\(\)[\s\S]*?invalidateSpecialistOperatingStandard\(\)/);
   assert.doesNotMatch(html, /specialist-operating-profiles\.json/);
