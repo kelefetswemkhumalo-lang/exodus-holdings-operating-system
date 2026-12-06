@@ -182,3 +182,32 @@ The playbooks use these sources as design references; they are not presented as 
 Version 1.0.0 is being added to the existing draft engineering branch. The operating-profile JSON is intended to be loaded by the authenticated Founder Gateway when a human copies a manual work packet. It does not add an API call, database table, provider integration, task record or authority.
 
 The work packet integration must fail closed if the versioned profile registry is missing, malformed, incomplete or inconsistent with the assigned role. The repository static verifier must assert all fifteen roles, both lenses, required doctrine sections, version and safety markers. Native browser/Node checks remain required before merge.
+
+
+## 13. Functional departments and task-adaptive routing
+
+The machine-readable registry now defines 15 functional departments, one primary department for each configured role. These are operating classifications within the playbook system; they are **not** new database departments, legal entities, permissions or a new task schema.
+
+| Role | Specialist | Functional department |
+|---:|---|---|
+| 1 | Operations & Workflow | Operations & Workflow |
+| 2 | Application Administration | Technology & Application Operations |
+| 3 | Document & Data Integrity | Data Governance & Integrity |
+| 4 | Compliance Red-Team | Legal, Conduct & Compliance Challenge |
+| 5 | Risk & Internal Controls | Risk & Internal Controls |
+| 6 | Finance Records | Finance & Management Information |
+| 7 | Customer Support | Customer Experience & Support |
+| 8 | Collections Administration | Collections & Customer Operations |
+| 9 | Technology & Security QA | Technology Assurance & Security |
+| 10 | Product & Process Design | Product & Service Design |
+| 11 | Regulatory Monitoring | Regulatory Intelligence & Horizon Scanning |
+| 12 | Independent Audit | Independent Assurance & Audit |
+| 13 | Reporting & Intelligence | Strategy, Capital & Intelligence |
+| 14 | Knowledge & Procedures Manager | Knowledge & Procedures |
+| 15 | Chief of Staff | Group Executive Office |
+
+Every department has a mandate, standard work, interfaces, intended outcomes and operating indicators in the JSON registry. Work packets identify the assigned specialist's department and show the relevant departmental methods and interfaces. Chief of Staff must classify work as single-department or cross-functional before planning; cross-functional objectives are decomposed into work packages with one accountable specialist owner per package, explicit contributors/reviewers and dependency edges.
+
+The existing database schema does not contain a task-level department column. EHOS therefore does not fabricate one or add an unapproved field to the version 1.0 plan JSON. Department context is carried in the work packet, plan objective/title, role profile and handoff. A future task-level department field would require a separately approved schema and API migration, source-controlled tests and rollback.
+
+Task adaptation is allowed to change research questions, methods, output structure and collaboration participants. It cannot change role authority, the entity assignment register, safety controls, department mandate or founder approval requirements. Recurring gaps use the proposal-only capability evolution process in section 9.
