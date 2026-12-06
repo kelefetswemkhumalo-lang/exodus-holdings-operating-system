@@ -591,9 +591,11 @@ const TASK_TRANSITIONS = Object.freeze({
   BLOCKED: ["SCOPED","QUEUED","CANCELLED"]
 });
 let specialistOperatingStandardPromise = null;
+let specialistOperatingStandardOwnerId = null;
 
 function invalidateSpecialistOperatingStandard() {
   specialistOperatingStandardPromise = null;
+  specialistOperatingStandardOwnerId = null;
 }
 
 async function loadSpecialistOperatingStandard() {
@@ -602,8 +604,13 @@ async function loadSpecialistOperatingStandard() {
     throw new Error("The specialist operating standard requires an authenticated Exodus founder AAL2 session.");
   }
   const requestingFounderId = founderUserId;
+  if (specialistOperatingStandardPromise && specialistOperatingStandardOwnerId !== requestingFounderId) {
+    invalidateSpecialistOperatingStandard();
+  }
   if (!specialistOperatingStandardPromise) {
-    specialistOperatingStandardPromise = Promise.resolve().then(async () => {
+    specialistOperatingStandardOwnerId = requestingFounderId;
+    let requestPromise;
+    requestPromise = Promise.resolve().then(async () => {
         const { data, error } = await supabase.rpc("ehos_get_specialist_operating_standard");
         if (!founderIsActive || founderAal !== "aal2" || founderUserId !== requestingFounderId) {
           throw new Error("The founder session changed while the specialist operating standard was loading. Retry after founder verification.");
@@ -639,9 +646,13 @@ async function loadSpecialistOperatingStandard() {
         return standard;
       })
       .catch(error => {
-        specialistOperatingStandardPromise = null;
+        // A stale request from a prior session must not clear a newer session's cache.
+        if (specialistOperatingStandardPromise === requestPromise) {
+          invalidateSpecialistOperatingStandard();
+        }
         throw error;
       });
+    specialistOperatingStandardPromise = requestPromise;
   }
   return specialistOperatingStandardPromise;
 }
