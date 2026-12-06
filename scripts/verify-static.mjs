@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -15,7 +15,8 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/functions/ehos-console/index.ts"),
   read("../supabase/migrations/20261206092524_ehos_add_minimal_public_health_status_v1.sql"),
   read("../supabase/migrations/20261206092630_ehos_restrict_anonymous_diagnostic_execution_v1.sql"),
-  read("../supabase/migrations/20261206092754_ehos_isolate_public_health_definer_helper_v1.sql")
+  read("../supabase/migrations/20261206092754_ehos_isolate_public_health_definer_helper_v1.sql"),
+  read("../supabase/migrations/20261206093327_ehos_revoke_authenticated_detailed_diagnostics_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -228,21 +229,24 @@ check("Public health RPC uses an invoker wrapper and private helper", () => {
   assert.match(healthIsolationMigration, /revoke all on function public\.ehos_public_health\(\) from public/i);
 });
 
-check("Detailed diagnostic RPC is no longer anonymous", () => {
+check("Detailed diagnostic RPC is unavailable to API roles", () => {
   assert.match(diagnosticRestrictionMigration, /revoke execute on function public\.ehos_quickcheck\(\) from anon/i);
   assert.match(diagnosticRestrictionMigration, /revoke execute on function private\.ehos_quickcheck_internal\(\) from anon/i);
+  assert.match(authenticatedDiagnosticRestrictionMigration, /revoke execute on function public\.ehos_quickcheck\(\) from authenticated/i);
+  assert.match(authenticatedDiagnosticRestrictionMigration, /revoke execute on function private\.ehos_quickcheck_internal\(\) from authenticated/i);
   assert.match(publicHealthMigration, /'ok'/);
   assert.match(publicHealthMigration, /'status'/);
 });
 
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 23, "Expected at least 23 applied migration source files");
+  assert.ok(migrationNames.length >= 24, "Expected at least 24 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
   assert.ok(migrationNames.includes("20261206092630_ehos_restrict_anonymous_diagnostic_execution_v1.sql"));
   assert.ok(migrationNames.includes("20261206092754_ehos_isolate_public_health_definer_helper_v1.sql"));
-  assert.match(deployedState, /23\/23 exact/);
+  assert.ok(migrationNames.includes("20261206093327_ehos_revoke_authenticated_detailed_diagnostics_v1.sql"));
+  assert.match(deployedState, /24\/24 exact/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
