@@ -1036,15 +1036,17 @@ function renderTaskQueue(tasks,agents,runs,error,runError=null) {
          !latestRun.last_checkpoint?.founder_review_request_id) {
         const runId=dashEscape(latestRun.id);
         if(Number(task.assigned_agent_number)===15) {
-          const planPending=cosPlanPendingPayloads.has(latestRun.id);
-          const template=dashEscape(defaultChiefOfStaffPlanTemplate());
+          const pendingPlanPayload=cosPlanPendingPayloads.get(latestRun.id);
+          const planPending=!!pendingPlanPayload;
+          const template=dashEscape(pendingPlanPayload?JSON.stringify(pendingPlanPayload.p_plan,null,2):defaultChiefOfStaffPlanTemplate());
+          const pendingRationale=dashEscape(pendingPlanPayload?.p_rationale||"");
           actionHtml+='<div class="dash-manual-panel">'+
             '<h4>Founder approval · Chief of Staff work plan</h4>'+
             '<div class="dash-small-note">Review the plan against the original directive, source evidence, scope, venture assignment roster, risk boundaries and acceptance criteria. Approval creates specialist tasks and a synthesis task. This is your founder decision, not independent second-person assurance.</div>'+
             '<label>Version 1.0 plan JSON (1–12 work items)</label>'+
             '<textarea data-cos-plan="'+id+'" rows="14" maxlength="60000" placeholder="Paste the structured Chief of Staff plan JSON here…" '+(planPending?'disabled':'')+'>'+template+'</textarea>'+
             '<label>Founder approval rationale</label>'+
-            '<textarea data-cos-plan-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Record the scope, risk checks and why the plan is authorised…"'+(planPending?' disabled':'')+'></textarea>'+
+            '<textarea data-cos-plan-rationale="'+id+'" minlength="5" maxlength="2000" placeholder="Record the scope, risk checks and why the plan is authorised…"'+(planPending?' disabled':'')+'>'+pendingRationale+'</textarea>'+
             '<button type="button" data-cos-plan-accept="'+id+'" data-run-id="'+runId+'">'+(planPending?'Retry exact same plan':'Approve plan and create specialist tasks')+'</button>'+
             '<div class="dash-small-note">The database validates every assigned role and dependency, records your approval, queues only root tasks and holds downstream tasks and synthesis until prerequisite work is complete.</div>'+
           '</div>';
