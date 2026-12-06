@@ -1610,6 +1610,10 @@ export type Database = {
         Args: { p_decision: string; p_rationale: string; p_run_id: string }
         Returns: Json
       }
+      ehos_get_specialist_operating_standard: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       ehos_grant_company_membership: {
         Args: {
           p_company_id: string
