@@ -453,13 +453,13 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206134658_ehos_acceptance_independent_operator_and_auto_pause_v1.sql"));
   assert.ok(migrationNames.includes("20261206134831_ehos_require_independent_operator_for_manual_lane_v1.sql"));
   assert.ok(migrationNames.includes("20261206135044_ehos_correct_last_operator_auto_pause_acceptance_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206143949_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206144050_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206144402_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206144626_ehos_founder_review_of_manual_specialist_outputs_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206144854_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206145042_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"));
-  assert.ok(migrationNames.includes("  20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"));
+  assert.ok(migrationNames.includes("20261206143949_ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1.sql"));
+  assert.ok(migrationNames.includes("20261206144050_ehos_assign_group_chief_of_staff_to_operating_ventures_v1.sql"));
+  assert.ok(migrationNames.includes("20261206144402_ehos_founder_only_manual_lane_activation_and_acceptance_v1.sql"));
+  assert.ok(migrationNames.includes("20261206144626_ehos_founder_review_of_manual_specialist_outputs_v1.sql"));
+  assert.ok(migrationNames.includes("20261206144854_ehos_assign_group_shared_specialists_to_exodus_parent_v1.sql"));
+  assert.ok(migrationNames.includes("20261206145042_ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1.sql"));
+  assert.ok(migrationNames.includes("20261206145119_ehos_return_founder_review_evidence_and_artifact_references_v1.sql"));
   assert.match(deployedState, /39\/39 exact/);
 });
 
