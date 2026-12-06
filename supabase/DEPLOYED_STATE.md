@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 53 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 55 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -63,7 +63,9 @@ All 53 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 51 | 20261206153959 | `ehos_acceptance_chief_of_staff_plan_dependency_release_v1` | 36,923 |
 | 52 | 20261206154032 | `ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1` | 14,387 |
 | 53 | 20261206154227 | `ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1` | 14,437 |
-| **Total** | **53 migrations** | **53/53 exact** | **617,540** |
+| 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
+| 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
+| **Total** | **55 migrations** | **55/55 exact** | **629,545** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -93,7 +95,9 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Audit table: two persistent records; chain valid and head matches.
 - Post-tenant-test residue: zero temporary test users, memberships, sentinel exceptions and tasks.
-- Database quickcheck: `ok=true`.
+- Database quickcheck: `ok=true`; the detailed owner-side check returns `FOUNDATION_HEALTHY` after refreshing stale 31-table/4-entity/14-role expectations to the current 33-table/five-entity/15-role foundation.
+- All 33 public tables have RLS enabled and FORCE RLS; the private audit-chain head also has RLS enabled and FORCE RLS.
+- Five previously unindexed foreign keys on `ehos_chief_of_staff_plans` now have supporting indexes; the live FK diagnostic reports zero unindexed public foreign keys.
 - Public health RPC: returns only `ok` and `status`; direct SQL smoke test returned `FOUNDATION_HEALTHY`.
 - Detailed quick-check public and private functions: EXECUTE revoked from both `anon` and `authenticated`; database-owner execution retained for the private health calculation.
 - Anonymous execution of detailed `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()` is revoked. Authenticated founder diagnostic access is retained.
@@ -122,7 +126,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 ## Open risks
 
 - Supabase security advisor warning: leaked-password protection disabled. EHOS remains passwordless-only; no paid upgrade is authorised.
-- Supabase RLS advisor flags `private.ehos_audit_chain_head` because RLS is disabled. Direct catalogue checks found no anon/authenticated SELECT or DML table privileges, but private-schema API exposure is not confirmed. RLS was not automatically enabled pending review of the audit-chain function path and a policy design.
+- The private audit-chain head has RLS enabled and FORCE RLS. It intentionally has no client RLS policy and no direct `anon`/`authenticated` table privileges; the Supabase advisor therefore reports an informational `rls_enabled_no_policy` finding, not an exposed table. Before release, verify in Supabase Dashboard → Settings → API that `private` is absent from the PostgREST Exposed schemas list. The SQL session did not expose the live PostgREST schema configuration, and several narrowly scoped private SECURITY DEFINER helpers have `EXECUTE` grants to `authenticated` for internal wrapper/policy use. Do not add a client policy or revoke those grants without tracing every caller and re-running the acceptance suite.
 - Clean migration replay in an isolated disposable database not performed.
 - Backup script not executed; no backup artifact exists; restore drill not performed.
 - `pg_cron` and `pg_net` are absent; watchdog/stale-run scheduling is not active.
@@ -143,7 +147,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 28 migrations applied after the original 25 bring the archive to 53/53 exact sources and 617,540 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 30 migrations applied after the original 25 bring the archive to 55/55 exact sources and 629,545 SQL characters. The latest two migrations enable and FORCE RLS on the private audit-chain head, add five foreign-key indexes to the Chief of Staff plan table, and refresh the internal health baseline to the current five entities, 15 roles and 33 public tables. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 
