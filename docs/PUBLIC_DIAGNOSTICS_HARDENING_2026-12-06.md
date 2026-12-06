@@ -17,7 +17,7 @@ The public response no longer includes company counts, agent counts, Auth user c
 ## Changes applied to production
 
 1. Added `public.ehos_public_health()` as the public health RPC.
-2. Restricted anonymous execution of the former detailed `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()` functions.
+2. Revoked EXECUTE from both `anon` and `authenticated` on the former detailed `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()` functions.
 3. Moved the elevated health calculation to `private.ehos_public_health_internal()`; the public RPC is now `SECURITY INVOKER`.
 4. Updated `ehos-quickcheck` Edge Function to call only `ehos_public_health`, return a minimal public response and suppress upstream error details.
 5. Replaced the former public assurance console with a small health-only page. It exposes no internal metrics or execution controls.
@@ -61,9 +61,9 @@ The live public quick-check was fetched over HTTPS after deployment and returned
 
 ## Repository-side verification
 
-- The three new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **4/4 exact matches** (592, 137, 960 and 155 characters).
+- The four new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **4/4 exact matches** (592, 137, 960 and 155 characters).
 - The GitHub copies of `ehos-quickcheck` and `ehos-console` were compared character-for-character with the deployed Edge Function source: **2/2 exact matches**.
-- A targeted source-level verification set passed **11/11 checks** covering unique DOM IDs, static element references, Founder Gateway module syntax, pinned SDK/PKCE configuration, six approved workflow RPCs, absence of direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, and public health endpoint disclosure boundaries.
+- A fresh targeted source-level verification set passed **13/13 checks** after the final privilege migration. It covered unique DOM IDs, static references, module syntax, SDK/PKCE configuration, six approved workflow RPCs, no direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, public endpoint disclosure boundaries, migration source equality and final RPC privileges.
 - The full `node scripts/verify-static.mjs` command has **not** been executed in a clean Node.js checkout in this session. GitHub reported no configured commit status checks. Do not treat the targeted checks as a full native verifier or CI pass.
 
 ## Findings intentionally left open
