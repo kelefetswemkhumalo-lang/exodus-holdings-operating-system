@@ -105,6 +105,10 @@ check("Supabase SDK and PKCE configuration are pinned", () => {
   assert.match(html, /autoRefreshToken:\s*true/);
 });
 
+check("Founder email is not hard-coded in the public frontend bundle", () => {
+  assert.doesNotMatch(html, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+});
+
 check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
   assert.match(html, /supabase\.auth\.getUser\(\)/);
   assert.match(html, /async function verifyMembership\(userId\)/);
