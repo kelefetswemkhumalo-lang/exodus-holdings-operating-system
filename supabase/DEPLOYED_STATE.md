@@ -242,3 +242,10 @@ After the test, persistent business counts remained zero: Chief of Staff plans, 
 
 The Founder Gateway now contains a role-15 plan review form and an approved-plan register with a dependency-ready release action. The task plan is human-prepared through a genuinely free manual interface, then founder-approved. EHOS creates the specialist task graph and synthesis task; it does not invoke a model API, run unattended agents or perform external actions. Specialist tasks and synthesis still use the human-bridged R0 workflow.
 
+
+
+## Specialist operating standard v1.0.0 — 6 December 2026
+
+The source-controlled role playbook is `web/specialist-operating-profiles.json`, covering roles 1–15. It is static content and introduces no database table, provider API, external integration, paid dependency or execution permission. The Founder Gateway validates the registry version, fifteen role identifiers/codes, role-to-database identity and live entity assignment before generating a manual work packet; missing or malformed profiles block packet generation. Every packet now carries the universal research and evidence protocol plus the assigned role's mission, expertise, routine, research focus, deliverables, acceptance checks, collaboration contract, escalation triggers and authority boundary. Chief of Staff is specifically required to research material unknowns and compare evidence/options before task decomposition. Two reusable analysis lenses cover strategic capital/competitive intelligence and human systems/executive coaching; they do not add roles or authority.
+
+Capability evolution is proposal-only: role updates require task-linked evidence, measurable benefit, new-risk assessment, acceptance and regression tests, rollback and founder review. No runtime self-modification or privilege expansion is permitted. The native Node 22 static verifier must confirm the profile schema and packet integration before merge; this draft branch has not yet passed a native test run or been deployed.
