@@ -651,6 +651,12 @@ async function loadSpecialistOperatingStandard() {
           invalidateSpecialistOperatingStandard();
         }
         throw error;
+      })
+      .finally(() => {
+        // Share only in-flight reads. Each later packet rebuild rechecks current server-side membership/AAL2.
+        if (specialistOperatingStandardPromise === requestPromise) {
+          invalidateSpecialistOperatingStandard();
+        }
       });
     specialistOperatingStandardPromise = requestPromise;
   }
