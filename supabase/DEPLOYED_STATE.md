@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 39 applied migrations are committed under `supabase/migrations/`. The prior 20 foundation/security sources and the 19 subsequent execution/governance sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
+All 48 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -49,7 +49,16 @@ All 39 applied migrations are committed under `supabase/migrations/`. The prior 
 | 37 | 20261206134658 | `ehos_acceptance_independent_operator_and_auto_pause_v1` | 21,060 |
 | 38 | 20261206134831 | `ehos_require_independent_operator_for_manual_lane_v1` | 8,705 |
 | 39 | 20261206135044 | `ehos_correct_last_operator_auto_pause_acceptance_v1` | 21,893 |
-| **Total** | **39 migrations** | **39/39 exact** | **377,465** |
+| 40 | 20261206135556 | `ehos_enforce_manual_lane_safety_on_every_write_v1` | 27,052 |
+| 41 | 20261206135654 | `ehos_acceptance_manual_lane_continuous_safety_guards_v1` | 24,764 |
+| 42 | 20261206143949 | `ehos_founder_hierarchy_aura_chief_of_staff_and_venture_workforces_v1` | 18,128 |
+| 43 | 20261206144050 | `ehos_assign_group_chief_of_staff_to_operating_ventures_v1` | 811 |
+| 44 | 20261206144402 | `ehos_founder_only_manual_lane_activation_and_acceptance_v1` | 30,088 |
+| 45 | 20261206144626 | `ehos_founder_review_of_manual_specialist_outputs_v1` | 9,798 |
+| 46 | 20261206144854 | `ehos_assign_group_shared_specialists_to_exodus_parent_v1` | 776 |
+| 47 | 20261206145042 | `ehos_acceptance_founder_only_chief_of_staff_execution_and_review_v1` | 30,111 |
+| 48 | 20261206145119 | `ehos_return_founder_review_evidence_and_artifact_references_v1` | 7,979 |
+| **Total** | **48 migrations** | **48/48 exact** | **526,972** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -68,12 +77,12 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 
 ## Live database checks
 
-- 31 EHOS public tables.
-- 31 tables with RLS enabled and FORCE RLS.
-- 31 SELECT RLS policies.
-- No direct anon/authenticated table DML grants.
-- 4 company/entity records; AURA is not present in the current company register.
-- 14 specialist role definitions.
+- 32 EHOS public tables.
+- 32 tables with RLS enabled and FORCE RLS.
+- 32 SELECT RLS policies.
+- No direct anon/authenticated table DML grants (verified zero tables with direct INSERT/UPDATE/DELETE privileges for either API role).
+- 5 company/entity records: Exodus Holdings, AION, AURA and PHUNGA as four operating entities, plus Future Ventures as a template. AURA has an active default workspace.
+- 15 configured workforce roles: 14 specialist roles plus group Chief of Staff.
 - 10 governed workflow RPC entry points.
 - Foreign-key index diagnostic: zero unindexed foreign keys.
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
@@ -115,12 +124,12 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 - Full SECURITY DEFINER and all-RPC authorisation review remains incomplete.
 - Independent penetration test and workflow-specific legal/compliance review remain outstanding.
 - General autonomous agent runtime, provider orchestration, customer communications and financial automation are not commissioned.
-- One Auth user only is currently present (the founder); independent operator membership must be provisioned before a maker-checker workflow can be used.
+- One Auth user is currently present (the founder). Founder-only manual-lane activation is supported; a second Auth user is not required. Additional company memberships are optional for delegated maker-checker execution.
 - Founder-only manual-lane activation controls are deployed but remain unused; current live manual switches are OFF.
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 19 additional migrations bring the archive to 39/39 applied sources and 377,465 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 23 additional migrations bring the archive to 48/48 applied sources and 526,972 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 
@@ -134,7 +143,7 @@ The previous public quick-check returned the full diagnostic payload and the pub
 - Completion creates a manual artifact and HUMAN_ATTESTATION evidence with PENDING status, changes the task to WAITING FOR REVIEW, and requires a distinct group-founder AAL2 review/approval. Self-verification and self-approval remain prohibited.
 - Added founder-only AAL2 membership grant/revoke for existing Auth users. No self-signup or Auth user creation is provided by EHOS.
 - Added founder-only AAL2 manual-lane activation/deactivation. Activation checks test mode, governance MFA, integration pause and AI/customer/finance flags. It changes only global pause, task intake and manual execution. Deactivation raises global pause and closes both manual switches.
-- Acceptance suite now has 28 rollback-only assertions; all passed, including refusal to activate without an independent operator and automatic closure when the last eligible operator is revoked. It checks manual lane activation/deactivation, idempotency, leases, heartbeat, completion, pending evidence and independent approval. All fixtures and control mutations rolled back.
+- The pre-founder-only manual-lane acceptance version passed 28/28 rollback-only assertions. The current suite has five additional founder-only Chief of Staff execution/review assertions (33 expected total); it has not yet been re-run through a genuine founder AAL2 session. Do not carry forward the earlier 28/28 pass as a result for the current suite. Last-operator revocation remains a defence-in-depth emergency pause for delegated access.
 - Added index ehos_agent_runs_claimed_by_user_id_idx to support claimant foreign-key lookups.
 
 ## Current manual-lane switches
@@ -180,3 +189,19 @@ No direct table DML is exposed. The six UI actions are integrated but not positi
 - Preserved the public RPC signature and permission boundary. Authenticated execution remains allowed through the wrapper; anonymous execution is denied.
 - Expanded the rollback-only acceptance suite with `founder_submission_idempotency`; all 12 assertions passed in the database test harness.
 - No production task, approval, evidence or audit record was added by the migration/test. The acceptance fixtures rolled back.
+
+## Founder hierarchy and venture assignment model — 6 December 2026
+
+The live entity and role model now reflects the founder-led structure:
+
+- **Founder:** sole principal, strategic authority and final approval.
+- **Exodus Holdings:** group parent, governance, capital allocation and group-level controls.
+- **Chief of Staff:** role 15, assigned to Exodus Holdings as group executive and to AION, AURA and PHUNGA as group coordinator.
+- **Shared workforce:** specialist roles 1–14 are assigned to Exodus Holdings as group-shared support.
+- **Dedicated venture workforce:** specialist roles 1–14 are separately assigned to AION, AURA and PHUNGA.
+
+The `public.ehos_company_agent_assignments` register contains 60 assignment rows. The table uses RLS/FORCE RLS and a SELECT policy based on `private.ehos_has_company_access`; its policy is included in the 32 SELECT policies. Task intake and manual run start both verify that the selected specialist is actively assigned to the selected entity.
+
+These are configured specialist roles and assignment records, not 60 running agents or autonomous workers. The current R0 mode is human-bridged: the founder manually uses a genuinely free external interface, then records and reviews the result in EHOS. EHOS does not call a model API, browse external services on the founder's behalf, or autonomously execute business actions.
+
+The `ehos_activate_manual_lane` RPC now accepts the authenticated group founder without a second human account, but continues to require founder identity, AAL2, test mode, governance MFA, integrations paused, and AI/API, customer-messaging and finance-mutation controls OFF. Current switches remain CLOSED.
