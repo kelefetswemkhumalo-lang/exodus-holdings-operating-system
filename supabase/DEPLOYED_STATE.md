@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 35 applied migrations are committed under `supabase/migrations/`. The prior 20 foundation/security sources and the 15 subsequent execution/governance sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
+All 39 applied migrations are committed under `supabase/migrations/`. The prior 20 foundation/security sources and the 19 subsequent execution/governance sources are mirrored against the exact `statements[1]` SQL payloads in `supabase_migrations.schema_migrations`.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -45,7 +45,11 @@ All 35 applied migrations are committed under `supabase/migrations/`. The prior 
 | 33 | 20261206133427 | `ehos_founder_aal2_manual_lane_activation_and_kill_switch_v1` | 8,398 |
 | 34 | 20261206133544 | `ehos_manual_lane_activation_acceptance_v1` | 19,327 |
 | 35 | 20261206133905 | `ehos_index_manual_run_claimed_by_user_id_v1` | 151 |
-| **Total** | **35 migrations** | **35/35 exact** | **316,998** |
+| 36 | 20261206134627 | `ehos_require_independent_operator_for_manual_lane_v1` | 8,809 |
+| 37 | 20261206134658 | `ehos_acceptance_independent_operator_and_auto_pause_v1` | 21,060 |
+| 38 | 20261206134831 | `ehos_require_independent_operator_for_manual_lane_v1` | 8,705 |
+| 39 | 20261206135044 | `ehos_correct_last_operator_auto_pause_acceptance_v1` | 21,893 |
+| **Total** | **39 migrations** | **39/39 exact** | **377,465** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -116,7 +120,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 15 additional migrations bring the archive to 35/35 applied sources and 316,998 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 19 additional migrations bring the archive to 39/39 applied sources and 377,465 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 
@@ -130,7 +134,7 @@ The previous public quick-check returned the full diagnostic payload and the pub
 - Completion creates a manual artifact and HUMAN_ATTESTATION evidence with PENDING status, changes the task to WAITING FOR REVIEW, and requires a distinct group-founder AAL2 review/approval. Self-verification and self-approval remain prohibited.
 - Added founder-only AAL2 membership grant/revoke for existing Auth users. No self-signup or Auth user creation is provided by EHOS.
 - Added founder-only AAL2 manual-lane activation/deactivation. Activation checks test mode, governance MFA, integration pause and AI/customer/finance flags. It changes only global pause, task intake and manual execution. Deactivation raises global pause and closes both manual switches.
-- Acceptance suite now has 26 rollback-only assertions; all passed. It checks manual lane activation/deactivation, idempotency, leases, heartbeat, completion, pending evidence and independent approval. All fixtures and control mutations rolled back.
+- Acceptance suite now has 28 rollback-only assertions; all passed, including refusal to activate without an independent operator and automatic closure when the last eligible operator is revoked. It checks manual lane activation/deactivation, idempotency, leases, heartbeat, completion, pending evidence and independent approval. All fixtures and control mutations rolled back.
 - Added index ehos_agent_runs_claimed_by_user_id_idx to support claimant foreign-key lookups.
 
 ## Current manual-lane switches
