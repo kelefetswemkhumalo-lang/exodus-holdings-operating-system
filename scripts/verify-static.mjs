@@ -319,7 +319,7 @@ check("Manual task UI is fail-closed and does not depend on integration pause be
   assert.match(html, /manualExecutionState\.aiEnabled/);
   assert.match(html, /manualExecutionState\.aiProviderEnabled/);
   assert.match(html, /integrationPaused/);
-  assert.match(html, /!manualExecutionState\\.integrationPaused/);
+  assert.ok(html.includes("!manualExecutionState.integrationPaused"));
   assert.match(html, /EXTERNAL_INTEGRATIONS_MUST_REMAIN_PAUSED/);
   assert.match(html, /Copy work packet/);
   assert.match(html, /Claim task and start manual run/);
