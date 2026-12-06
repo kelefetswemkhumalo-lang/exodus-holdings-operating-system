@@ -597,7 +597,7 @@ check("Current foundation diagnostics and audit-head controls match the deployed
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 59, "Expected exactly 59 applied production migration files");
+  assert.equal(migrationNames.length, 58, "Expected exactly 58 applied production migration files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -636,8 +636,8 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206180707_ehos_protect_specialist_operating_standard_v1.sql"));
-  assert.match(deployedState, /59\/59 exact/);
-  assert.match(deployedState, /737,483/);
+  assert.match(deployedState, /58\/58 exact/);
+  assert.match(deployedState, /685,864/);
   assert.match(deployedState, /33 EHOS public tables/);
   assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
   assert.match(deployedState, /33 SELECT RLS policies/);
