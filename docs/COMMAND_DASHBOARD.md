@@ -165,3 +165,4 @@ The database remains authoritative and independently rechecks the same controls 
 
 The workload panel remains a bounded read-only snapshot of up to the 100 latest task records visible to the authenticated session. It refreshes after the command and governed workflow actions complete, and manually through the dashboard refresh button. It is not a real-time stream, SMS inbox or background AI executor.
 
+The specialist profile registry is not a public web asset. It is loaded only through the authenticated `ehos_get_specialist_operating_standard` RPC, which requires active Exodus founder membership and AAL2. The source file is kept in `specs/`, outside the public publish directory. No real customer or formally classified information should be introduced until the deployment boundary and independent security review are accepted.
