@@ -2,7 +2,7 @@
 
 ## Executive state
 
-**Manual execution architecture: BUILT. Protected rollback acceptance: PASS (26/26). Public UI: deployed through the existing Render static service. Live manual switches: CLOSED. General production release: HOLD.**
+**Manual execution architecture: BUILT. Protected rollback acceptance: PASS (28/28). Public UI: deployed through the existing Render static service. Live manual switches: CLOSED. General production release: HOLD.**
 
 This is a continuation of the existing EHOS control plane. It does not replace the task FSM, founder review, audit chain, approval rules, RLS model or existing kill switches.
 
@@ -44,9 +44,9 @@ To open the manual lane, the founder must sign in through EHOS, complete TOTP el
 
 `ACTIVATE ZERO-COST MANUAL LANE`
 
-and provide a written reason of at least fifteen characters.
+provide a written reason of at least fifteen characters, and ensure a separate active Exodus Operator or Company Administrator membership already exists.
 
-The activation RPC refuses unless:
+The activation RPC refuses unless a different active Exodus member has the `operator` or `company_admin` role and all of the following controls are in the required state:
 - `test_mode=true`
 - `require_mfa_for_governance=true`
 - `integration_pause=true`
@@ -67,9 +67,9 @@ The founder-only AAL2 emergency deactivation sets:
 - `task_intake_enabled=false`
 - `manual_execution_enabled=false`
 
-It preserves integration pause, AI/API restrictions, customer-messaging and finance-mutation restrictions. The action is audited. Existing run/evidence history is retained for review or recovery.
+It preserves integration pause, AI/API restrictions, customer-messaging and finance-mutation restrictions. The action is audited. Existing run/evidence history is retained for review or recovery. If the last eligible Operator/Company Administrator membership is revoked, the membership-revocation RPC automatically raises global pause, closes task intake and manual execution, and writes `MANUAL_LANE_AUTO_PAUSED_NO_INDEPENDENT_OPERATOR`.
 
-The live switches were deliberately left closed during build and acceptance. The activation function was exercised within the rollback-only suite; its changes rolled back. The live UI activation must be invoked in the founder's authenticated browser session. An administrative database connection is not a substitute for the founder's signed AAL2 session.
+The activation path refuses a founder-only account: at least one separate active Exodus Operator/Company Administrator membership is required. With only the founder Auth identity currently provisioned, the live switches remain closed. The live switches were deliberately left closed during build and acceptance. The activation function was exercised within the rollback-only suite; its changes rolled back. The live UI activation must be invoked in the founder's authenticated browser session. An administrative database connection is not a substitute for the founder's signed AAL2 session.
 
 ## Operator provisioning and maker-checker
 
@@ -86,7 +86,7 @@ Do not use the founder account to perform a task that the same founder must inde
 
 ## Rollback acceptance
 
-The protected acceptance suite was run using a founder identity and AAL2 claim context. It returned `ok=true` and **26/26 assertions passed**, including:
+The protected acceptance suite was run using a founder identity and AAL2 claim context. It returned `ok=true` and **28/28 assertions passed**, including:
 - global pause and task-intake barriers;
 - manual lane disabled barrier;
 - integrations paused while internal manual intake remains possible;
@@ -98,6 +98,8 @@ The protected acceptance suite was run using a founder identity and AAL2 claim c
 - independent founder verification and approval;
 - expired-lease recovery and recovery idempotency;
 - founder/AAL2 activation and emergency deactivation;
+- activation refusal without a separate active operator/company admin;
+- automatic global pause/task/manual shutdown after revoking the final eligible operator;
 - audit-chain integrity.
 
 The acceptance harness runs inside a rollback-only subtransaction. Post-test database state was checked: zero tasks, approvals, evidence items, manual runs, artifacts and exceptions; the release-gate register remained 10 PENDING. The live controls remained CLOSED.
@@ -122,7 +124,7 @@ The acceptance harness runs inside a rollback-only subtransaction. Post-test dat
 - Invoke the founder activation card in the real browser AAL2 session.
 - Provision a separate operator Auth account and grant membership.
 - Complete one real but non-sensitive test task from operator claim through manual output, evidence verification and founder approval.
-- Replay all 35 migrations on a disposable isolated database.
+- Replay all 39 migrations on a disposable isolated database.
 - Execute an encrypted backup and isolated restore drill.
 - Complete expanded tenant/RPC security review and independent application/penetration testing.
 - Resolve the outstanding private audit-chain head RLS/API exposure advisory with a reviewed policy/function model.
