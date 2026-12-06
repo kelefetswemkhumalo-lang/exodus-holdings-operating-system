@@ -375,6 +375,7 @@ let evidenceSubmitting = false;
 let founderUserId = null;
 const workflowSubmittingIds = new Set();
 let taskIdempotencyKey = null;
+let taskPendingPayload = null;
 let taskSubmitting = false;
 function renderApprovalDesk(rows,error) {
   const node=$("dashApprovals");
@@ -609,7 +610,7 @@ function updateTaskIntake(companies, agents, controls, errors) {
   if (errors?.companies) dashPopulateSelect(companySelect, [], x=>x.id,x=>x.name,"Entity list unavailable");
   else dashPopulateSelect(companySelect,safeCompanies,x=>x.id,x=>x.name,"No active entity available",previousCompany);
   if (errors?.agents) dashPopulateSelect(agentSelect, [], x=>x.agent_number,x=>x.name,"Specialist registry unavailable");
-  else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name, "No enabled specialist available",previousAgent);
+  else dashPopulateSelect(agentSelect,safeAgents,x=>x.agent_number,x=>String(x.agent_number).padStart(2,"0")+" · "+x.name,"No enabled specialist available",previousAgent);
 
   const controlMap = new Map((controls || []).map(x=>[x.key,Boolean(x.enabled)]));
   const blockers = [];
@@ -621,6 +622,25 @@ function updateTaskIntake(companies, agents, controls, errors) {
   if (controlMap.get("ai_execution_enabled") !== false) blockers.push("The current server RPC blocks task intake while the AI execution control is ON.");
   if (!safeCompanies.length) blockers.push("No active, unpaused entity is available to this founder session.");
   if (!safeAgents.length) blockers.push("No enabled, unpaused specialist role is available.");
+
+  // An ambiguous transport failure must preserve the exact request/key pair.
+  if (taskPendingPayload) {
+    companySelect.disabled = true;
+    agentSelect.disabled = true;
+    $("taskInstruction").disabled = true;
+    $("taskPriority").disabled = true;
+    $("taskConfirm").disabled = true;
+    $("taskSubmit").disabled = founderAal !== "aal2" || !founderIsActive || taskSubmitting;
+    $("taskSubmit").textContent = taskSubmitting ? "Reconciling…" : "Retry exact same request";
+    setTaskIntakeStatus(
+      founderAal === "aal2" && founderIsActive
+        ? "The previous response was uncertain. The original request is frozen. Retry sends the exact same payload with the same idempotency key; the server will return the existing task or apply its current safety gates."
+        : "An earlier task request has an uncertain outcome. Sign in again with the same founder identity and AAL2 before reconciling it.",
+      "warn"
+    );
+    return;
+  }
+
   const enabled = blockers.length === 0 && !taskSubmitting;
   companySelect.disabled = !safeCompanies.length || !!errors?.companies;
   agentSelect.disabled = !safeAgents.length || !!errors?.agents;
@@ -634,37 +654,41 @@ function updateTaskIntake(companies, agents, controls, errors) {
 }
 async function submitGuardedTask() {
   if (taskSubmitting) return;
-  const companyId = $("taskCompany").value;
-  const agentNumber = Number($("taskAgent").value);
-  const instruction = $("taskInstruction").value.trim();
-  const priority = $("taskPriority").value;
   if (!founderIsActive || founderAal !== "aal2") {
     setTaskIntakeStatus("Submission blocked: active Exodus founder membership and AAL2 are required.","error");
     return;
   }
-  if (!companyId || !Number.isInteger(agentNumber) || agentNumber < 1 || instruction.length < 5 || instruction.length > 10000 || !$("taskConfirm").checked) {
-    setTaskIntakeStatus("Complete the entity, specialist, work request and explicit acknowledgement before submitting.","warn");
-    return;
-  }
-  if (!taskIdempotencyKey) {
+
+  if (!taskPendingPayload) {
+    const companyId = $("taskCompany").value;
+    const agentNumber = Number($("taskAgent").value);
+    const instruction = $("taskInstruction").value.trim();
+    const priority = $("taskPriority").value;
+    if (!companyId || !Number.isInteger(agentNumber) || agentNumber < 1 || instruction.length < 5 || instruction.length > 10000 || !$("taskConfirm").checked) {
+      setTaskIntakeStatus("Complete the entity, specialist, work request and explicit acknowledgement before submitting.","warn");
+      return;
+    }
     if (!globalThis.crypto?.randomUUID) {
       setTaskIntakeStatus("Secure idempotency generation is unavailable in this browser. No request was sent.","error");
       return;
     }
     taskIdempotencyKey = globalThis.crypto.randomUUID();
+    taskPendingPayload = Object.freeze({
+      p_company_id: companyId,
+      p_instruction: instruction,
+      p_agent_number: agentNumber,
+      p_priority: priority,
+      p_idempotency_key: taskIdempotencyKey
+    });
   }
+
+  const payload = taskPendingPayload;
   taskSubmitting = true;
   $("taskSubmit").disabled = true;
   $("taskSubmit").textContent = "Submitting…";
   setTaskIntakeStatus("Submitting through the database's governed task RPC…");
   try {
-    const {data,error} = await supabase.rpc("ehos_create_task",{
-      p_company_id:companyId,
-      p_instruction:instruction,
-      p_agent_number:agentNumber,
-      p_priority:priority,
-      p_idempotency_key:taskIdempotencyKey
-    });
+    const {data,error} = await supabase.rpc("ehos_create_task",payload);
     if(error) throw error;
     if(!data || (data.created !== true && data.idempotent_replay !== true)) {
       throw new Error("The task RPC returned an unexpected response. Preserve the request key and inspect the returned result before retrying.");
@@ -677,6 +701,7 @@ async function submitGuardedTask() {
       "good"
     );
     taskIdempotencyKey = null;
+    taskPendingPayload = null;
     $("taskInstruction").value = "";
     $("taskConfirm").checked = false;
   } catch(error) {
@@ -694,7 +719,19 @@ async function submitGuardedTask() {
       INVALID_TASK_INPUT:"The server rejected the task fields. Review the request and priority."
     };
     const match = Object.entries(known).find(([code])=>raw.includes(code));
-    setTaskIntakeStatus((match ? match[1] : "Task request was not accepted: "+raw)+"\nThe idempotency key is retained for a safe retry if the outcome was uncertain.","error");
+    if (match) {
+      // A returned PostgreSQL RPC exception means the function transaction rolled back.
+      taskIdempotencyKey = null;
+      taskPendingPayload = null;
+      setTaskIntakeStatus(match[1]+" You may correct the request and submit it again when the safety gates permit.","error");
+    } else {
+      // Network ambiguity: freeze the payload/key pair until a retry reconciles the result.
+      setTaskIntakeStatus(
+        "The task outcome is uncertain: "+raw+
+        "\nThe original payload and idempotency key are frozen. Retry will resend exactly the same request; do not create a second request.",
+        "error"
+      );
+    }
   } finally {
     taskSubmitting = false;
     await refreshDashboard();
