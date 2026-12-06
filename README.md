@@ -8,30 +8,30 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 6 December 2026
 
-**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its current database acceptance suite passed 37/37 rollback-only assertions under a transaction-scoped founder/AAL2 claims context. The signed-JWT browser and Edge Function HTTP path remain unverified for this latest suite. Live switches remain closed. Operational release: commissioning HOLD.**
+**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its current database acceptance suite passed 43/43 rollback-only assertions under a transaction-scoped founder/AAL2 claims context. The signed-JWT browser and Edge Function HTTP path remain unverified for this latest suite. Live switches remain closed. Operational release: commissioning HOLD.**
 
 EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes group-level Chief of Staff command intake, a venture-scoped specialist assignment register, governed task lifecycle, manual execution leases, evidence and founder-review workflows. Fifteen configured role definitions (14 specialist roles plus the group Chief of Staff) are not 15 live autonomous workers.
 
 ## Verified foundation
 
-- 32 EHOS public tables with RLS enabled and FORCE RLS.
-- 32 SELECT policies; zero anon or authenticated direct INSERT/UPDATE/DELETE table privileges on EHOS tables.
+- 33 EHOS public tables with RLS enabled and FORCE RLS.
+- 33 SELECT policies; zero anon or authenticated direct INSERT/UPDATE/DELETE table privileges on EHOS tables.
 - Four operating entities: Exodus Holdings (group parent), AION, AURA and PHUNGA; one Future Ventures template. AURA has an active company record and workspace.
 - 15 configured workforce roles: one group Chief of Staff and 14 specialist roles. The database contains 60 entity-to-role assignment rows across Exodus Holdings, AION, AURA and PHUNGA.
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Genuine founder-browser protected acceptance request returned HTTP 200; all 11 workflow assertions passed in rollback-only execution.
 - Real-session two-identity AION/PHUNGA tenant probe returned `TENANT_ISOLATION_VERIFIED`; 11 assertions passed for the named Data API SELECT/RLS surfaces. Temporary identities, memberships and fixtures were removed; audit count was unchanged.
 - Temporary tenant probe retired as JWT-protected inert HTTP 410; temporary service-role grants revoked and lock objects dropped.
-- 48/48 production migration SQL files exact-match the Supabase migration ledger: 526,972 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
+- 53/53 production migration SQL files exact-match the Supabase migration ledger: 617,540 SQL characters. Archive filenames use their exact Supabase migration version identifiers.
 
 These are scoped commissioning results, not a penetration-test report or production certification. The original two-person manual-lane version passed 28/28 rollback-only assertions. The current founder-only database suite returned `ok=true` with 37/37 assertions passing, including founder-only activation, Chief of Staff run creation, zero-cost completion, founder review, idempotent replay, delegated-operator auto-pause and audit-chain integrity. This latest run used transaction-scoped synthetic founder/AAL2 claims through the protected database acceptance wrapper; it did not verify a signed JWT, the HTTP Edge Function path or the browser's authenticated RPC calls. The test fixtures rolled back. The earlier 28/28 result is historical, not the current suite result.
 - Public diagnostics hardened: anonymous execution of the detailed quick-check RPC is revoked; public health now returns only a minimal `ok` / `status` response through an invoker wrapper. Deployed Edge Functions `ehos-quickcheck` v4 and `ehos-console` v6 serve the minimized health interface.
 
 ## Command workspace capabilities
 
-The authenticated workspace has Overview, Portfolio, Workforce, Governance and Operations views. It reads 13 RLS-scoped EHOS data sources: companies, agents, company-to-agent assignments, tasks, approvals, evidence, exceptions, release gates, system controls, feature flags, agent runs, memberships and audit events.
+The authenticated workspace has Overview, Portfolio, Workforce, Governance and Operations views. It reads 14 RLS-scoped EHOS data sources: companies, agents, company-to-agent assignments, Chief of Staff plans, tasks, approvals, evidence, exceptions, release gates, system controls, feature flags, agent runs, memberships and audit events.
 
-The **Message your Chief of Staff** card records your group-level or venture-specific instruction as a task assigned to role 15. This is the command intake and ownership boundary. In the current R0 mode it does not autonomously decompose the brief, invoke a model API, delegate subtasks or run unattended specialists; work is performed through the founder-operated free-interface bridge and returned for governed founder review.
+The **Message your Chief of Staff** card records your group-level or venture-specific instruction as a task assigned to role 15. The Chief of Staff work packet includes the selected venture's actual specialist roster and a versioned JSON plan schema. You can return the plan, inspect it and approve it through the founder-only plan review panel. EHOS then creates entity-scoped specialist tasks, explicit dependency edges and a synthesis task; only root tasks are queued after your approval, while dependent tasks and synthesis remain held until their prerequisites are completed. This is governed task orchestration, not autonomous AI execution: the plan is prepared through a manually operated free interface, and specialists still use the human-bridged R0 workflow.
 
 Six core task/evidence/approval actions use the existing database RPCs:
 
@@ -41,6 +41,10 @@ Six core task/evidence/approval actions use the existing database RPCs:
 4. **Task state progression:** `ehos_transition_task`. The UI mirrors the observed FSM and provides only permitted next states with a reason. `WAITING FOR FOUNDER` and `COMPLETED` are withheld from generic transitions and remain reserved for founder review and approval.
 5. **Submit for founder review:** `ehos_submit_for_founder`. Requires AAL2, a permitted company role, a task in `IN PROGRESS` or `WAITING FOR REVIEW`, a summary and rationale. The server now serialises submissions per task and returns the existing pending request on same-proposer retry.
 6. **Founder approval:** `ehos_decide_approval`. Requires AAL2 group-founder authority, a PENDING request proposed by somebody else, an explicit decision and written rationale. The server enforces no-self-approval and task completion prerequisites.
+
+7. **Chief of Staff plan acceptance:** `ehos_accept_chief_of_staff_plan`. Requires the founder's own completed zero-cost role-15 run, AAL2, a versioned plan, 1–12 specialist work items, entity-assigned specialist roles, measurable acceptance criteria and valid dependency references. In one transaction, it creates the specialist tasks and synthesis task, records dependency edges, accepts the Chief of Staff parent output through the founder-review provenance path, queues only root tasks and stores the exact plan/task map for idempotent replay.
+
+8. **Dependency-ready task release:** `ehos_release_ready_chief_of_staff_tasks`. Requires founder AAL2, global pause OFF, task intake and manual execution ON, integrations paused, and AI/provider/customer/finance controls OFF. It queues only plan tasks whose recorded dependencies are all COMPLETED. The function is safe to retry and cannot bypass incomplete prerequisites.
 
 No direct table INSERT/UPDATE/DELETE methods are exposed. The only system-control mutation in the UI is the group founder's AAL2-gated activation/deactivation of the restricted manual lane. It cannot enable AI/API providers, external integrations, customer messaging or finance mutations.
 
@@ -117,7 +121,7 @@ The script requires no package installation or network access. Its logic has bee
 
 ## Remaining before operational release
 
-1. Replay all 48 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
+1. Replay all 53 migrations against an isolated disposable database and compare schema, grants, functions, policies and triggers.
 2. Expand tenant testing to additional company-scoped relations and security-sensitive RPC/write paths.
 3. Run the expanded rollback-only acceptance suite through the founder's genuine AAL2 browser session; after that, complete one non-sensitive founder-only manual task. A second Auth user is optional and only needed for delegated maker-checker operations.
 4. Complete independent SECURITY DEFINER, application-security and penetration review.
