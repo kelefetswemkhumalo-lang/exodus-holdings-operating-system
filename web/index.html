@@ -459,14 +459,68 @@ function updateEvidenceIntake(tasks, companies, error) {
   else setEvidenceStatus("Evidence is submitted as PENDING and requires independent verification. Submission does not change task status.");
 }
 function renderEvidenceRegister(items, error) {
-  if (error) { dashUnavailable("dashEvidence",error); return; }
+  const node=$("dashEvidence");
+  if(error){dashUnavailable("dashEvidence",error);return;}
   const ordered=(items||[]).slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-  dashRows("dashEvidence",ordered,
-    x=>x.evidence_type+" · "+x.description,
-    x=>"Task "+x.task_id+" · "+dashDate(x.created_at)+(x.sha256_hex?" · SHA-256 attached":" · No digest attached"),
-    x=>x.verification_status,
-    "No evidence records are visible in this scope."
-  );
+  if(!ordered.length){node.innerHTML='<div class="dash-empty">No evidence records are visible in this scope.</div>';return;}
+  node.innerHTML=ordered.map(item=>{
+    const isPending=item.verification_status==="PENDING";
+    const isSelf=!!founderUserId&&item.submitted_by===founderUserId;
+    const canVerify=isPending&&!isSelf&&founderIsActive&&founderAal==="aal2";
+    const id=dashEscape(item.id);
+    let blocked="";
+    if(isSelf)blocked="Independent verification required: the submitter cannot verify their own evidence.";
+    else if(!isPending)blocked="Evidence has already been decided.";
+    else if(!founderIsActive)blocked="Active Exodus founder membership is required.";
+    else if(founderAal!=="aal2")blocked="AAL2 founder session is required.";
+    return '<div class="dash-evidence-row" data-evidence-card="'+id+'" data-evidence-submitter="'+dashEscape(item.submitted_by||"")+'">'+
+      '<div class="dash-row-title">'+dashEscape(item.evidence_type)+" · "+dashEscape(item.description)+'</div>'+
+      '<div class="dash-approval-meta">Task: '+dashEscape(item.task_id)+' · Submitted: '+dashEscape(dashDate(item.created_at))+' · Status: '+dashEscape(item.verification_status)+'</div>'+
+      '<div class="dash-approval-meta">'+(item.source_uri?"Source: "+dashEscape(item.source_uri):"No source URL attached")+(item.sha256_hex?" · SHA-256: "+dashEscape(item.sha256_hex.slice(0,16))+"…":" · No SHA-256 digest")+'</div>'+
+      (canVerify
+        ? '<div class="dash-approval-actions"><select data-evidence-decision="'+id+'"><option value="">Choose a review result…</option><option value="VERIFIED">Verify evidence</option><option value="REJECTED">Reject evidence</option></select><textarea data-evidence-reason="'+id+'" maxlength="1000" placeholder="Required when rejecting evidence; explain what is missing or invalid…"></textarea><button type="button" data-evidence-review="'+id+'">Record evidence review</button></div>'
+        : '<div class="dash-callout">'+dashEscape(blocked)+'</div>')+
+      '<div class="dash-workflow-status" data-evidence-review-status="'+id+'"></div>'+
+      '</div>';
+  }).join("");
+  node.querySelectorAll("button[data-evidence-review]").forEach(button=>{
+    button.addEventListener("click",()=>verifyEvidence(button.dataset.evidenceReview));
+  });
+}
+function setEvidenceReviewStatus(evidenceId,message,kind="") {
+  const node=$("dashEvidence").querySelector('[data-evidence-review-status="'+evidenceId+'"]');
+  if(node){node.textContent=message;node.className="dash-workflow-status "+kind;}
+}
+async function verifyEvidence(evidenceId) {
+  if(approvalSubmittingIds.has("evidence:"+evidenceId))return;
+  if(!founderIsActive||founderAal!=="aal2"){setEvidenceReviewStatus(evidenceId,"AAL2 Exodus founder session required.","error");return;}
+  const card=$("dashEvidence").querySelector('[data-evidence-card="'+evidenceId+'"]');
+  const submitter=card?.dataset.evidenceSubmitter;
+  if(submitter&&submitter===founderUserId){setEvidenceReviewStatus(evidenceId,"Self-verification is prohibited. Another authorised reviewer must verify this evidence.","error");return;}
+  const decision=card?.querySelector("[data-evidence-decision]")?.value;
+  const reason=card?.querySelector("[data-evidence-reason]")?.value.trim()||null;
+  if(!["VERIFIED","REJECTED"].includes(decision)){setEvidenceReviewStatus(evidenceId,"Choose VERIFIED or REJECTED explicitly.","warn");return;}
+  if(decision==="REJECTED"&&(!reason||reason.length<5)){setEvidenceReviewStatus(evidenceId,"A rejection reason of at least five characters is required.","warn");return;}
+  const lock="evidence:"+evidenceId;
+  approvalSubmittingIds.add(lock);
+  const button=card.querySelector("[data-evidence-review]");
+  if(button){button.disabled=true;button.textContent="Recording…";}
+  setEvidenceReviewStatus(evidenceId,"Submitting independent evidence review through the governed RPC…");
+  try{
+    const {data,error}=await supabase.rpc("ehos_verify_evidence",{
+      p_evidence_id:evidenceId,
+      p_decision:decision,
+      p_rejection_reason:decision==="REJECTED"?reason:null
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true)throw new Error("Unexpected evidence-verification response. Refresh the evidence register before retrying.");
+    setEvidenceReviewStatus(evidenceId,"Evidence decision recorded: "+decision+". The task is not automatically completed by this review.","good");
+  }catch(error){
+    setEvidenceReviewStatus(evidenceId,"Evidence review not confirmed: "+String(error?.message||error)+". Refresh the register before retrying.","error");
+  }finally{
+    approvalSubmittingIds.delete(lock);
+    await refreshDashboard();
+  }
 }
 async function submitEvidence() {
   if (evidenceSubmitting) return;
