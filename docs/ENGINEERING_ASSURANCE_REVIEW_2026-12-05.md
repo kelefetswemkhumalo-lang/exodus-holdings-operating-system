@@ -518,3 +518,16 @@ The tenant test now guards against a lost Auth-user creation response. During cl
 ### Tenant probe v7 recovery of ambiguous Auth user creation
 
 The current deployed probe is version 7. Cleanup searches up to 10 × 1,000 Auth users for identities carrying the exact per-run metadata marker, matching run ID, company scope and synthetic email namespace. This recovers an Auth user if creation committed while the response was lost. It deletes every run-matched user and checks absence via `auth.admin.getUserById`. The scan ceiling or any uncertain cleanup result forces the test to fail. This does not change the requirement for a founder-triggered successful probe before G11 may pass.
+
+
+## 17. Real-session tenant isolation passed and temporary probe retired — 6 December 2026
+
+Supabase function logs record the founder's Android browser request to `POST /functions/v1/ehos-tenant-isolation-tests` at **2026-12-06 06:58:28.510 UTC (08:58:28.510 SAST)**. It returned HTTP 200 from version 7 with the founder subject, authenticated role, and `totp` + `magiclink` AMR. The founder-supplied result returned `ok=true`, `TENANT_ISOLATION_VERIFIED`, and all 11 assertions true.
+
+Two temporary synthetic AION/PHUNGA operator identities obtained genuine Supabase Auth JWTs without email delivery. Their real Data API sessions proved company-only visibility, membership self-scope, exception company-scope, cross-company denial, founder-only release gates hidden, and the shared group agent registry readable. The test covered those named SELECT/RLS surfaces only; it did not prove every tenant-scoped relation, RPC or write path.
+
+Cleanup reported two Auth users, two memberships and two sentinel exceptions created and removed, no errors, and audit records 2 before/after. Independent SQL verified zero remaining tenant-test users, memberships, sentinel exceptions or task residue; audit chain valid; quickcheck `ok=true`.
+
+After success the Founder Gateway button/runner were removed. Edge Function version 8 is JWT-protected and returns an inert HTTP 410. Its deployed source matches GitHub. Migration `20261206070335_ehos_retire_tenant_probe_revoke_service_role_grants_v1` revoked all temporary probe service-role table grants, dropped the two probe-lock RPCs and dropped `public.commissioning_probe_locks`. Catalog checks confirm service_role SELECT/INSERT/UPDATE/DELETE false on the six affected tables.
+
+**Updated disposition:** tenant isolation PASS for the tested Data API SELECT/RLS surfaces; broader relations and security-sensitive RPC/write paths remain PARTIAL. EHOS remains on commissioning HOLD pending clean migration replay, backup/restore, watchdog, independent security review and workflow-specific legal/compliance review.

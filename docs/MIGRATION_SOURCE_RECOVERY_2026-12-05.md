@@ -1,19 +1,15 @@
 # EHOS migration source recovery record
 
-**Date:** 5 December 2026  
+**Date:** 6 December 2026  
 **Supabase project:** `hcbavldplxzeetmvtymh`  
 **Git repository:** `kelefetswemkhumalo-lang/exodus-holdings-operating-system`  
-**Disposition:** Source recovery complete; clean rebuild verification pending.
+**Disposition:** Source archive complete; clean rebuild verification pending.
 
 ## Executive result
 
-**Current archive status (20:30 UTC): 16 of 16 applied migration files, totalling 143,971 SQL characters, are committed and compare exactly with the production migration ledger.** The first-stage 14-file recovery is preserved below as historical evidence; migrations 15 and 16 are recorded in the subsequent-migrations section.
+All **18 of 18** production-applied migration SQL payloads have been recovered from `supabase_migrations.schema_migrations.statements[1]`, committed under their original versioned filenames in `supabase/migrations/`, fetched back from GitHub and compared byte-for-byte with the corresponding production ledger strings.
 
-The initial repository inspection found that the first 13 applied production migration files were not present in Git. The live Supabase migration ledger retained the original SQL in `supabase_migrations.schema_migrations.statements[1]`.
-
-The SQL payloads were recovered directly from that ledger, committed under their original versioned filenames in `supabase/migrations/`, then fetched back from GitHub and compared against the database ledger.
-
-**Result: 14 of 14 files match byte-for-byte; 140,469 SQL characters recovered.**
+Total source recovered: **145,271 SQL characters**.
 
 ## Recovered sequence
 
@@ -33,48 +29,30 @@ The SQL payloads were recovered directly from that ledger, committed under their
 | 12 | 20261205133936 | `ehos_web_one_time_publication_gate` | 185 |
 | 13 | 20261205134141 | `ehos_web_publication_permission_cleanup` | 196 |
 | 14 | 20261205144036 | `ehos_private_helper_anon_execute_restriction_v1` | 1,006 |
+| 15 | 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 |
+| 16 | 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 |
+| 17 | 20261205204732 | `ehos_tenant_probe_service_role_minimum_grants_v1` | 676 |
+| 18 | 20261206070335 | `ehos_retire_tenant_probe_revoke_service_role_grants_v1` | 624 |
+| **Total** | **18 applied migrations** | **18/18 exact** | **145,271** |
 
 ## Verification protocol
+1. Query the production migration ledger in ascending version order.
+2. Read the exact stored SQL string for every applied version.
+3. Validate the full expected version sequence and non-empty payloads.
+4. Commit each SQL payload using its original version and migration name.
+5. Fetch every file back from GitHub.
+6. Compare fetched content to the exact production ledger string.
 
-1. Query the ordered production migration ledger for version, name and the first stored SQL statement.
-2. Validate that all 14 expected versions are present in strictly increasing order.
-3. Create Git blobs from the exact SQL strings and add all 14 files to the repository in one commit.
-4. Fetch all 14 committed files from GitHub.
-5. Compare each retrieved file with the corresponding migration-ledger SQL string using exact string equality.
-6. Record per-file character length and Git blob SHA in the verification output.
-
-All 14 exact-equality comparisons returned true.
+**Result: all 18 comparisons returned exact equality.** The latest file is `20261206070335_ehos_retire_tenant_probe_revoke_service_role_grants_v1.sql`.
 
 ## Safety boundary
-
-- No recovered migration was executed during this source-recovery operation.
-- No production schema or data was changed by this operation.
-- The temporary Storage upload permission migration and its cleanup migration remain in their original order because they are part of the actual applied history.
-- Do not cherry-pick or replay a single historical migration against production.
-- Do not treat source recovery as proof of reproducible installation.
+- Source recovery did not execute SQL.
+- The separate retirement migration was applied once through Supabase; it revokes temporary probe grants and drops temporary probe infrastructure.
+- No historical migration was replayed against production.
+- Source integrity does not prove a new environment can be rebuilt.
 
 ## Remaining rebuild validation
 
-A clean replay test is still required. It must run against an isolated disposable PostgreSQL/Supabase environment, never the live production database. The replay must verify:
+A clean replay must run against an isolated disposable PostgreSQL/Supabase target, never current production. It must verify all 18 migrations in strict order, full schema and security parity, 31/31 RLS + FORCE RLS, the rollback-only acceptance suite, audit validity and fail-closed controls.
 
-- All migrations apply in strict version order without manual intervention.
-- The resulting tables, columns, constraints, indexes, triggers, functions, grants, policies and control defaults match the live production schema.
-- All 31 EHOS tables have RLS enabled and FORCE RLS.
-- The 11-assertion acceptance suite passes in a rollback-only test scope.
-- The audit chain remains valid.
-- Execution controls remain fail-closed.
-- No secret, external provider or paid service is required.
-
-The available connected tools do not provide a disposable PostgreSQL/Supabase database for this test. The replay has not been claimed as complete.
-
-
-## Subsequent applied migrations — 5 December 2026
-
-After the original 14-file recovery, two further migrations were applied and archived from the live Supabase migration ledger:
-
-| Version | Name | SQL characters | Verification |
-|---|---|---:|---|
-| 20261205195332 | `ehos_default_privilege_hardening_v1` | 630 | Fetched from GitHub and compared byte-for-byte with the live migration ledger |
-| 20261205195656 | `ehos_tenant_probe_single_flight_lock_v1` | 2,872 | Fetched from GitHub and compared byte-for-byte with the live migration ledger |
-
-These are migrations 15 and 16 in the live sequence. Combined repository migration archive: **16 files, 143,971 SQL characters**. Source recovery does not imply that a clean disposable database replay has been completed; that rebuild gate remains blocked. Neither migration was replayed against production after application.
+No disposable PostgreSQL/Supabase target is available through the connected tools in this session. The rebuild gate remains BLOCKED.

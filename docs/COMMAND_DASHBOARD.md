@@ -78,3 +78,10 @@ AURA is absent from the current company register. The dashboard flags this expli
 ## Scheduled operations status
 
 The live database does not have `pg_cron` or `pg_net` installed. Relations `cron.job` and `cron.job_run_details` are absent. The project has no scheduled watchdog job, stale-run recovery schedule or periodic alert job commissioned. This must remain explicitly BLOCKED until a no-cost, platform-supported scheduling design is proven and operationally tested. No extension or schedule was installed during this review.
+
+
+## Tenant-isolation assurance
+
+On 6 December 2026, the founder-authorised two-identity probe passed against the AION and PHUNGA company, membership, exception, founder-only release-gate and shared-agent registry Data API surfaces. It used two temporary Supabase Auth-issued JWTs. Cleanup was verified and the audit count remained unchanged. The probe endpoint and UI control were retired afterward; the dashboard now presents a non-interactive verification record.
+
+This is evidence for the tested SELECT/RLS surfaces only. It does not prove every company-scoped table, RPC or write workflow.
