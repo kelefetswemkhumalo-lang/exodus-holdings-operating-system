@@ -489,6 +489,11 @@ check("Chief of Staff plan delegation creates a validated, dependency-gated work
   assert.ok(html.includes("data-release-cos-plan"));
   assert.ok(html.includes("defaultChiefOfStaffPlanTemplate"));
   assert.ok(html.includes("CHIEF OF STAFF — FOUNDER-REVIEWED PLAN OUTPUT"));
+  assert.ok(html.includes("const definitiveSqlState=/^(?:42501|22023|55000|P0002|23502|23503|23514|22P02)$/.test(code);"));
+  assert.ok(html.includes("Preserve the exact frozen plan across timeouts, gateway failures and unknown"));
+  assert.ok(html.includes("const definitive=definitiveSqlState||/CHIEF_OF_STAFF_"));
+  assert.ok(html.includes("The original JSON, rationale and run key are frozen; retry will submit exactly the same plan."));
+  assert.ok(!html.includes("const definitive=!!code||!!error?.status"));
 });
 
 check("Chief of Staff task release rechecks all kill switches and dependency completion", () => {
