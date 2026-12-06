@@ -562,7 +562,11 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"));
   assert.ok(migrationNames.includes("20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"));
   assert.ok(migrationNames.includes("20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"));
-  assert.match(deployedState, /39\/39 exact/);
+  assert.match(deployedState, /53\/53 exact/);
+  assert.match(deployedState, /617,540/);
+  assert.match(deployedState, /33 EHOS public tables/);
+  assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
+  assert.match(deployedState, /33 SELECT RLS policies/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
