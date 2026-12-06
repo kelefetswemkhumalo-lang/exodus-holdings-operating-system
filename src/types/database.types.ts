@@ -1411,6 +1411,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ehos_activate_manual_lane: {
+        Args: { p_confirmation: string; p_reason: string }
+        Returns: Json
+      }
       ehos_add_evidence: {
         Args: {
           p_description: string
@@ -1445,6 +1449,7 @@ export type Database = {
         }
         Returns: Json
       }
+      ehos_deactivate_manual_lane: { Args: { p_reason: string }; Returns: Json }
       ehos_decide_approval: {
         Args: { p_decision: string; p_rationale: string; p_request_id: string }
         Returns: Json
