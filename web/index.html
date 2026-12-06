@@ -139,11 +139,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
       <div class="dash-sub" id="dashIdentity">Authenticated founder workspace</div>
     </div>
     <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
-      <span class="status ok">READ ONLY</span>
+      <span class="status ok">GOVERNED WORKFLOWS</span>
       <button id="dashRefresh" class="secondary dash-refresh">Refresh data</button>
     </div>
   </div>
-  <div class="dash-callout">This command view reads only records permitted by your authenticated session and row-level security. It cannot create tasks, approve work, change controls, contact customers, initiate payments or execute AI.</div>
+  <div class="dash-callout">Records are read under your authenticated RLS scope. Three named RPC workflows are available only when their separate server-side gates permit them: task intake, evidence submission and founder approval. Direct table writes, control changes, customer contact, payments and AI execution are not exposed.</div>
   <nav class="dash-nav" aria-label="Command dashboard sections">
     <button class="active" data-dash-view="overview">Overview</button>
     <button data-dash-view="portfolio">Portfolio</button>
@@ -251,7 +251,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 <div class="metric"><strong>OFF</strong><span>AI execution</span></div>
 <div class="metric"><strong>R0</strong><span>Incremental operating budget</span></div>
 </div>
-<p class="note" style="margin:14px 0 0">This Founder Gateway includes the first read-only Chief of Staff command dashboard. It does not execute agents, approve work, change controls, contact customers or move money.</p>
+<p class="note" style="margin:14px 0 0">This Founder Gateway includes the first governed Chief of Staff command workspace. It supports task intake, evidence submission and founder decisions only through protected RPCs; it does not autonomously execute agents, change controls, contact customers or move money.</p>
 </section>
 <div class="foot">EHOS · Founder control · Supabase Auth · TOTP/AAL2 · rollback-only acceptance tests</div>
 </main>
