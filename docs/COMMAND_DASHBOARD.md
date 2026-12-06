@@ -116,3 +116,10 @@ The no-dependency verifier checks HTML structure, DOM IDs/references, JavaScript
 - No file upload is provided; evidence currently accepts text, HTTPS source URI and optional SHA-256.
 - There is no task dependency editor, general-purpose task editor, compliance disposition UI, system-control editor, payment flow or autonomous agent runtime.
 - The four workflow actions are integrated but not exercised against live business records; the current database contains no eligible tasks, evidence or approvals and the global/integration pauses remain active.
+
+
+## Specialist operating standard v1.0.0
+
+The Workforce view links to `web/specialist-operating-profiles.json`, the source-controlled playbook for all 15 configured roles. Manual work packets load the registry from the same static origin and validate the version, required role numbers/codes, role-to-database identity and entity assignment before copying. A missing or malformed registry prevents packet generation. Every packet includes universal intake, research-before-planning, evidence, analysis, collaboration, verification, delivery and learning stages, followed by the assigned role's detailed playbook and authority boundary. The Chief of Staff packet requires research and evidence analysis before creating a plan and uses the live entity-assignment list. Two decision lenses are available: Strategic Capital & Competitive Intelligence and Human Systems & Executive Coaching. They are analytical methods, not additional agents or authority grants.
+
+Capability improvements are proposal-only. A specialist can identify a repeated gap and specify evidence, a proposed profile/code change, benefit, risk, tests and rollback. Founder approval and source-controlled review are required before a new profile version becomes authoritative. This does not change the R0 manual model, closed kill switches or human approval boundary.
