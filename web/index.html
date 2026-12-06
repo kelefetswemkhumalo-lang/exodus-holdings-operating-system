@@ -2094,7 +2094,7 @@ async function deactivateManualLane() {
 }
 
 async function refreshDashboard() {
-  if (!supabase || !founderMembershipVerified || verifiedAuthSessionGeneration !== authSessionGeneration) return;
+  if (!supabase || !workspaceAccess || verifiedAuthSessionGeneration !== authSessionGeneration) return;
   const refreshGeneration = ++dashRefreshGeneration;
   const refreshAuthGeneration = authSessionGeneration;
   const refreshFounderId = founderUserId;
