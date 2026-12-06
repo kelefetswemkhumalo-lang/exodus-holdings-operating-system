@@ -237,6 +237,18 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div class="dash-callout">Free-plan continuity warning: Supabase may pause a Free project after seven days of insufficient database activity. There are no automatic database backups on this plan. The manual CLI backup requires a supported shell and Docker and has not yet been executed. Render static hosting is free to deploy but uses finite monthly bandwidth and build allowances; no paid overage is authorised.</div>
     <div class="dash-card"><h3>Feature flags</h3><div id="dashFlags"><div class="dash-empty">Loading feature flags…</div></div></div>
     <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
+    <div class="dash-card" id="manualLaneControlCard">
+      <h3>Manual lane activation · founder AAL2</h3>
+      <p class="dash-callout">This control opens only internal task intake and human-operated manual execution. It does not enable model APIs, external integrations, customer messaging, money movement, finance mutations or autonomous workers. Test mode remains ON and external integration pause remains ON.</p>
+      <div id="manualLaneControlStatus" class="dash-workflow-status" role="status" aria-live="polite">Checking manual-only controls…</div>
+      <label for="manualLaneConfirmation">Activation confirmation phrase</label>
+      <input id="manualLaneConfirmation" type="text" maxlength="64" autocomplete="off" placeholder="ACTIVATE ZERO-COST MANUAL LANE">
+      <label for="manualLaneReason">Reason / scope / operational authorisation</label>
+      <textarea id="manualLaneReason" rows="3" maxlength="1000" minlength="15" placeholder="Describe the authorised R0 manual-only execution scope and the responsible operator."></textarea>
+      <button id="manualLaneActivate" disabled>Activate zero-cost manual lane</button>
+      <button id="manualLaneDeactivate" class="secondary" disabled>Emergency pause and close manual lane</button>
+      <p class="dash-small-note">Activation requires the group founder, a genuine AAL2 session, an explicit phrase and a written reason. The server refuses activation if test mode, integration pause, AI/API restrictions, customer messaging or finance mutation controls are not in their safe state.</p>
+    </div>
     <div class="dash-card" id="memberAccessCard">
       <h3>Company access · founder controlled</h3>
       <p class="dash-callout">Only the active group founder with AAL2 can grant or revoke an operational membership. The target Auth user must already exist; no invitation, self-signup or founder-role grant is performed here. Assign the operator who will execute work separately from the founder who verifies and approves it.</p>
@@ -1236,6 +1248,116 @@ async function revokeCompanyMembership(membershipId) {
   }finally{await refreshDashboard();}
 }
 
+function renderManualLaneControls(controls,flags,errors) {
+  const card=$("manualLaneControlCard");
+  if(!card)return;
+  show("manualLaneControlCard",founderIsActive);
+  if(!founderIsActive)return;
+  const controlMap=new Map((controls||[]).map(x=>[x.key,Boolean(x.enabled)]));
+  const flagMap=new Map((flags||[]).map(x=>[x.key,Boolean(x.enabled)]));
+  const required=[
+    ["global_pause",false],
+    ["task_intake_enabled",true],
+    ["manual_execution_enabled",true],
+    ["integration_pause",true],
+    ["ai_execution_enabled",false],
+    ["require_mfa_for_governance",true],
+    ["test_mode",true]
+  ];
+  const flagRequired=[
+    ["ai_provider_execution",false],
+    ["external_customer_messaging",false],
+    ["finance_mutations",false]
+  ];
+  const mismatch=required.filter(([key,value])=>controlMap.get(key)!==value).map(([key])=>key)
+    .concat(flagRequired.filter(([key,value])=>flagMap.get(key)!==value).map(([key])=>key));
+  const safe=!!controls&&!errors?.controls&&!!flags&&!errors?.flags
+    &&controlMap.get("test_mode")===true
+    &&controlMap.get("require_mfa_for_governance")===true
+    &&controlMap.get("integration_pause")===true
+    &&controlMap.get("ai_execution_enabled")===false
+    &&flagMap.get("ai_provider_execution")===false
+    &&flagMap.get("external_customer_messaging")===false
+    &&flagMap.get("finance_mutations")===false;
+  const active=controlMap.get("global_pause")===false
+    &&controlMap.get("task_intake_enabled")===true
+    &&controlMap.get("manual_execution_enabled")===true;
+  const founderAal2=founderIsActive&&founderAal==="aal2";
+  const status=$("manualLaneControlStatus");
+  if(errors?.controls||errors?.flags){
+    status.textContent="Live control registers are unavailable. Activation is blocked. "+(errors.controls||errors.flags);
+  }else{
+    status.textContent=(active?"MANUAL LANE ACTIVE":"MANUAL LANE CLOSED")+
+      " · Global pause "+(controlMap.get("global_pause")?"ON":"OFF")+
+      " · Task intake "+(controlMap.get("task_intake_enabled")?"ON":"OFF")+
+      " · Manual execution "+(controlMap.get("manual_execution_enabled")?"ON":"OFF")+
+      " · Integrations "+(controlMap.get("integration_pause")?"PAUSED":"NOT PAUSED")+
+      " · AI/API "+(controlMap.get("ai_execution_enabled")?"ON — UNSAFE":"OFF")+
+      " · Test mode "+(controlMap.get("test_mode")?"ON":"OFF")+
+      (active?" · Internal human-operated work only.":"");
+  }
+  $("manualLaneConfirmation").disabled=!founderAal2||active;
+  $("manualLaneReason").disabled=!founderAal2;
+  $("manualLaneActivate").disabled=!founderAal2||active||!safe||!!errors?.controls||!!errors?.flags;
+  $("manualLaneDeactivate").disabled=!founderAal2||(!active&&controlMap.get("global_pause")===true);
+  $("manualLaneActivate").title=!safe?"Required safety controls are not in their R0 manual-only state.":!founderAal2?"AAL2 group founder required.":"";
+  $("manualLaneConfirmation").value=active?"":$("manualLaneConfirmation").value;
+  if(active)$("manualLaneControlStatus").textContent+=" · "+(mismatch.length?"Control mismatch: "+mismatch.join(", "):"All required control flags are in the intended state.");
+}
+async function activateManualLane() {
+  if(!founderIsActive||founderAal!=="aal2"){ $("manualLaneControlStatus").textContent="Group founder AAL2 required.";return; }
+  const confirmation=$("manualLaneConfirmation").value.trim();
+  const reason=$("manualLaneReason").value.trim();
+  if(confirmation!=="ACTIVATE ZERO-COST MANUAL LANE"||reason.length<15||reason.length>1000){
+    $("manualLaneControlStatus").textContent="Enter the exact activation phrase and a reason of at least fifteen characters.";return;
+  }
+  const button=$("manualLaneActivate");
+  button.disabled=true;button.textContent="Activating…";
+  $("manualLaneControlStatus").textContent="Requesting server-side validation of the R0 manual-only controls…";
+  try{
+    const {data,error}=await supabase.rpc("ehos_activate_manual_lane",{
+      p_confirmation:confirmation,p_reason:reason
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true||data.execution_mode!=="MANUAL_FREE_TIER"||data.ai_execution_enabled!==false||data.integration_pause!==true){
+      throw new Error("Activation response did not confirm the required manual-only operating mode.");
+    }
+    $("manualLaneControlStatus").textContent=data.already_active
+      ?"The zero-cost manual lane was already active and remains active."
+      :"The zero-cost manual lane is now active. AI/API execution remains OFF; external integrations, customer messaging and finance mutations remain disabled.";
+    $("manualLaneReason").value="";
+    $("manualLaneConfirmation").value="";
+  }catch(error){
+    $("manualLaneControlStatus").textContent="Manual lane activation refused: "+String(error?.message||error);
+  }finally{
+    button.textContent="Activate zero-cost manual lane";
+    await refreshDashboard();
+  }
+}
+async function deactivateManualLane() {
+  if(!founderIsActive||founderAal!=="aal2"){ $("manualLaneControlStatus").textContent="Group founder AAL2 required.";return; }
+  const reason=$("manualLaneReason").value.trim();
+  if(reason.length<10||reason.length>1000){
+    $("manualLaneControlStatus").textContent="Enter a deactivation reason of at least ten characters.";return;
+  }
+  const button=$("manualLaneDeactivate");
+  button.disabled=true;button.textContent="Pausing…";
+  try{
+    const {data,error}=await supabase.rpc("ehos_deactivate_manual_lane",{p_reason:reason});
+    if(error)throw error;
+    if(!data||data.ok!==true||data.global_pause!==true||data.manual_execution_enabled!==false){
+      throw new Error("Emergency pause response did not confirm the closed state.");
+    }
+    $("manualLaneControlStatus").textContent="Emergency pause confirmed. Global pause ON; task intake and manual execution OFF. Existing run records are preserved for founder recovery.";
+    $("manualLaneReason").value="";
+  }catch(error){
+    $("manualLaneControlStatus").textContent="Emergency pause not confirmed: "+String(error?.message||error);
+  }finally{
+    button.textContent="Emergency pause and close manual lane";
+    await refreshDashboard();
+  }
+}
+
 async function refreshDashboard() {
   if (!supabase || dashRefreshing) return;
   dashRefreshing = true;
@@ -1294,6 +1416,7 @@ async function refreshDashboard() {
       return item.enabled?"ENABLED":"DISABLED";
     };
     updateTaskIntake(companies,agents,controls,flags,{companies:err("companies"),agents:err("agents"),controls:err("controls"),flags:err("flags")});
+    renderManualLaneControls(controls,flags,{controls:err("controls"),flags:err("flags")});
     const manualStatus=$("dashManualExecutionStatus");
     if(manualStatus){
       const state=manualExecutionState;
@@ -1739,6 +1862,8 @@ async function boot() {
   });
   $("taskSubmit").addEventListener("click", submitGuardedTask);
   $("memberGrant").addEventListener("click",grantCompanyMembership);
+  $("manualLaneActivate").addEventListener("click",activateManualLane);
+  $("manualLaneDeactivate").addEventListener("click",deactivateManualLane);
   $("evidenceConfirm").addEventListener("change",()=>{$("evidenceSubmit").disabled=!$("evidenceConfirm").checked||$("evidenceDescription").disabled;});
   $("evidenceSubmit").addEventListener("click",submitEvidence);
   $("sendLink").addEventListener("click", signIn);
