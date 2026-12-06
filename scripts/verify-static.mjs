@@ -535,7 +535,7 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("Current foundation diagnostics and audit-head controls match the deployed schema", () => {
-  assert.match(auditChainIndexRlsMigration, /alter table private\\.ehos_audit_chain_head[\\s\\S]*enable row level security/i);
+  assert.match(auditChainIndexRlsMigration, /alter table private\.ehos_audit_chain_head[\s\S]*enable row level security/i);
   assert.match(auditChainIndexRlsMigration, /force row level security/i);
   for (const indexName of [
     "ehos_chief_of_staff_plans_accepted_by_idx",
