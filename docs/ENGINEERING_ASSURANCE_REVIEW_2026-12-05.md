@@ -5,6 +5,9 @@
 **Budget constraint:** R0 incremental operating cost  
 **Disposition:** **COMMISSIONING HOLD — NOT APPROVED FOR OPERATIONAL OR AUTONOMOUS USE**
 
+> **Current-state precedence (6 December 2026):** This report preserves earlier time-stamped findings as an audit trail. Where an earlier section says that migration recovery or real-session tenant isolation was pending, section 17 supersedes that earlier point-in-time status. The current position is 18/18 migration source exact matches and tenant isolation PASS for the tested AION/PHUNGA Data API SELECT/RLS surfaces. The temporary probe has been retired. Broader tenant coverage, isolated migration replay, backup/restore, watchdog and independent security assurance remain open.
+
+
 ## 1. Executive determination
 
 The live EHOS foundation demonstrates meaningful security controls: 31/31 EHOS tables have RLS enabled and forced; client roles have no direct table-level INSERT, UPDATE, DELETE or TRUNCATE privileges; the live quickcheck passes; the audit chain verifies; and execution remains fail-closed.
