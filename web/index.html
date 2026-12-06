@@ -235,7 +235,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div class="dash-callout">The registry describes the 15 configured roles, including the group Chief of Staff. Each operating venture has a dedicated assignment register. These are configured roles, not autonomous workers. Runtime execution remains disabled globally.</div>
     <div id="dashAgents"><div class="dash-empty">Loading agent definitions…</div></div>
     <div id="dashAgentRuns"><div class="dash-empty">Loading execution history…</div></div>
-    <div class="dash-card"><h3>Execution model</h3><div id="dashManualExecutionStatus" class="dash-callout">The manual zero-cost execution lane is being checked…</div><p class="dash-small-note">This is a human-bridged execution model. EHOS does not call model APIs or run unattended agents. An authorised operator claims work, uses a manually operated free interface without sending EHOS data or paying for usage, then returns a result for independent review.</p></div>
+    <div class="dash-card"><h3>Execution model</h3><div id="dashManualExecutionStatus" class="dash-callout">The manual zero-cost execution lane is being checked…</div><p class="dash-small-note">This is a human-bridged execution model. EHOS does not call model APIs or run unattended agents. The founder claims the work, uses a manually operated free interface without sending restricted EHOS data or incurring usage charges, returns the result and personally reviews the specialist output. This is founder acceptance, not independent second-person assurance.</p></div>
   </div>
 
   <div id="dash-governance" class="dash-view hidden">
@@ -251,19 +251,19 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
     <div class="dash-card"><h3>System controls</h3><div id="dashControlsFull"><div class="dash-empty">Loading controls…</div></div></div>
     <div class="dash-card" id="manualLaneControlCard">
       <h3>Manual lane activation · founder AAL2</h3>
-      <p class="dash-callout">This control opens only internal task intake and human-operated manual execution. It does not enable model APIs, external integrations, customer messaging, money movement, finance mutations or autonomous workers. Test mode and external integration pause remain ON. A second active Operator or Company Administrator membership in Exodus is mandatory; the founder cannot be the only operator.</p>
+      <p class="dash-callout">This control opens only internal task intake and human-operated manual execution. It does not enable model APIs, external integrations, customer messaging, money movement, finance mutations or autonomous workers. Test mode and external integration pause remain ON. The group founder may operate alone. A second human account is not required. The founder retains final authority and explicitly reviews specialist outputs and sensitive decisions.</p>
       <div id="manualLaneControlStatus" class="dash-workflow-status" role="status" aria-live="polite">Checking manual-only controls…</div>
       <label for="manualLaneConfirmation">Activation confirmation phrase</label>
       <input id="manualLaneConfirmation" type="text" maxlength="64" autocomplete="off" placeholder="ACTIVATE ZERO-COST MANUAL LANE">
       <label for="manualLaneReason">Reason / scope / operational authorisation</label>
-      <textarea id="manualLaneReason" rows="3" maxlength="1000" minlength="15" placeholder="Describe the authorised R0 manual-only execution scope and the responsible operator."></textarea>
+      <textarea id="manualLaneReason" rows="3" maxlength="1000" minlength="15" placeholder="Describe the authorised R0 manual-only scope and the work boundaries that must remain protected."></textarea>
       <button id="manualLaneActivate" disabled>Activate zero-cost manual lane</button>
       <button id="manualLaneDeactivate" class="secondary" disabled>Emergency pause and close manual lane</button>
       <p class="dash-small-note">Activation requires the group founder, a genuine AAL2 session, an explicit phrase and a written reason. The server refuses activation if test mode, integration pause, AI/API restrictions, customer messaging or finance mutation controls are not in their safe state.</p>
     </div>
     <div class="dash-card" id="memberAccessCard">
       <h3>Company access · founder controlled</h3>
-      <p class="dash-callout">Only the active group founder with AAL2 can grant or revoke an operational membership. The target Auth user must already exist; no invitation, self-signup or founder-role grant is performed here. Assign the operator who will execute work separately from the founder who verifies and approves it.</p>
+      <p class="dash-callout">Only the active group founder with AAL2 can grant or revoke an operational membership. The target Auth user must already exist; no invitation, self-signup or founder-role grant is performed here. Additional company memberships are optional and are not required for founder-only operation. Grant access only to people you have independently decided to trust.</p>
       <div class="dash-form-grid two">
         <div><label for="memberCompany">Company</label><select id="memberCompany" disabled><option value="">Loading companies…</option></select></div>
         <div><label for="memberRole">Role to grant</label><select id="memberRole"><option value="operator">Operator · execute and submit work</option><option value="company_admin">Company administrator</option><option value="finance_readonly">Finance · read only</option><option value="auditor">Auditor · read only</option><option value="viewer">Viewer · read only</option></select></div>
@@ -978,7 +978,7 @@ async function submitEvidence() {
   const shaInput=$("evidenceSha256").value.trim();
   const sha256=shaInput ? shaInput.toLowerCase() : null;
   if (!workspaceCanOperate || founderAal !== "aal2") {
-    setEvidenceStatus("Submission blocked: an authorised company operator membership and AAL2 are required.","error");
+    setEvidenceStatus("Submission blocked: verified company authority and an AAL2 session are required.","error");
     return;
   }
   if (!taskId || description.length<5 || description.length>2000 || !$("evidenceConfirm").checked) {
@@ -1052,7 +1052,7 @@ function updateTaskIntake(companies, agents, controls, flags, errors) {
   const blockers=[];
   if(problem)blockers.push("Live company, specialist, control or feature-flag state could not be verified.");
   if(founderAal!=="aal2")blockers.push("A genuine AAL2 session is required.");
-  if(!workspaceCanOperate)blockers.push("An active operator, company administrator or founder membership is required for this entity.");
+  if(!workspaceCanOperate)blockers.push("The founder or an explicitly authorised company role is required for this entity.");
   if(manualExecutionState.globalPaused)blockers.push("Global pause is ON; all manual execution is held.");
   if(!manualExecutionState.intakeEnabled)blockers.push("Task intake is OFF; internal work intake has not been enabled by the founder.");
   if(!manualExecutionState.manualEnabled)blockers.push("Manual execution is OFF; no work lease can be started.");
@@ -1451,7 +1451,7 @@ async function activateManualLane() {
   }catch(error){
     const raw=String(error?.message||error);
     const message=raw.includes("INDEPENDENT_OPERATOR_REQUIRED")
-      ?"A second active Operator or Company Administrator is required in Exodus. Provision a separate Auth user, grant that user a role from Company Access, then retry activation."
+      ?"Founder-only activation is supported. Refresh the control register and inspect the precise server-side safety condition before retrying; do not provision another human account as a workaround."
       :raw;
     $("manualLaneControlStatus").textContent="Manual lane activation refused: "+message;
   }finally{
