@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 56 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 57 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -66,7 +66,8 @@ All 56 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
 | 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
 | 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
-| **Total** | **56 migrations** | **56/56 exact** | **631,883** |
+| 57 | 20261206175610 | `ehos_require_reason_for_task_transitions_v1` | 2,362 |
+| **Total** | **57 migrations** | **57/57 exact** | **634,245** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -264,5 +265,5 @@ Capability evolution is proposal-only: role updates require task-linked evidence
 
 Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` updates the internal task-transition RPC so that every generic task-state transition requires AAL2 whenever `require_mfa_for_governance` is ON. A missing control row fails closed. Dedicated founder-only paths remain responsible for `WAITING FOR FOUNDER` and `COMPLETED`; the existing task FSM continues to validate legal state transitions and dependencies.
 
-A rollback-free, non-mutating claim test exercised the public transition RPC with a synthetic AAL1 founder claim and confirmed `MFA_AAL2_REQUIRED` before task lookup. A synthetic AAL2 claim reached task lookup and returned `TASK_NOT_FOUND` for a random non-existent UUID. No task row, control, audit record or production business record was changed by this check. The migration is archived exactly as applied; no task or execution control was activated.
+A rollback-free, non-mutating claim test exercised the public transition RPC with a synthetic AAL1 founder claim and confirmed `MFA_AAL2_REQUIRED` before task lookup. A second migration now requires a nonblank 5–1,000 character reason at the database boundary and records the trimmed rationale in the audit payload. Rollback-only claims confirmed null rationale returns `VALID_TRANSITION_REASON_REQUIRED` and a valid rationale reaches `TASK_NOT_FOUND` for a random UUID. A synthetic AAL2 claim reached task lookup and returned `TASK_NOT_FOUND` for a random non-existent UUID. No task row, control, audit record or production business record was changed by this check. The migration is archived exactly as applied; no task or execution control was activated.
 
