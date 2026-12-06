@@ -21,6 +21,7 @@ The public response no longer includes company counts, agent counts, Auth user c
 3. Moved the elevated health calculation to `private.ehos_public_health_internal()`; the public RPC is now `SECURITY INVOKER`.
 4. Updated `ehos-quickcheck` Edge Function to call only `ehos_public_health`, return a minimal public response and suppress upstream error details.
 5. Replaced the former public assurance console with a small health-only page. It exposes no internal metrics or execution controls.
+6. Restricted the public audit-chain verification RPC to the group founder with AAL2; direct API-role execution of the raw private verifier is revoked.
 
 ## Production versions
 
@@ -39,9 +40,10 @@ These function sources have been copied into `supabase/functions/` in the reposi
 | 20261206092630 | `ehos_restrict_anonymous_diagnostic_execution_v1` | 137 |
 | 20261206092754 | `ehos_isolate_public_health_definer_helper_v1` | 960 |
 | 4 | 20261206093327 | `ehos_revoke_authenticated_detailed_diagnostics_v1` | 155 |
-| **Total added** | **4 migrations** | **1,844** |
+| 5 | 20261206093745 | `ehos_gate_audit_verification_to_founder_aal2_v1` | 1,150 |
+| **Total added** | **5 migrations** | **2,994** |
 
-The production migration ledger now contains 24 applied migrations. The four new source files mirror the SQL statements recorded in the live ledger. Together with the prior 20 exact-matched migration sources, the archive contains 176,255 SQL characters.
+The production migration ledger now contains 25 applied migrations. The five new source files mirror the SQL statements recorded in the live ledger. Together with the prior 20 exact-matched migration sources, the archive contains 177,405 SQL characters.
 
 ## Verification
 
@@ -61,9 +63,9 @@ The live public quick-check was fetched over HTTPS after deployment and returned
 
 ## Repository-side verification
 
-- The four new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **4/4 exact matches** (592, 137, 960 and 155 characters).
+- The five new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **5/5 exact matches** (592, 137, 960, 155 and 1,150 characters).
 - The GitHub copies of `ehos-quickcheck` and `ehos-console` were compared character-for-character with the deployed Edge Function source: **2/2 exact matches**.
-- A fresh targeted source-level verification set passed **13/13 checks** after the final privilege migration. It covered unique DOM IDs, static references, module syntax, SDK/PKCE configuration, six approved workflow RPCs, no direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, public endpoint disclosure boundaries, migration source equality and final RPC privileges.
+- A fresh targeted source-level verification set passed **13/13 checks** after the detailed-diagnostic revocation. The latest migration adds a further founder/AAL2 audit-verification guard and is included in the extended verifier; its catalog privileges and function body were separately checked. It covered unique DOM IDs, static references, module syntax, SDK/PKCE configuration, six approved workflow RPCs, no direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, public endpoint disclosure boundaries, migration source equality and final RPC privileges.
 - The full `node scripts/verify-static.mjs` command has **not** been executed in a clean Node.js checkout in this session. GitHub reported no configured commit status checks. Do not treat the targeted checks as a full native verifier or CI pass.
 
 ## Findings intentionally left open
@@ -81,6 +83,10 @@ Supabase Auth reports leaked-password protection disabled. The current EHOS foun
 ## Authenticated diagnostic revocation
 
 A final privilege review showed that the former detailed quick-check RPC was no longer needed by the Founder Gateway, which now uses the minimal health endpoint. A fourth migration therefore revoked EXECUTE from `authenticated` on both `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()`. Catalog checks confirm that neither `anon` nor `authenticated` can execute either detailed function. The private health-calculation function continues to call the internal diagnostic as its database owner and exposes only the minimal `ok` / `status` response.
+
+## Audit-chain verification restriction
+
+A separate review found that `public.ehos_verify_audit_chain()` exposed integrity metadata to any authenticated caller. It now delegates to `private.ehos_verify_audit_chain_for_founder()`, which requires an authenticated group-founder identity and AAL2. The raw `private.ehos_verify_audit_chain_internal()` is no longer executable by `anon` or `authenticated`. Its internal database-owner calls remain available to the rollback acceptance suite and private health check. The wrapper is `SECURITY INVOKER`; the elevated helper is in the private schema with an empty search path.
 
 ## Operating controls unchanged
 
