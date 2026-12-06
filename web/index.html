@@ -210,6 +210,25 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
       <div class="dash-stat"><strong id="statAgentRuns">—</strong><span>Recorded agent runs</span><small>Not an execution toggle</small></div>
       <div class="dash-stat"><strong id="statAudit">—</strong><span>Visible audit events</span><small>Latest records returned</small></div>
     </div>
+    <div class="dash-card" id="overviewWorkloadCard" aria-labelledby="overviewWorkloadTitle">
+      <div class="dash-kicker">LIVE WORKLOAD REGISTER</div>
+      <h3 id="overviewWorkloadTitle">Group workload in motion</h3>
+      <p class="dash-callout">This snapshot reads the governed task, run and approved-plan registers. A Chief of Staff directive appears as a parent task; after founder acceptance of its plan, specialist work packages and their dependency states appear here. Refresh the dashboard to retrieve the latest database snapshot.</p>
+      <div id="overviewWorkloadMetrics" class="dash-grid" aria-live="polite">
+        <div class="dash-stat"><strong>—</strong><span>Open work items</span></div>
+        <div class="dash-stat"><strong>—</strong><span>Chief of Staff items</span></div>
+        <div class="dash-stat"><strong>—</strong><span>Specialist assignments</span></div>
+        <div class="dash-stat"><strong>—</strong><span>Manual runs in progress</span></div>
+      </div>
+      <h4 style="margin:16px 0 8px">Active work queue</h4>
+      <div id="overviewWorkloadRows"><div class="dash-empty">Loading the founder-visible workload snapshot…</div></div>
+      <h4 style="margin:16px 0 8px">Approved delegation plans</h4>
+      <div id="overviewWorkloadPlans"><div class="dash-empty">Loading Chief of Staff delegation plans…</div></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="secondary" data-dash-view="operations">Open full operations workboard</button>
+      </div>
+      <p class="dash-small-note">Workload visibility is not autonomous execution. All specialist runs remain human-operated; each output requires the prescribed evidence and founder review. No AI/API execution, external customer messaging or finance mutations are enabled.</p>
+    </div>
     <div class="dash-card">
       <h3>Execution posture</h3>
       <div id="dashControls"><div class="dash-empty">Loading system controls…</div></div>
@@ -1116,6 +1135,76 @@ async function recoverExpiredManualExecution(taskId,runId) {
     setManualRunStatus(taskId,"Expired run closed. Task is BLOCKED and must be deliberately re-scoped before another claim.","good");
   }catch(error){setManualRunStatus(taskId,"Recovery failed: "+String(error?.message||error),"error");}
   finally{manualExecutionBusy.delete(lock);await refreshDashboard();}
+}
+function renderOverviewWorkload(tasks,agents,runs,plans,companies,errors={}) {
+  const metrics=$("overviewWorkloadMetrics");
+  const rowsNode=$("overviewWorkloadRows");
+  const plansNode=$("overviewWorkloadPlans");
+  if(!metrics||!rowsNode||!plansNode)return;
+
+  if(errors.tasks) {
+    metrics.innerHTML='<div class="dash-stat"><strong>—</strong><span>Open work items</span><small>Unavailable</small></div>'+
+      '<div class="dash-stat"><strong>—</strong><span>Chief of Staff items</span></div>'+
+      '<div class="dash-stat"><strong>—</strong><span>Specialist assignments</span></div>'+
+      '<div class="dash-stat"><strong>—</strong><span>Manual runs in progress</span></div>';
+    dashUnavailable("overviewWorkloadRows",errors.tasks);
+  } else {
+    const allTasks=Array.isArray(tasks)?tasks:[];
+    const isOpen=task=>!["COMPLETED","CANCELLED"].includes(String(task.status||"").toUpperCase());
+    const openTasks=allTasks.filter(isOpen).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    const cosTasks=openTasks.filter(task=>Number(task.assigned_agent_number)===15);
+    const specialistTasks=openTasks.filter(task=>Number(task.assigned_agent_number)>=1&&Number(task.assigned_agent_number)<=14);
+    const awaitingFounder=openTasks.filter(task=>task.status==="WAITING FOR FOUNDER").length;
+    const runningRuns=Array.isArray(runs)?runs.filter(run=>run.status==="RUNNING"&&run.execution_mode==="MANUAL_FREE_TIER").length:null;
+    const agentsById=new Map((Array.isArray(agents)?agents:[]).map(agent=>[Number(agent.agent_number),agent]));
+    const companyById=new Map((Array.isArray(companies)?companies:[]).map(company=>[company.id,company]));
+    const metric=(value,label,note)=>'<div class="dash-stat"><strong>'+dashEscape(value)+'</strong><span>'+dashEscape(label)+'</span><small>'+dashEscape(note)+'</small></div>';
+    metrics.innerHTML=
+      metric(openTasks.length,"Open work items",awaitingFounder+" awaiting founder")+
+      metric(cosTasks.length,"Chief of Staff items","Directive and synthesis tasks")+
+      metric(specialistTasks.length,"Specialist assignments","Roles 01–14")+
+      metric(runningRuns===null?"—":runningRuns,"Manual runs in progress",errors.runs?"Run register unavailable":"Human-operated R0 lane");
+
+    const recent=openTasks.slice(0,8);
+    if(!recent.length) {
+      rowsNode.innerHTML='<div class="dash-empty">No open tasks are currently recorded. Once the manual-only lane is activated, send a directive from the Chief of Staff command channel above. The parent task will appear here; founder-approved delegation will add specialist work packages.</div>';
+    } else {
+      rowsNode.innerHTML=recent.map(task=>{
+        const agent=agentsById.get(Number(task.assigned_agent_number));
+        const company=companyById.get(task.company_id);
+        const title=String(task.title||"Untitled work item");
+        const meta=[
+          company?.name||"Entity not in current projection",
+          agent?.name||("Role "+String(task.assigned_agent_number||"unknown")),
+          "Updated "+dashDate(task.updated_at||task.created_at)
+        ].join(" · ");
+        return '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(title)+'</div>'+
+          '<div class="dash-row-meta">'+dashEscape(meta)+'</div></div>'+dashPill(task.status||"UNKNOWN")+'</div>';
+      }).join("");
+      if(openTasks.length>recent.length)rowsNode.innerHTML+='<div class="dash-small-note">Showing the 8 most recent open items of '+openTasks.length+'. Open Operations for the complete permitted task projection.</div>';
+    }
+  }
+
+  if(errors.plans) {
+    dashUnavailable("overviewWorkloadPlans",errors.plans);
+  } else {
+    const planRows=Array.isArray(plans)?plans.slice().sort((a,b)=>String(b.accepted_at).localeCompare(String(a.accepted_at))).slice(0,4):[];
+    const taskById=new Map((Array.isArray(tasks)?tasks:[]).map(task=>[task.id,task]));
+    if(!planRows.length) {
+      plansNode.innerHTML='<div class="dash-empty">No Chief of Staff plans have been accepted yet. A plan is recorded only after the founder reviews the Chief of Staff output and explicitly accepts the work breakdown.</div>';
+    } else {
+      plansNode.innerHTML=planRows.map(plan=>{
+        const workItems=plan.child_task_map?.work_items&&typeof plan.child_task_map.work_items==="object"?Object.entries(plan.child_task_map.work_items):[];
+        const childTasks=workItems.map(([,taskId])=>taskById.get(taskId)).filter(Boolean);
+        const complete=childTasks.filter(task=>task.status==="COMPLETED").length;
+        const objective=String(plan.plan_json?.objective||"Chief of Staff delegation plan");
+        const company=companies?.find(row=>row.id===plan.company_id);
+        const progress=complete+"/"+workItems.length+" specialist items completed";
+        return '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(company?.name||"Entity")+' · '+dashEscape(objective)+'</div>'+
+          '<div class="dash-row-meta">'+dashEscape(progress)+' · Accepted '+dashEscape(dashDate(plan.accepted_at))+'</div></div>'+dashPill("APPROVED")+'</div>';
+      }).join("");
+    }
+  }
 }
 function renderTaskQueue(tasks,agents,runs,error,runError=null) {
   const node=$("dashTasks");
@@ -2062,6 +2151,7 @@ async function refreshDashboard() {
     else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
     renderTaskQueue(tasks,agents,runs,err("tasks"),err("runs"));
     renderChiefOfStaffPlans(plans,tasks,err("plans"));
+    renderOverviewWorkload(tasks,agents,runs,plans,companies,{tasks:err("tasks"),agents:err("agents"),runs:err("runs"),plans:err("plans")});
     renderApprovalDesk(approvals,err("approvals"));
     updateEvidenceIntake(tasks,companies,err("tasks"));
     renderEvidenceRegister(evidence,err("evidence"));
