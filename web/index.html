@@ -80,6 +80,18 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 .dash-evidence-form h3{font-size:14px;margin:0 0 10px}
 @media(min-width:620px){.dash-approval-actions{grid-template-columns:1fr 2fr auto}}
 
+.dash-task-card{border:1px solid var(--line);border-radius:12px;padding:13px;margin:9px 0;background:#0b1728}
+.dash-task-summary{font-size:13px;color:var(--muted);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dash-task-actions{border-top:1px solid #26364d;margin-top:12px;padding-top:10px;display:grid;grid-template-columns:1fr;gap:8px}
+.dash-task-actions label{margin:3px 0}
+.dash-task-actions select,.dash-task-actions input,.dash-task-actions textarea{width:100%;min-width:0;border:1px solid #435570;background:#091625;color:var(--text);border-radius:9px;padding:10px;font:inherit;font-size:13px}
+.dash-task-actions textarea{min-height:68px;resize:vertical}
+.dash-task-actions button{margin:0}
+.dash-task-actions button:disabled{opacity:.45}
+.dash-task-meta{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.dash-task-status{font-size:12px;white-space:pre-wrap;color:var(--muted);margin-top:8px}
+.dash-task-status.good{color:var(--green)}.dash-task-status.error{color:var(--red)}.dash-task-status.warn{color:var(--amber)}
+@media(min-width:620px){.dash-task-actions.grid-two{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body><main>
@@ -377,6 +389,7 @@ const workflowSubmittingIds = new Set();
 let taskIdempotencyKey = null;
 let taskPendingPayload = null;
 let taskSubmitting = false;
+const taskWorkflowLocks = new Set();
 function renderApprovalDesk(rows,error) {
   const node=$("dashApprovals");
   if(error){dashUnavailable("dashApprovals",error);return;}
@@ -471,6 +484,145 @@ function updateEvidenceIntake(tasks, companies, error) {
   else if (!openTasks.length) setEvidenceStatus("No open tasks are visible. Evidence intake becomes available when an eligible task exists.","warn");
   else setEvidenceStatus("Evidence is submitted as PENDING and requires independent verification. Submission does not change task status.");
 }
+const TASK_TRANSITIONS = Object.freeze({
+  RECEIVED: ["SCOPED","CANCELLED"],
+  SCOPED: ["QUEUED","BLOCKED","CANCELLED"],
+  QUEUED: ["ASSIGNED","BLOCKED","CANCELLED"],
+  ASSIGNED: ["IN PROGRESS","BLOCKED","CANCELLED"],
+  "IN PROGRESS": ["WAITING FOR DEPENDENCY","WAITING FOR REVIEW","BLOCKED","CANCELLED"],
+  "WAITING FOR DEPENDENCY": ["QUEUED","BLOCKED","CANCELLED"],
+  "WAITING FOR REVIEW": ["IN PROGRESS","CANCELLED"],
+  BLOCKED: ["SCOPED","QUEUED","CANCELLED"]
+});
+function renderTaskQueue(tasks,agents,error) {
+  const node=$("dashTasks");
+  if(error){dashUnavailable("dashTasks",error);return;}
+  if(!tasks||tasks.length===0){node.innerHTML='<div class="dash-empty">No task records are visible in this scope. Submit a guarded task request above when the live safety gates permit it.</div>';return;}
+  const agentNames=new Map((agents||[]).map(agent=>[Number(agent.agent_number),agent.name]));
+  const ordered=tasks.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  node.innerHTML=ordered.map(task=>{
+    const id=dashEscape(task.id);
+    const status=String(task.status||"UNKNOWN");
+    const transitions=TASK_TRANSITIONS[status]||[];
+    const canOperate=founderIsActive&&founderAal==="aal2";
+    let actionHtml="";
+    if(transitions.length&&canOperate){
+      actionHtml+='<div class="dash-task-actions">'+
+        '<label for="task-next-'+id+'">Allowed next state</label>'+
+        '<select id="task-next-'+id+'" data-task-next="'+id+'"><option value="">Choose a permitted transition…</option>'+
+        transitions.map(next=>'<option value="'+dashEscape(next)+'">'+dashEscape(next)+'</option>').join("")+
+        '</select>'+
+        '<label for="task-reason-'+id+'">Transition reason</label>'+
+        '<textarea id="task-reason-'+id+'" data-task-reason="'+id+'" minlength="5" maxlength="1000" placeholder="Explain why this state change is justified…"></textarea>'+
+        '<button type="button" data-task-transition="'+id+'">Apply governed transition</button>'+
+        '</div>';
+    } else if(transitions.length&&!canOperate){
+      actionHtml+='<div class="dash-callout">A genuine AAL2 Exodus founder session is required to change task state in this workspace.</div>';
+    } else if(status==="WAITING FOR FOUNDER"){
+      actionHtml+='<div class="dash-callout">This task is waiting for a founder decision. Use the approval desk; generic state transitions cannot complete or override this stage.</div>';
+    } else {
+      actionHtml+='<div class="dash-callout">Terminal or reserved state. No generic transition is available.</div>';
+    }
+    if(["IN PROGRESS","WAITING FOR REVIEW"].includes(status)){
+      if(canOperate){
+        actionHtml+='<div class="dash-task-actions">'+
+          '<div class="dash-row-title">Submit for independent founder decision</div>'+
+          '<label for="review-summary-'+id+'">Proposal summary</label>'+
+          '<textarea data-review-summary="'+id+'" id="review-summary-'+id+'" minlength="5" maxlength="2000" placeholder="Summarise the completed work and requested decision…"></textarea>'+
+          '<label for="review-why-'+id+'">Why is founder approval required?</label>'+
+          '<textarea data-review-why="'+id+'" id="review-why-'+id+'" minlength="5" maxlength="2000" placeholder="Explain the approval requirement and relevant acceptance criteria…"></textarea>'+
+          '<label for="review-risks-'+id+'">Unresolved risks (optional)</label>'+
+          '<textarea data-review-risks="'+id+'" id="review-risks-'+id+'" maxlength="4000" placeholder="List any remaining risks, assumptions or dependencies…"></textarea>'+
+          '<button type="button" data-submit-founder="'+id+'">Submit for founder review</button>'+
+          '</div>';
+      }else{
+        actionHtml+='<div class="dash-callout">A genuine AAL2 Exodus founder session is required to submit this task for review.</div>';
+      }
+    }
+    return '<div class="dash-task-card" data-task-card="'+id+'">'+
+      '<div class="dash-row"><div class="dash-row-main"><div class="dash-row-title">'+dashEscape(task.title)+'</div>'+
+      '<div class="dash-task-meta">'+dashEscape(status)+' · '+dashEscape(task.priority||"Priority not set")+' · Agent '+dashEscape(String(task.assigned_agent_number??"Unassigned"))+' '+dashEscape(agentNames.get(Number(task.assigned_agent_number))||"")+'</div></div>'+
+      dashPill(status)+'</div>'+
+      '<div class="dash-task-summary">'+dashEscape(task.objective||"No task objective recorded")+'</div>'+
+      '<div class="dash-task-meta">Created '+dashEscape(dashDate(task.created_at))+' · Updated '+dashEscape(dashDate(task.updated_at))+(task.requires_evidence?" · Verified evidence required":"")+(task.blocked_since?" · Blocked since "+dashEscape(dashDate(task.blocked_since)):"")+(task.completed_at?" · Completed "+dashEscape(dashDate(task.completed_at)):"")+'</div>'+
+      actionHtml+
+      '<div class="dash-task-status" data-task-action-status="'+id+'"></div>'+
+      '</div>';
+  }).join("");
+  node.querySelectorAll("button[data-task-transition]").forEach(button=>button.addEventListener("click",()=>transitionTask(button.dataset.taskTransition)));
+  node.querySelectorAll("button[data-submit-founder]").forEach(button=>button.addEventListener("click",()=>submitTaskForFounder(button.dataset.submitFounder)));
+}
+function setTaskActionStatus(taskId,message,kind="") {
+  const node=$("dashTasks").querySelector('[data-task-action-status="'+taskId+'"]');
+  if(node){node.textContent=message;node.className="dash-task-status "+kind;}
+}
+async function transitionTask(taskId) {
+  if(taskWorkflowLocks.has("transition:"+taskId))return;
+  if(!founderIsActive||founderAal!=="aal2"){setTaskActionStatus(taskId,"AAL2 Exodus founder session required.","error");return;}
+  const card=$("dashTasks").querySelector('[data-task-card="'+taskId+'"]');
+  const nextStatus=card?.querySelector("[data-task-next]")?.value;
+  const reason=card?.querySelector("[data-task-reason]")?.value.trim();
+  const current=String(card?.querySelector(".dash-task-meta")?.textContent||"");
+  if(!nextStatus||!reason||reason.length<5||reason.length>1000){
+    setTaskActionStatus(taskId,"Choose one permitted next state and supply a reason of at least five characters.","warn");return;
+  }
+  taskWorkflowLocks.add("transition:"+taskId);
+  const button=card.querySelector("[data-task-transition]");
+  if(button){button.disabled=true;button.textContent="Applying…";}
+  setTaskActionStatus(taskId,"Submitting the requested state transition through the database FSM…");
+  try{
+    const {data,error}=await supabase.rpc("ehos_transition_task",{
+      p_task_id:taskId,
+      p_next_status:nextStatus,
+      p_reason:reason
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true||data.status!==nextStatus)throw new Error("Unexpected state-transition response. Refresh the task queue before retrying.");
+    setTaskActionStatus(taskId,"Task state changed to "+data.status+". The database FSM recorded the transition and audit event.","good");
+  }catch(error){
+    setTaskActionStatus(taskId,"Transition not confirmed: "+String(error?.message||error)+". Refresh the task state before any further action.","error");
+  }finally{
+    taskWorkflowLocks.delete("transition:"+taskId);
+    await refreshDashboard();
+  }
+}
+async function submitTaskForFounder(taskId) {
+  if(taskWorkflowLocks.has("review:"+taskId))return;
+  if(!founderIsActive||founderAal!=="aal2"){setTaskActionStatus(taskId,"AAL2 Exodus founder session required.","error");return;}
+  const card=$("dashTasks").querySelector('[data-task-card="'+taskId+'"]');
+  const summary=card?.querySelector("[data-review-summary]")?.value.trim();
+  const why=card?.querySelector("[data-review-why]")?.value.trim();
+  const risks=card?.querySelector("[data-review-risks]")?.value.trim()||null;
+  if(!summary||summary.length<5||summary.length>2000||!why||why.length<5||why.length>2000||(risks&&risks.length>4000)){
+    setTaskActionStatus(taskId,"Provide a proposal summary and approval reason (5–2,000 characters each).","warn");return;
+  }
+  taskWorkflowLocks.add("review:"+taskId);
+  const button=card.querySelector("[data-submit-founder]");
+  if(button){button.disabled=true;button.textContent="Submitting…";}
+  setTaskActionStatus(taskId,"Submitting through the idempotent founder-review RPC…");
+  try{
+    const {data,error}=await supabase.rpc("ehos_submit_for_founder",{
+      p_task_id:taskId,
+      p_summary:summary,
+      p_why:why,
+      p_risks:risks
+    });
+    if(error)throw error;
+    if(!data||data.ok!==true||!data.approval_request_id)throw new Error("Unexpected founder-review response. Refresh the approval register before retrying.");
+    setTaskActionStatus(taskId,
+      data.idempotent_replay
+        ? "Existing pending founder request returned; no duplicate was created. Request ID: "+data.approval_request_id
+        : "Submitted for founder decision. Request ID: "+data.approval_request_id,
+      "good"
+    );
+  }catch(error){
+    setTaskActionStatus(taskId,"Founder-review submission not confirmed: "+String(error?.message||error)+". Refresh the task and approval queues before retrying.","error");
+  }finally{
+    taskWorkflowLocks.delete("review:"+taskId);
+    await refreshDashboard();
+  }
+}
+
 function renderEvidenceRegister(items, error) {
   const node=$("dashEvidence");
   if(error){dashUnavailable("dashEvidence",error);return;}
@@ -747,7 +899,7 @@ async function refreshDashboard() {
     const specs = [
       ["companies","ehos_companies","id,slug,name,entity_type,is_active,is_paused,created_at","name",false,100],
       ["agents","ehos_agents","agent_number,code,name,purpose,is_enabled,is_paused","agent_number",true,100],
-      ["tasks","ehos_tasks","id,company_id,title,priority,status,created_at,updated_at","created_at",false,100],
+      ["tasks","ehos_tasks","id,company_id,assigned_agent_number,title,objective,priority,status,requires_evidence,blocked_since,completed_at,created_at,updated_at","created_at",false,100],
       ["approvals","ehos_approval_requests","id,company_id,task_id,proposed_by_user_id,proposal_summary,why_required,unresolved_risks,status,decided_by_user_id,decided_at,created_at","created_at",false,100],
       ["evidence","ehos_evidence_items","id,company_id,task_id,submitted_by,evidence_type,source_uri,sha256_hex,description,verification_status,verified_by,verified_at,created_at","created_at",false,100],
       ["exceptions","ehos_exceptions","id,company_id,category,severity,status,description,created_at","created_at",false,100],
@@ -823,8 +975,7 @@ async function refreshDashboard() {
     }
     if(err("flags"))dashUnavailable("dashFlags",err("flags"));
     else dashRows("dashFlags",flags,x=>x.key,x=>x.description,x=>x.enabled?"ENABLED":"DISABLED","No feature flags are configured.");
-    if(err("tasks"))dashUnavailable("dashTasks",err("tasks"));
-    else dashRows("dashTasks",tasks,x=>x.title,x=>(x.priority||"Priority not set")+" · "+dashDate(x.created_at),x=>x.status,"No task records are visible in this scope.");
+    renderTaskQueue(tasks,agents,err("tasks"));
     renderApprovalDesk(approvals,err("approvals"));
     updateEvidenceIntake(tasks,companies,err("tasks"));
     renderEvidenceRegister(evidence,err("evidence"));
