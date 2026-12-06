@@ -58,6 +58,13 @@ Supabase Security Advisor no longer reports anonymous or authenticated execution
 
 The live public quick-check was fetched over HTTPS after deployment and returned a successful JSON response containing only `ok`, `system`, `check`, `status`, `latency_ms` and the explanatory scope string. It returned `FOUNDATION_HEALTHY`; no company, user or agent counts, audit details or pause/AI values appeared. The public console URL also returned the new health-only HTML page. The deployed Edge Function source files were byte-for-byte matched to the repository copies.
 
+## Repository-side verification
+
+- The three new migration source files were fetched from GitHub and compared character-for-character with the corresponding live Supabase migration-ledger SQL: **3/3 exact matches** (592, 137 and 960 characters).
+- The GitHub copies of `ehos-quickcheck` and `ehos-console` were compared character-for-character with the deployed Edge Function source: **2/2 exact matches**.
+- A targeted source-level verification set passed **11/11 checks** covering unique DOM IDs, static element references, Founder Gateway module syntax, pinned SDK/PKCE configuration, six approved workflow RPCs, absence of direct dashboard table DML, task confirmation/idempotency guards, pause/AAL2 guards, and public health endpoint disclosure boundaries.
+- The full `node scripts/verify-static.mjs` command has **not** been executed in a clean Node.js checkout in this session. GitHub reported no configured commit status checks. Do not treat the targeted checks as a full native verifier or CI pass.
+
 ## Findings intentionally left open
 
 ### Private audit-chain head RLS
