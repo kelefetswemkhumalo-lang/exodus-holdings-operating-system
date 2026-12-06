@@ -3,14 +3,19 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
   read("../supabase/migrations/20261206070335_ehos_retire_tenant_probe_revoke_service_role_grants_v1.sql"),
   read("../docs/BACKUP_AND_RESTORE.md"),
   read("./backup-db.sh"),
-  read("../supabase/DEPLOYED_STATE.md")
+  read("../supabase/DEPLOYED_STATE.md"),
+  read("../supabase/functions/ehos-quickcheck/index.ts"),
+  read("../supabase/functions/ehos-console/index.ts"),
+  read("../supabase/migrations/20261206092524_ehos_add_minimal_public_health_status_v1.sql"),
+  read("../supabase/migrations/20261206092630_ehos_restrict_anonymous_diagnostic_execution_v1.sql"),
+  read("../supabase/migrations/20261206092754_ehos_isolate_public_health_definer_helper_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -203,10 +208,41 @@ check("Temporary service-role grants and lock objects are removed", () => {
   assert.match(retirementMigration, /drop table if exists public\.commissioning_probe_locks/i);
 });
 
+check("Public quick-check exposes only the minimal health RPC", () => {
+  assert.match(quickcheckEdge, /rest\/v1\/rpc\/ehos_public_health/);
+  assert.doesNotMatch(quickcheckEdge, /ehos_quickcheck_internal|ehos_quickcheck\(\)|auth_users|global_pause|integration_pause|ai_execution_enabled|audit_chain|agent_runs/);
+  assert.match(quickcheckEdge, /PUBLIC_HEALTH_UNAVAILABLE/);
+});
+
+check("Public assurance console contains no internal diagnostic values", () => {
+  assert.match(consoleEdge, /functions\/v1\/ehos-quickcheck/);
+  assert.match(consoleEdge, /FOUNDATION HEALTHY/);
+  assert.doesNotMatch(consoleEdge, /auth_users|global_pause|integration_pause|ai_execution_enabled|audit_chain|agent_runs|ehos_quickcheck_internal/);
+});
+
+check("Public health RPC uses an invoker wrapper and private helper", () => {
+  assert.match(healthIsolationMigration, /private\.ehos_public_health_internal/);
+  assert.match(healthIsolationMigration, /security invoker/i);
+  assert.match(healthIsolationMigration, /security definer/i);
+  assert.match(healthIsolationMigration, /set search_path = ''/);
+  assert.match(healthIsolationMigration, /revoke all on function public\.ehos_public_health\(\) from public/i);
+});
+
+check("Detailed diagnostic RPC is no longer anonymous", () => {
+  assert.match(diagnosticRestrictionMigration, /revoke execute on function public\.ehos_quickcheck\(\) from anon/i);
+  assert.match(diagnosticRestrictionMigration, /revoke execute on function private\.ehos_quickcheck_internal\(\) from anon/i);
+  assert.match(publicHealthMigration, /'ok'/);
+  assert.match(publicHealthMigration, /'status'/);
+});
+
 check("All applied production migration sources are present", () => {
-  assert.ok(migrationNames.length >= 20, "Expected at least 20 applied migration source files");
+  assert.ok(migrationNames.length >= 23, "Expected at least 23 applied migration source files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
+  assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
+  assert.ok(migrationNames.includes("20261206092630_ehos_restrict_anonymous_diagnostic_execution_v1.sql"));
+  assert.ok(migrationNames.includes("20261206092754_ehos_isolate_public_health_definer_helper_v1.sql"));
+  assert.match(deployedState, /23\/23 exact/);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
