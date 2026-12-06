@@ -1,57 +1,52 @@
 # EHOS release gates — current state
 
 **Last reconciled:** 6 December 2026  
-**Disposition:** Commissioning HOLD. Founder acceptance and the tested tenant-isolation scope pass; full operational release remains blocked.
+**Disposition:** Commissioning HOLD. Founder authentication, protected acceptance and the tested AION/PHUNGA Data API tenant-isolation scope pass. The governed command workspace is deployed; operational release remains blocked.
 
 | Gate | Current state | Evidence / boundary |
 |---|---|---|
 | G01 Source archive | PASS | 18/18 applied migrations exact-match production ledger; 145,271 SQL characters |
 | G02 Founder authentication | PASS | Confirmed founder identity, active Exodus membership, verified TOTP and AAL2 session |
 | G03 Protected workflow acceptance | PASS | Genuine founder browser JWT; Edge Function and DB RPC HTTP 200; 11/11 assertions; rollback-only |
-| G04 Tenant isolation — tested scope | PASS | Real Auth-issued JWTs for temporary AION/PHUNGA identities through the Data API; all 11 assertions true; cleanup complete; audit count unchanged |
-| G05 Temporary probe retirement | PASS | UI runner removed; endpoint v8 JWT-required inert 410; temporary service-role grants revoked; lock RPCs/table dropped |
+| G04 Tenant isolation — tested scope | PASS | Real Auth-issued AION/PHUNGA JWTs through Data API; all 11 assertions true; cleanup complete; audit count unchanged |
+| G05 Temporary probe retirement | PASS | UI runner removed; tenant probe v8 JWT-required inert 410; temporary service-role grants revoked; lock RPCs/table dropped |
 | G06 Database foundation | PASS — DIAGNOSTIC | 31/31 EHOS tables RLS and FORCE RLS; 31 policies; direct client DML denied; quickcheck `ok=true` |
-| G07 Founder command dashboard | PASS — READ ONLY | Five authenticated command views; ten RLS-scoped read sources; no direct table-write controls |
-| G08 Broader tenant policy coverage | PARTIAL | Tested company, membership, exception, release-gate and agent-registry SELECT surfaces. Other relations and RPC/write paths need separate tests |
-| G09 Clean migration replay | BLOCKED | Source archive is exact; isolated disposable database replay and schema diff not executed |
-| G10 Backup/restore | BLOCKED | Manual script/runbook committed; no backup artifact or restore drill |
-| G11 Watchdog/operations | BLOCKED | `pg_cron` and `pg_net` absent; no scheduled watchdog, stale-run recovery or alert schedule |
-| G12 Security assurance | PARTIAL | Selected RLS, grants, API exposure and endpoint boundaries tested; independent penetration test and complete SECURITY DEFINER review outstanding |
-| G13 Platform Auth warning | OPEN | Leaked-password protection warning remains; EHOS stays passwordless-only under R0 |
-| G14 Business workflows | BLOCKED | No authorised write workflows, customer messaging, payments or lending decision automation |
-| G15 Agent runtime | OFF | 14 role definitions exist; no production autonomous workforce is commissioned |
-| G16 Legal and compliance | BLOCKED | Workflow-specific POPIA, credit, FICA/payment and consumer obligations require review |
-| G17 Operational release | HOLD | Founder approval only after all applicable gates pass |
+| G07 Chief of Staff command workspace | PASS — GOVERNED FIRST RELEASE | Five authenticated views; 11 RLS-scoped SELECT sources; four named RPC workflow surfaces; no direct table DML |
+| G08 Task intake | INTEGRATED — HELD | `ehos_create_task` connected with idempotency and AAL2/company/entity/agent checks; global and integration pauses block creation; no task has been created |
+| G09 Evidence lifecycle | INTEGRATED — NOT EXERCISED | `ehos_add_evidence` and `ehos_verify_evidence` connected; HTTPS/SHA validation and independent-review UI; zero open tasks and zero evidence rows |
+| G10 Founder approval desk | INTEGRATED — NOT EXERCISED | `ehos_decide_approval` connected; explicit rationale, pending-state and no-self-approval checks; zero pending requests |
+| G11 Broader tenant policy coverage | PARTIAL | Real-session proof covers named company, membership, exception, release-gate and shared-agent SELECT surfaces; other relations and RPC/write paths remain untested |
+| G12 Clean migration replay | BLOCKED | Source archive exact; isolated disposable database replay and schema diff not executed |
+| G13 Backup/restore | BLOCKED | Manual script/runbook committed; no backup artifact or restore drill |
+| G14 Watchdog/operations | BLOCKED | `pg_cron` and `pg_net` absent; no scheduled watchdog, stale-run recovery or alert schedule |
+| G15 Security assurance | PARTIAL | Selected RLS, grants, API exposure and endpoint boundaries tested; independent penetration test and complete SECURITY DEFINER review outstanding |
+| G16 Platform Auth warning | OPEN | Leaked-password protection warning remains; EHOS stays passwordless-only under R0 |
+| G17 Legal and compliance | BLOCKED | Workflow-specific POPIA, NCA, FICA/payment and consumer obligations require legal review |
+| G18 Agent runtime | OFF | 14 role definitions exist; no production autonomous workforce is commissioned |
+| G19 Operational release | HOLD | Founder approval only after all applicable gates pass |
 
-## Tenant-isolation proof — exact scope
+## Current live operating state
 
-On 6 December 2026, the founder's genuine AAL2 browser session invoked tenant probe version 7. Supabase recorded HTTP 200 with the founder subject, authenticated role, and `totp` + `magiclink` AMR. The supplied result JSON returned `ok=true`, `TENANT_ISOLATION_VERIFIED`, and all 11 assertions true.
+- Companies: 4; agent-role definitions: 14.
+- Tasks: 0; approvals: 0; evidence: 0; exceptions: 0; agent runs: 0.
+- Formal database release-gate rows: 10, all PENDING.
+- Global pause: ON.
+- Integration pause: ON.
+- AI execution: OFF.
+- Governance MFA: required.
+- Test mode: ON.
+- Incremental operating budget: R0.
 
-Two temporary synthetic identities obtained real Supabase Auth JWTs. Their separate Data API sessions showed:
-- AION operator saw only AION company, own membership and own sentinel exception.
-- PHUNGA operator saw only PHUNGA company, own membership and own sentinel exception.
-- Cross-company rows were denied.
-- Founder-only release gates were hidden from operator tokens.
-- The group-wide agent registry remained readable by design.
+## Workflow action boundary
 
-Cleanup reported two users, two memberships and two exceptions created, then complete deletion with no errors. Audit records were 2 before and after. Independent SQL confirmed zero remaining temporary users, memberships, sentinel exceptions or tasks; the audit chain remained valid. No email or AI provider was used.
+The task, evidence and approval UIs invoke the existing RPCs. No direct table write methods are exposed. UI integration is not the same as successful production workflow commissioning: none of the four paths has been run against a positive live business record because the current data set has no eligible records and the task-intake kill switches remain active.
 
-**Scope limitation:** the result proves the tested Data API SELECT/RLS surfaces, not every company-scoped relation or RPC/write operation.
+The database's formal release-gate register is separate from this GitHub evidence matrix. Its 10 rows remain PENDING; no GitHub commit or UI action silently promotes them.
 
-## Temporary probe retirement
+## Design issue requiring resolution
 
-After success, the browser test button and runner were removed. The Edge Function now runs as version 8, JWT verification required, inert HTTP 410. The retirement migration revoked the temporary service-role table grants and dropped the two probe lock RPCs and lock table. Post-migration catalog checks show no service-role SELECT/INSERT/UPDATE/DELETE on the six affected EHOS tables.
+The current `ehos_create_task` RPC returns `AI_EXECUTION_NOT_YET_APPROVED` when `ai_execution_enabled=true`. This matches the existing acceptance test, but the control name can be read as the opposite of the implemented rule. The observed server behaviour is preserved and the control remains false until the flag semantics are formally reviewed and tested. No control was changed during this build.
 
-## Database release-gate register
+## No-go controls
 
-The database's formal `ehos_release_gates` register is separate from this GitHub evidence matrix. It remains governed data and is not automatically changed by GitHub commits. Its 10 rows remain `PENDING` until a governed verification workflow records an authorised approver, timestamp and evidence reference.
-
-## Active fail-closed controls
-- `global_pause = true`
-- `integration_pause = true`
-- `ai_execution_enabled = false`
-- `require_mfa_for_governance = true`
-- `test_mode = true`
-- Incremental operating budget: R0
-
-**No autonomous or consequential business execution is authorised.**
+No autonomous or consequential business execution is authorised. Do not relax the global pause, integration pause, MFA requirement, test mode or R0 cost ceiling to make a UI test pass.

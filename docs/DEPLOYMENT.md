@@ -14,12 +14,14 @@ Render static hosting is used without a paid web service or dedicated database. 
 ## Frontend
 
 - Founder passwordless authentication using pinned Supabase JS 2.120.0 with PKCE.
-- Persistent sessions, TOTP enrollment/recovery and AAL2 checks.
+- Persistent sessions, TOTP enrollment/recovery, AAL2 and active Exodus founder-membership gates.
 - Protected rollback-only acceptance suite.
-- Read-only Chief of Staff dashboard: Overview, Portfolio, Workforce, Governance and Operations.
-- Non-interactive tenant-isolation assurance status; one-time test runner removed after a successful real-session test.
+- Chief of Staff command workspace: Overview, Portfolio, Workforce, Governance and Operations.
+- Eleven RLS-scoped SELECT data sources match the generated public database types.
+- Four governed RPC workflows: task creation, evidence submission, evidence verification and founder approval decision.
+- Tenant-isolation assurance is non-interactive; the one-time test runner was removed after the successful real-session test.
 
-The dashboard uses RLS-scoped SELECT queries. It does not expose task creation, evidence submission, approvals, system-control changes, financial mutations, customer messaging or AI execution.
+The dashboard does not expose direct table DML. Task intake is held by live global/integration pauses. Evidence and approval actions are only shown for eligible records and require explicit user input. No system-control editor, payment, customer messaging, credit decision or AI execution is exposed.
 
 ## Authentication
 
@@ -27,7 +29,7 @@ Supabase Auth redirect:
 - Site URL: `https://exodus-holdings-operating-system.onrender.com`
 - Additional Redirect URL: `https://exodus-holdings-operating-system.onrender.com/`
 
-Magic links must be opened in the same browser profile that requested them so the PKCE verifier remains available. Protected operations require TOTP and a genuine AAL2 session.
+Magic links must be opened in the same browser profile that requested them so the PKCE verifier remains available. Protected founder actions require a genuine AAL2 session.
 
 ## Tenant-probe retirement
 
@@ -52,6 +54,7 @@ No package installation or network access is required. No hosted CI runner is en
 - Tenant probe endpoint retired and temporary service-role privileges removed.
 - Database quickcheck: `ok=true`.
 - Migration archive: 18/18 exact matches, 145,271 SQL characters.
+- Current data set: four companies, 14 agent roles, zero tasks, approvals, evidence, exceptions or agent runs; ten database release gates PENDING.
 - Clean rebuild, backup/restore, watchdog and broader RPC tenant coverage remain open.
 
 ## Active safeguards

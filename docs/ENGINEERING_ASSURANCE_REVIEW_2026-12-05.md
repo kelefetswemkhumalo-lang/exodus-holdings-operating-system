@@ -534,3 +534,30 @@ Cleanup reported two Auth users, two memberships and two sentinel exceptions cre
 After success the Founder Gateway button/runner were removed. Edge Function version 8 is JWT-protected and returns an inert HTTP 410. Its deployed source matches GitHub. Migration `20261206070335_ehos_retire_tenant_probe_revoke_service_role_grants_v1` revoked all temporary probe service-role table grants, dropped the two probe-lock RPCs and dropped `public.commissioning_probe_locks`. Catalog checks confirm service_role SELECT/INSERT/UPDATE/DELETE false on the six affected tables.
 
 **Updated disposition:** tenant isolation PASS for the tested Data API SELECT/RLS surfaces; broader relations and security-sensitive RPC/write paths remain PARTIAL. EHOS remains on commissioning HOLD pending clean migration replay, backup/restore, watchdog, independent security review and workflow-specific legal/compliance review.
+
+
+## 18. Governed command workflow integration — 6 December 2026
+
+### 18.1 Delivered
+The Founder Gateway now provides an authenticated Chief of Staff command workspace with 11 RLS-scoped SELECT projections that were statically compared against the generated public database type file. The four operation RPCs are wired:
+- `ehos_create_task` for task intake, with client idempotency token and server-side entity/workspace/agent/kill-switch/AAL2 checks.
+- `ehos_add_evidence` for open-task evidence submission; HTTP source URI and SHA-256 are validated; the item remains PENDING.
+- `ehos_verify_evidence` for independent evidence review; UI suppresses self-review and the server enforces founder AAL2 and no-self-verification.
+- `ehos_decide_approval` for founder decisions; UI requires explicit decision and rationale, filters out self-proposed requests and relies on server-side AAL2/no-self-approval checks.
+
+All mutations are through the existing Postgres RPCs. The browser does not directly mutate EHOS tables. Founder authority state is cleared on sign-out and on loss of session.
+
+### 18.2 Live operational state at deployment
+Four entities, 14 specialist role definitions, zero tasks, zero approval requests, zero evidence items, zero exceptions and zero agent runs. The formal database release-gate table has 10 PENDING records. Controls remain global pause ON, integration pause ON, AI execution OFF, governance MFA required ON and test mode ON. No business records or controls were changed by the UI build.
+
+The task-intake form is intentionally held by the two live pause controls. The evidence form is disabled because there are no open tasks. Evidence-review and approval controls have no eligible records. Consequently, the RPC paths are integrated, but positive live workflow writes have not been exercised.
+
+### 18.3 Security and correctness boundaries
+- Task creation uses the server's existing idempotency field; the key is preserved across uncertain failures.
+- Evidence submission is single-flight in the client, but the underlying evidence RPC has no server idempotency key. A network-ambiguous failure must be reconciled against the evidence register before any retry. A dedicated evidence idempotency migration is a future hardening item before high-volume use.
+- Evidence verification and founder approval are distinct operations; evidence submission is not verification, and approval is not inferred from an evidence status.
+- The `ai_execution_enabled` control's current task-RPC behaviour is semantically counterintuitive: when true, the RPC rejects task creation with `AI_EXECUTION_NOT_YET_APPROVED`. The UI mirrors that exact server behaviour; no control has been toggled. Correcting the semantic requires a reviewed migration plus revised acceptance assertions.
+- The database release-gate register remains all PENDING; GitHub engineering evidence does not update it.
+
+### 18.4 Production status
+The frontend commits for task intake, evidence submission, approval desk, independent evidence verification and sign-out state cleanup auto-deployed through Render. The deployment state is verified separately. No live business record, AI provider, payment, customer contact or external integration was invoked. Operational release remains HOLD pending positive isolated workflow tests, broader RPC tenant isolation, evidence idempotency, clean migration replay, backup/restore, watchdog and independent security review.

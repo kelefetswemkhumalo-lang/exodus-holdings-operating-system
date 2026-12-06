@@ -93,3 +93,14 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 ## Interpretation
 
 Founder authentication, protected acceptance and the tested tenant-isolation Data API scope are verified. The read-only dashboard and exact migration source archive are delivered. EHOS remains a controlled commissioning platform, not a production-ready autonomous operating system.
+
+
+## Command workspace integration — 6 December 2026
+
+The Founder Gateway now exposes the authenticated Chief of Staff command workspace with 11 RLS-scoped SELECT sources and four manually invoked workflow RPCs:
+- `ehos_create_task`: task intake with idempotency key and server-side pause/company/MFA/workspace/agent checks.
+- `ehos_add_evidence`: evidence submission for open tasks; records remain PENDING.
+- `ehos_verify_evidence`: AAL2 group-founder verification; self-verification denied; rejection reason required by the UI.
+- `ehos_decide_approval`: AAL2 group-founder decision; independent proposer, pending state, no-self-approval and rationale checks.
+
+No direct table DML is exposed. The four UI paths are integrated but not positively exercised against live business records. The current database contains zero tasks, approval requests and evidence items; global and integration pauses remain ON. No workflow record or switch was changed during this build.

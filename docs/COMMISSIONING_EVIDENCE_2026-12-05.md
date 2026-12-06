@@ -62,3 +62,27 @@
 
 ## Disposition
 The founder acceptance path and tested tenant-isolation scope are proven. The temporary probe has been retired and its service-role permissions removed. EHOS remains on commissioning HOLD; no autonomous execution or consequential business workflow is authorised.
+
+
+## Governed command-workflow integration — 6 December 2026
+
+### Delivered UI actions
+- Task intake calls `ehos_create_task` through Supabase JS; it uses a fresh `crypto.randomUUID()` idempotency key, explicit acknowledgement, selected company and specialist, priority and a work instruction.
+- Evidence submission calls `ehos_add_evidence`; UI validates HTTPS source URI and optional 64-character lowercase SHA-256 digest. The resulting status remains PENDING until a separate reviewer verifies it.
+- Evidence verification calls `ehos_verify_evidence`; the UI only offers review for PENDING evidence submitted by another identity, and requires VERIFIED or REJECTED. Rejection requires a reason.
+- Founder approval calls `ehos_decide_approval`; the UI only offers PENDING requests proposed by a different identity, with explicit APPROVE/REVISE/REJECT/HOLD choice and written rationale.
+- All four are RPC calls. The UI does not directly INSERT, UPDATE, UPSERT or DELETE EHOS tables. Database authorization and invariants remain authoritative.
+
+### Production data and controls at build time
+- Companies: 4; specialist-role definitions: 14.
+- Tasks: 0; approvals: 0; evidence: 0; exceptions: 0; agent runs: 0.
+- Formal database release gates: 10, all PENDING.
+- Global pause ON; integration pause ON; AI execution OFF; governance MFA required; test mode ON.
+- Therefore task intake remains held by server controls, evidence intake is unavailable because there are no open tasks, evidence review has no items, and approval desk has no pending requests.
+- No business record, approval, evidence, control or release-gate status was changed by this frontend build.
+
+### Design item retained for review
+The live `ehos_create_task` server function rejects task creation when `ai_execution_enabled=true` with `AI_EXECUTION_NOT_YET_APPROVED`. This matches the current acceptance-test assertion but is semantically counterintuitive given the control's name. The UI mirrors the observed backend condition and does not change the flag. A reviewed migration and revised acceptance test are required before that semantic is altered.
+
+### Release evidence boundary
+The latest Render deployment is verified separately from workflow business outcomes. The four RPC paths are integrated in the browser source and static-checked; none has yet been exercised against a positive live business record because the current database contains no eligible tasks, evidence or approvals and task intake is held by kill switches. They remain integrated but not operationally commissioned.
