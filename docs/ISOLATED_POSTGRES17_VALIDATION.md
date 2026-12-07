@@ -74,3 +74,10 @@ If the runner fails after staging, its cleanup removes the temporary migration c
 Stop the local services when finished:
 
     supabase stop
+
+## Current execution blocker — 7 December 2026
+The isolated validation runner remains prepared but has not been executed. The current execution environment has Node.js 22 but lacks Docker/Podman, Supabase CLI and `psql`; it also has no private repository checkout and outbound GitHub DNS resolution is unavailable. A native local PostgreSQL 17 replay cannot be truthfully claimed from this environment.
+
+The Supabase branch-cost quote for the Free organisation returned a positive hourly amount. No Supabase development branch was created because that would violate the strict R0 operating-cost constraint. No paid runner, paid hosted database, remote migration or production test was used.
+
+The required acceptance therefore remains: run the committed runner from a clean, unlinked checkout on a genuinely isolated local PostgreSQL 17 environment, preserve its complete terminal output and confirm the exact 58 → 61 → 58 migration sequence and data/ACL rollback snapshots.
