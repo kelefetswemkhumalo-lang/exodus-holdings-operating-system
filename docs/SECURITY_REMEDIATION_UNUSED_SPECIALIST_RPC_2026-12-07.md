@@ -26,7 +26,7 @@ The `ACTIVE` deployment label does not mean every function performs an operation
 - No matching PostgREST log entry appeared in the available recent log window.
 - The Founder Gateway source and repository code search show no application caller.
 - The private backing table has FORCE RLS enabled. A live `has_table_privilege` check across `anon`, `authenticated`, `service_role` and `authenticator` for SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER returned false for all 28 role/privilege pairs.
-- `anon` and `service_role` cannot currently execute the RPC; `authenticated` can.
+- Effective privilege checks across all database roles show only `authenticated`, `postgres` and the privileged `supabase_admin` can currently execute the routine; the client-facing `anon`, `authenticator` and `service_role` roles cannot. The `authenticator` role has `SET ROLE` membership for the API roles with `inherit_option=false`, so the post-migration assertion checks both the gateway identity and the effective `authenticated` role after role switching.
 
 These observations support retirement of the public API grant for the known application, but they do not prove that no external undocumented consumer exists. Any such consumer will need to be identified before the proposed migration is applied.
 
