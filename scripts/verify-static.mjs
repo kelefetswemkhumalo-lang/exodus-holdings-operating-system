@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc, specialistRpcRevocationVerificationSql] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc, specialistRpcRevocationVerificationSql, applicationEdge, acceptanceEdge, founderInviteEdge] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -54,7 +54,10 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md"),
   read("../supabase/migrations/20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1.sql"),
   read("../docs/SECURITY_REMEDIATION_UNUSED_SPECIALIST_RPC_2026-12-07.md"),
-  read("./verify-specialist-rpc-revocation.sql")
+  read("./verify-specialist-rpc-revocation.sql"),
+  read("../supabase/functions/ehos-app/index.ts"),
+  read("../supabase/functions/ehos-acceptance-tests/index.ts"),
+  read("../supabase/functions/ehos-founder-invite-once/index.ts")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -682,6 +685,55 @@ check("Recovered production migration payloads match the SHA-256 provenance mani
     "20261206175610",
     "20261206180707"
   ]);
+});
+
+check("Every deployed Edge Function source stays outside the retired specialist-standard RPC", () => {
+  const deployedFunctionSources = [
+    quickcheckEdge,
+    consoleEdge,
+    retiredProbe,
+    applicationEdge,
+    acceptanceEdge,
+    founderInviteEdge
+  ];
+  for (const [index, source] of deployedFunctionSources.entries()) {
+    assert.doesNotMatch(source, /ehos_get_specialist_operating_standard|ehos_specialist_operating_standards/i,
+      "A deployed Edge Function source regained the retired specialist-standard API dependency: index " + index);
+    assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]{12,}/i,
+      "A deployed Edge Function source contains a privileged Supabase key reference: index " + index);
+  }
+});
+
+check("Public health probe remains bounded, read-only and fail-closed", () => {
+  assert.match(quickcheckEdge, /GET, HEAD, OPTIONS/);
+  assert.match(quickcheckEdge, /ehos_public_health/);
+  assert.match(quickcheckEdge, /AbortSignal\.timeout\(5000\)/);
+  assert.match(quickcheckEdge, /PUBLIC_HEALTH_UNAVAILABLE/);
+  assert.match(quickcheckEdge, /Detailed diagnostics, entity and user counts, audit details and operating controls are withheld/i);
+  assert.doesNotMatch(quickcheckEdge, /SUPABASE_SERVICE_ROLE_KEY|service_role/i);
+  assert.match(consoleEdge, /default-src 'none'/);
+  assert.match(consoleEdge, /\/functions\/v1\/ehos-quickcheck/);
+  assert.doesNotMatch(consoleEdge, /SUPABASE_SERVICE_ROLE_KEY|ehos_run_acceptance_tests|ehos_system_controls/i);
+});
+
+check("Authenticated acceptance endpoint validates identity before rollback-only tests", () => {
+  assert.match(acceptanceEdge, /client\.auth\.getUser\(\)/);
+  assert.match(acceptanceEdge, /userError\s*\|\|\s*!user/);
+  assert.match(acceptanceEdge, /client\.rpc\("ehos_run_acceptance_tests"\)/);
+  assert.match(acceptanceEdge, /execution:\s*"ROLLBACK_ONLY"/);
+  assert.match(acceptanceEdge, /MFA_AAL2_REQUIRED/);
+  assert.match(acceptanceEdge, /GROUP_FOUNDER_REQUIRED/);
+  assert.match(acceptanceEdge, /ORIGIN_NOT_ALLOWED/);
+  assert.doesNotMatch(acceptanceEdge, /SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]{12,}/i);
+});
+
+check("Retired bootstrap and legacy endpoints remain inert HTTP 410", () => {
+  assert.match(applicationEdge, /LEGACY_ENDPOINT_RETIRED/);
+  assert.match(applicationEdge, /status:\s*410/);
+  assert.match(founderInviteEdge, /BOOTSTRAP_INVITATION_DISABLED/);
+  assert.match(founderInviteEdge, /status:\s*410/);
+  assert.match(retiredProbe, /TEST_RETIRED/);
+  assert.match(retiredProbe, /status:\s*410/);
 });
 
 check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles", () => {
