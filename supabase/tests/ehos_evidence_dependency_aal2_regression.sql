@@ -1,4 +1,5 @@
 -- EHOS AAL2 regression for evidence submission and dependency writes.
+-- A synthetic Auth user and founder membership are created inside this transaction.
 -- Transaction-local founder/AAL claims are used for database-function testing.
 -- This is NOT a signed-JWT, PostgREST, browser, concurrency, or penetration test.
 -- Run only in a disposable or explicitly rollback-only database transaction.
@@ -27,17 +28,14 @@ DECLARE
   v_count integer;
   v_audit jsonb;
 BEGIN
-  SELECT m.user_id,m.company_id
-    INTO v_user,v_company
-  FROM public.ehos_memberships m
-  JOIN public.ehos_companies c ON c.id=m.company_id
-  WHERE c.slug='exodus'
-    AND m.role_code='founder'
-    AND m.is_active
-  LIMIT 1;
+  SELECT id
+    INTO v_company
+  FROM public.ehos_companies
+  WHERE slug='exodus'
+    AND is_active;
 
-  IF v_user IS NULL THEN
-    RAISE EXCEPTION 'TEST_FIXTURE_MISSING_FOUNDER';
+  IF v_company IS NULL THEN
+    RAISE EXCEPTION 'TEST_FIXTURE_MISSING_EXODUS_COMPANY';
   END IF;
 
   SELECT id
@@ -50,6 +48,27 @@ BEGIN
   IF v_workspace IS NULL THEN
     RAISE EXCEPTION 'TEST_FIXTURE_MISSING_DEFAULT_WORKSPACE';
   END IF;
+
+  -- Create a synthetic, non-login Auth fixture inside this transaction.
+  -- Its ID is used only by transaction-local JWT claim injection below.
+  v_user := gen_random_uuid();
+
+  INSERT INTO auth.users(
+    id,aud,role,email,created_at,updated_at
+  )
+  VALUES(
+    v_user,
+    'authenticated',
+    'authenticated',
+    'ehos-regression-'||v_user::text||'@example.invalid',
+    pg_catalog.clock_timestamp(),
+    pg_catalog.clock_timestamp()
+  );
+
+  INSERT INTO public.ehos_memberships(
+    company_id,user_id,role_code,is_active
+  )
+  VALUES(v_company,v_user,'founder',true);
 
   IF NOT EXISTS (
     SELECT 1
