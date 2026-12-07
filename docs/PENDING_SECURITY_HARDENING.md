@@ -62,3 +62,8 @@ The live PostgreSQL function definitions were fetched read-only and compared aga
 - The live control row currently has `require_mfa_for_governance=true`. Both live functions lack the guard; both have authenticated-callable public invoker wrappers. The proposed change therefore addresses the current AAL2 bypass while preserving the explicit false override semantics in the migration.
 
 This is a read-only source comparison, not SQL execution, migration replay, a signed-JWT HTTP test or proof that the proposed migration compiles on PostgreSQL 17. The full isolated replay and rollback-only assertions remain blocked and mandatory before promotion.
+## References
+
+PostgreSQL Global Development Group (2026a) *PostgreSQL 17 Documentation: CREATE FUNCTION*. Available at: https://www.postgresql.org/docs/17/sql-createfunction.html (Accessed: 7 December 2026).
+
+PostgreSQL Global Development Group (2026b) *PostgreSQL 17 Documentation: 5.8 Privileges*. Available at: https://www.postgresql.org/docs/17/ddl-priv.html (Accessed: 7 December 2026).
