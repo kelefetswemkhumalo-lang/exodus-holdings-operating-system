@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -51,7 +51,9 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
   read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
   read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql"),
-  read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md")
+  read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md"),
+  read("../supabase/migrations/20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1.sql"),
+  read("../docs/SECURITY_REMEDIATION_UNUSED_SPECIALIST_RPC_2026-12-07.md")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -63,6 +65,11 @@ const migrationSources = await Promise.all(
 );
 const migrationCharacterTotal = migrationSources.reduce(
   (total, source) => total + [...source].length,
+  0
+);
+const proposedRpcMigrationName = "20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1.sql";
+const productionMigrationCharacterTotal = migrationNames.reduce(
+  (total, name, index) => total + (name === proposedRpcMigrationName ? 0 : [...migrationSources[index]].length),
   0
 );
 
@@ -571,7 +578,9 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 58, "Expected exactly 58 applied production migration files");
+  assert.equal(migrationNames.length, 59, "Expected 58 applied production migrations plus one proposed security migration");
+  assert.ok(migrationNames.includes(proposedRpcMigrationName), "Proposed RPC revocation migration must be present");
+  assert.doesNotMatch(deployedState, /20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1/, "Proposed security migration must not be represented as applied production state");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -610,7 +619,8 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206180707_ehos_protect_specialist_operating_standard_v1.sql"));
-  assert.equal(migrationCharacterTotal, 685864, "Expected exactly 685,864 SQL characters across the 58-file archive");
+  assert.equal(productionMigrationCharacterTotal, 685864, "Expected exactly 685,864 SQL characters across the 58 applied production migrations");
+  assert.ok(migrationCharacterTotal > productionMigrationCharacterTotal, "Proposed migration must be excluded from the applied-production archive total");
   assert.match(deployedState, /58\/58 exact/);
   assert.match(deployedState, /685,864/);
   assert.match(manualLaneDoc, /Replay all 58 recorded production migrations on a clean disposable isolated database/);
@@ -646,6 +656,14 @@ check("Recovered production migration payloads match the SHA-256 provenance mani
     "20261206175610",
     "20261206180707"
   ]);
+});
+
+check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles", () => {
+  assert.match(specialistRpcRevocationMigration, /REVOKE EXECUTE ON FUNCTION public\\.ehos_get_specialist_operating_standard\\(\\)\\s+FROM PUBLIC, anon, authenticated/i);
+  assert.doesNotMatch(specialistRpcRevocationMigration, /GRANT\\s+EXECUTE/i);
+  assert.doesNotMatch(html, /ehos_get_specialist_operating_standard/);
+  assert.match(specialistRpcRemediationDoc, /does not prove that no external undocumented consumer exists/i);
+  assert.match(specialistRpcRemediationDoc, /no migration was applied/i);
 });
 
 check("Recovered production migrations retain their security invariants", () => {
