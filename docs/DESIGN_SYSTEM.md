@@ -23,7 +23,7 @@ A subsequent contrast regression audit found secondary metadata, placeholder tex
 
 ## Application shell
 
-The existing Founder Gateway remains the application entry point. The command workspace becomes a two-column desktop shell with a dark structural header and navigation rail, a contextual notice region and the existing five content views. On compact screens the shell becomes a single-column flow with horizontally scrollable section navigation.
+The existing Founder Gateway remains the application entry point. The command workspace becomes a two-column desktop shell with a dark structural header and navigation rail, a contextual notice region and the existing five content views. On compact screens the shell becomes a single-column flow with horizontally scrollable section navigation. The Overview page now places live portfolio and queue metrics first, followed by execution posture, visible entity records and latest audit activity; the Chief of Staff instruction composer follows those decision-support regions rather than dominating the first screen. At compact widths the same semantic order becomes a single-column sequence.
 
 Existing dashboard panels, status chips, forms, tables, task/evidence/approval rows and empty-state elements inherit a consistent surface, typography, border and spacing treatment. No static dashboard data or mock operational metrics are introduced.
 
