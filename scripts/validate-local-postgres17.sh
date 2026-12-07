@@ -88,8 +88,12 @@ SELECT
 SQL
 }
 
+printf '\n[4/10] Establish and verify the clean 58-migration PR #4 local baseline\n'
+supabase db reset --no-seed
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$BASELINE_ASSERT"
+
 BASELINE_STATE="$(capture_state)"
-printf 'Captured local row counts, audit-head and system-control digests.\n'
+printf 'Captured local row counts, audit-head and system-control digests after the verified baseline reset.\n'
 
 PR5_STAGED_FLAG=0
 COS_STAGED_FLAG=0
@@ -110,7 +114,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf '\n[4/9] Stage two pending security migrations and replay 60 migrations locally\n'
+printf '\n[5/10] Stage two pending security migrations and replay 60 migrations locally\n'
 cp "$PR5_PENDING" "$PR5_STAGED"
 PR5_STAGED_FLAG=1
 cp "$COS_PENDING" "$COS_STAGED"
@@ -118,17 +122,17 @@ COS_STAGED_FLAG=1
 RESTORE_BASELINE=1
 supabase db reset --no-seed
 
-printf '\n[5/9] Assert PostgreSQL 17, 60 migrations, fixtures and PR #5 MFA metadata\n'
+printf '\n[6/10] Assert PostgreSQL 17, 60 migrations, fixtures and PR #5 MFA metadata\n'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$PR5_REPLAY_ASSERT"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_REPLAY_ASSERT"
 
-printf '\n[6/9] Execute PR #5 evidence/dependency MFA regression and rollback checks\n'
+printf '\n[7/10] Execute PR #5 evidence/dependency MFA regression and rollback checks\n'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$PR5_TEST"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$PR5_ROLLBACK_ASSERT"
 AFTER_PR5_STATE="$(capture_state)"
 [[ "$AFTER_PR5_STATE" == "$BASELINE_STATE" ]] || fail "Database snapshot changed after PR #5 rollback-only test."
 
-printf '\n[7/9] Execute Chief of Staff wrapper permission/MFA regression and rollback checks\n'
+printf '\n[8/10] Execute Chief of Staff wrapper permission/MFA regression and rollback checks\n'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_TEST"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_ROLLBACK_ASSERT"
 AFTER_COS_STATE="$(capture_state)"
@@ -142,7 +146,7 @@ supabase db reset --no-seed
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$BASELINE_ASSERT"
 RESTORE_BASELINE=0
 
-printf '\n[9/9] Final working-tree and migration-inventory check\n'
+printf '\n[10/10] Final working-tree and migration-inventory check\n'
 [[ -z "$(git status --porcelain)" ]] || fail "Validation left tracked or untracked source changes."
 printf 'PASS: static verifier, 58-migration baseline, 60-migration replay, PR #5 and Chief of Staff regressions, rollback snapshots and 58-migration restoration completed.\n'
 printf 'The local stack remains running. Stop it with: supabase stop\n'
