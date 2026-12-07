@@ -6,9 +6,9 @@ Founder-controlled governance, coordination and management-information control p
 **Backend:** Supabase project `hcbavldplxzeetmvtymh`  
 **Incremental operating budget:** R0.
 
-## Current status — 6 December 2026
+## Current status — 7 December 2026
 
-**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its current database acceptance suite passed 43/43 rollback-only assertions under a transaction-scoped founder/AAL2 claims context. A founder-authenticated request to the deployed JWT-protected acceptance Edge Function subsequently returned HTTP 200; the handler only returns 200 when the protected database RPC reports `ok=true`. The edge log does not preserve the assertion array, so it does not independently attest the 43/43 count or browser rendering. Live switches remain closed. Operational release: commissioning HOLD.**
+**Founder identity and TOTP AAL2 were previously verified. AION/PHUNGA tenant-isolation tests passed for the named Data API SELECT/RLS surfaces. The founder-only R0 manual lane is implemented; its current database acceptance suite passed 43/43 rollback-only assertions under a transaction-scoped founder/AAL2 claims context. A founder-authenticated Android Chrome request to the deployed JWT-protected acceptance Edge Function returned HTTP 200 at `2026-12-07T05:21:24Z`; the handler only returns 200 when the protected database RPC reports `ok=true`. The edge log does not preserve the assertion array, so it does not independently attest the 43/43 count or browser rendering. Live switches remain closed. Operational release: commissioning HOLD.**
 
 EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes group-level Chief of Staff command intake, a venture-scoped specialist assignment register, governed task lifecycle, manual execution leases, evidence and founder-review workflows. Fifteen configured role definitions (14 specialist roles plus the group Chief of Staff) are not 15 live autonomous workers.
 
