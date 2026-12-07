@@ -11,8 +11,8 @@ BEGIN
   SELECT count(*) INTO v_migrations
   FROM supabase_migrations.schema_migrations
   WHERE version ~ '^[0-9]{14}$';
-  IF v_migrations <> 60 THEN
-    RAISE EXCEPTION 'FAIL: expected 60 migration records after both pending migrations, got %',v_migrations;
+  IF v_migrations <> 61 THEN
+    RAISE EXCEPTION 'FAIL: expected 61 migration records after all three pending migrations, got %',v_migrations;
   END IF;
 
   SELECT count(*) INTO v_helpers
