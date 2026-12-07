@@ -29,13 +29,21 @@ This aligns these two write paths with the existing task-transition policy while
 ## Proposed artifacts
 
 - supabase/pending_migrations/20261207110000_ehos_require_aal2_for_evidence_and_dependencies_v1.sql — complete function replacement definitions for both helpers.
-- supabase/tests/ehos_evidence_dependency_aal2_regression.sql — rollback-only test covering AAL1 denial, no-write guarantees, AAL2 success, dependency replay idempotency, and audit-chain validity.
+- supabase/tests/ehos_evidence_dependency_aal2_regression.sql — rollback-only regression covering AAL1 denial and no-write guarantees, explicit `false` override behaviour, AAL2 success, idempotent replay, missing-control fail-closed behaviour, and audit-chain validity.
 
 The proposed migration is deliberately outside supabase/migrations/ so it cannot be mistaken for one of the 58 migration files already applied to production.
 
+## Semantic preservation review
+
+The two live helper definitions were compared with the proposed replacements. After removing only the new `v_mfa_required` declaration and the new `require_mfa_for_governance` check from each proposed body, both remaining SQL token streams matched the live function bodies exactly.
+
+The live catalogue reports both functions as owned by `postgres`, marked `SECURITY DEFINER`, and configured with an empty function-level `search_path`. The proposed statements retain the same signatures and these function attributes. They contain no `GRANT`, `REVOKE`, or ownership changes. PostgreSQL `CREATE OR REPLACE FUNCTION` for the same signature is intended to preserve existing ownership and privileges; confirm this explicitly in the isolated replay.
+
+The regression file now includes 14 named outcome markers. It tests AAL1 rejection under the enabled setting, absence of inserted rows, AAL1 writes under the explicit `false` override, restoration of the enabled setting, AAL2 write acceptance, idempotent dependency replay, audit-chain validity, and rejection with no writes after the control row is removed. It ends with `ROLLBACK` and contains no `COMMIT`.
+
 ## Validation boundary
 
-The AAL1 bypass was reproduced against the live database inside a transaction and rolled back. The proposed migration and regression SQL have not been applied or executed. Before promotion they require:
+The AAL1 bypass was reproduced against the live database inside a transaction and rolled back. The proposed migration and regression SQL have not been applied or executed. Node.js 22.16.0 is available in the current local environment, but the private repository is not checked out there and outbound DNS/network access is unavailable. PostgreSQL client/server binaries and Docker/Podman are also absent; an isolated database replay is therefore blocked in this environment. Before promotion they require:
 
 1. SQL compilation and migration replay in an isolated PostgreSQL database.
 2. Execution of the rollback-only regression against that migrated disposable database.
