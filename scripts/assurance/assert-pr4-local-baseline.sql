@@ -1,4 +1,4 @@
--- Verify that the pending PR #5 migration has been removed from the local replay.
+-- Verify that the temporary PR #5 and Chief of Staff migrations has been removed from the local replay.
 DO $ehos_pr4_baseline_assertions$
 DECLARE
   v_major integer;
