@@ -739,7 +739,7 @@ check("Retired bootstrap and legacy endpoints remain inert HTTP 410", () => {
 });
 
 check("Private-schema exposure assurance remains time-bounded pending dashboard verification", () => {
-  assert.match(html, /Historical PostgREST probe \\(5 December 2026\\)/i);
+  assert.match(html, /Historical PostgREST probe [(]5 December 2026[)]/i);
   assert.match(html, /current Data API.*has not been independently re-verified/i);
   assert.match(html, /Project Settings.*Data API/i);
 });
