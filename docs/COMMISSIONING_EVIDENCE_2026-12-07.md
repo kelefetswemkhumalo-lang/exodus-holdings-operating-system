@@ -64,3 +64,20 @@ The audit-chain trigger serializes sequence allocation through a row lock on its
 - Obtain explicit founder release approval only after applicable gates pass.
 
 The database release-gate register remains 10/10 `PENDING`. EHOS remains in commissioning HOLD.
+
+## SECURITY DEFINER and private-schema API surface — 7 December 2026
+
+A catalogue-level inspection covered all routines in the `public` and `private` schemas.
+
+- 30 SECURITY DEFINER routines were present: 29 in `private` and one in `public`.
+- All 30 had an empty function-level search path (`search_path=''`).
+- The public routine, `public.ehos_get_specialist_operating_standard()`, is executable by `authenticated`, not `anon`. Its body checks a non-null user, active group-founder membership and AAL2 before returning the versioned specialist standard. A rollback-only probe verified AAL1 denial and AAL2 success with 15 profiles and 15 departments.
+- In the private schema, one SECURITY DEFINER routine was executable by `anon` and 21 by `authenticated`; none were executable by `service_role` under the inspected grants. The anonymous helper is `private.ehos_public_health_internal()`, which returns only the minimal `ok` / `status` payload and is called by the public health wrapper.
+- `anon` and `authenticated` both have schema USAGE on `private`. Neither role, nor `service_role`, has direct SELECT/INSERT/UPDATE/DELETE privileges on the two private tables. Both tables have RLS enabled and FORCE RLS, with no permissive policy.
+- The Supabase project metadata available in this audit did not return the PostgREST Exposed schemas allow-list. The source-controlled `docs/COMMAND_DASHBOARD.md` says only `public` and `graphql_public` are exposed, but this was not independently re-read from the live API settings in this pass.
+
+**Release condition:** obtain direct configuration evidence from Supabase Project Settings → API → Exposed schemas that `private` is absent. Until confirmed, do not treat private routine grants as unreachable through the Data API. Do not blanket-revoke grants: the public health wrapper depends on the private health calculation. Any grant or wrapper change must preserve the minimal public-health contract and be regression-tested.
+
+Supabase documentation explains that a custom schema must be explicitly added to the API's Exposed schemas before Data API access is enabled (Supabase, n.d.).
+
+**Reference:** Supabase (n.d.) *Using Custom Schemas*. Supabase Documentation. Available at: https://supabase.com/docs/guides/api/using-custom-schemas (Accessed: 7 December 2026).

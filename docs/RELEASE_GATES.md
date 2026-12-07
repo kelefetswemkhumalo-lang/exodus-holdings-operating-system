@@ -20,7 +20,7 @@
 | G13 Clean migration replay | BLOCKED | Source archive exact; isolated disposable database replay and schema diff not executed |
 | G14 Backup/restore | BLOCKED | Manual script/runbook committed; no backup artifact or restore drill |
 | G15 Watchdog/operations | BLOCKED | `pg_cron` and `pg_net` absent; no scheduled watchdog, stale-run recovery or alert schedule |
-| G16 Security assurance | PARTIAL | Selected RLS, grants, API exposure and endpoint boundaries tested; independent penetration test and complete SECURITY DEFINER review outstanding |
+| G16 Security assurance | PARTIAL — PRIVATE API EXPOSURE CHECK OPEN | 30/30 audited SECURITY DEFINER routines use `search_path=''`; 1 public routine is founder/AAL2 guarded; private-table API DML/SELECT grants are absent. However `anon` and `authenticated` have `USAGE` on `private`, and private helpers have API-role EXECUTE grants. Directly confirm `private` is absent from PostgREST Exposed schemas before clearing this gate. Full routine-by-routine authorization review and independent penetration test remain outstanding |
 | G17 Platform Auth warning | OPEN | Leaked-password protection warning remains; EHOS stays passwordless-only under R0 |
 | G18 Legal and compliance | BLOCKED | Workflow-specific POPIA, NCA, FICA/payment and consumer obligations require legal review |
 | G19 Agent runtime | OFF | 14 role definitions exist; no production autonomous workforce is commissioned |
@@ -49,6 +49,12 @@ The task, evidence and approval UIs invoke existing or hardened database RPCs. N
 The 12/12 acceptance result was executed in a rollback-only database test harness with a simulated founder claim context. It proves the tested function path and rollback assertions; it is not a fresh real-browser JWT acceptance run. The earlier genuine founder browser acceptance was 11/11.
 
 The database's formal release-gate register is separate from this GitHub evidence matrix. Its 10 rows remain PENDING; no GitHub commit, reconciliation branch, or UI action silently promotes them. The five late migration payloads are source archives only; clean replay and complete regression execution remain outstanding.
+
+## 7 December private-schema exposure verification blocker
+
+The live catalogue reports `USAGE` on `private` for `anon` and `authenticated`. It reports 29 private `SECURITY DEFINER` functions, with 1 executable by `anon` and 21 executable by `authenticated`; the one public `SECURITY DEFINER` function is executable by authenticated only. All 30 have `search_path=''`. The two private tables have RLS and FORCE RLS enabled and no direct SELECT/INSERT/UPDATE/DELETE grants to API roles. The anonymous helper is the minimal health calculation called by the public health wrapper. Because this connection did not provide the PostgREST Exposed schemas setting, the exclusion of `private` is not independently verified here. Supabase documents that custom schemas must be explicitly added to the API's Exposed schemas before Data API access is enabled (Supabase, n.d.). Directly confirm that `private` is absent in Project Settings → API → Exposed schemas. Do not revoke grants or change the public-health call path without a dependency-safe replacement and regression test.
+
+**Reference:** Supabase (n.d.) *Using Custom Schemas*. Supabase Documentation. Available at: https://supabase.com/docs/guides/api/using-custom-schemas (Accessed: 7 December 2026).
 
 ## 7 December rollback-only task regression
 
