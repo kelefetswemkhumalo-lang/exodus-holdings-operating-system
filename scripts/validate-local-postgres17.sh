@@ -43,13 +43,13 @@ NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
 printf 'Node: %s\nSupabase CLI: %s\n' "$(node --version)" "$(supabase --version)"
 docker info >/dev/null 2>&1 || fail "Docker-compatible container runtime is not available."
 
-printf '\n[1/9] Validate the local Supabase configuration\n'
+printf '\n[1/10] Validate the local Supabase configuration\n'
 supabase config validate
 
-printf '\n[2/9] Run native static verifier against the unmodified 58-migration archive\n'
+printf '\n[2/10] Run native static verifier against the unmodified 58-migration archive\n'
 node scripts/verify-static.mjs
 
-printf '\n[3/9] Start the dedicated local Supabase stack\n'
+printf '\n[3/10] Start the dedicated local Supabase stack\n'
 supabase start
 
 DB_URL="$(supabase status --output env | awk -F= '$1 == "DB_URL" { sub(/^[^=]*=/, ""); gsub(/^"/, ""); gsub(/"$/, ""); print; exit }')"
@@ -138,7 +138,7 @@ psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_ROLLBACK_ASSERT"
 AFTER_COS_STATE="$(capture_state)"
 [[ "$AFTER_COS_STATE" == "$BASELINE_STATE" ]] || fail "Database snapshot changed after Chief of Staff rollback-only test."
 
-printf '\n[8/9] Remove temporary migrations and rebuild the exact 58-migration PR #4 baseline\n'
+printf '\n[9/10] Remove temporary migrations and rebuild the exact 58-migration PR #4 baseline\n'
 rm -f "$PR5_STAGED" "$COS_STAGED"
 PR5_STAGED_FLAG=0
 COS_STAGED_FLAG=0
