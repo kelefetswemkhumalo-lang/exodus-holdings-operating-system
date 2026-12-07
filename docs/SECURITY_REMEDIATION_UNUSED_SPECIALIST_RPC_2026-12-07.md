@@ -25,7 +25,7 @@ The `ACTIVE` deployment label does not mean every function performs an operation
 - Database routine definitions, views and RLS policy expressions were searched for RPC references; no caller beyond the function itself was found. The `pg_depend` review found only the function's own language/schema dependencies.
 - No matching PostgREST log entry appeared in the available recent log window.
 - The Founder Gateway source and repository code search show no application caller.
-- The private backing table has FORCE RLS enabled and no grants to `anon`, `authenticated` or `service_role`.
+- The private backing table has FORCE RLS enabled. A live `has_table_privilege` check across `anon`, `authenticated`, `service_role` and `authenticator` for SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER returned false for all 28 role/privilege pairs.
 - `anon` and `service_role` cannot currently execute the RPC; `authenticated` can.
 
 These observations support retirement of the public API grant for the known application, but they do not prove that no external undocumented consumer exists. Any such consumer will need to be identified before the proposed migration is applied.
