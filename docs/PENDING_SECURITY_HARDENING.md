@@ -52,3 +52,13 @@ The AAL1 bypass was reproduced against the live database inside a transaction an
 5. A controlled release decision; this draft does not authorise production DDL.
 
 **Production posture remains unchanged:** all execution switches stay fail-closed, all formal database release gates remain PENDING, and the operating budget remains R0.
+
+## Read-only source-equivalence audit — 7 December 2026
+The live PostgreSQL function definitions were fetched read-only and compared against the two proposed replacement bodies in this branch.
+
+- The live `private.ehos_add_evidence_internal(uuid,text,text,text,text)` body and proposed body produce **360 matching SQL tokens** after removing only the new `require_mfa_for_governance` / `private.ehos_mfa_satisfied()` guard block and the added `v_mfa_required boolean` declaration.
+- The live `private.ehos_add_task_dependency_internal(uuid,uuid)` body and proposed body produce **395 matching SQL tokens** after the same removal.
+- The comparison tokenises identifiers case-insensitively and normalises formatting whitespace while preserving quoted string literals and SQL operators. No remaining business-logic token difference was found in either function.
+- The live control row currently has `require_mfa_for_governance=true`. Both live functions lack the guard; both have authenticated-callable public invoker wrappers. The proposed change therefore addresses the current AAL2 bypass while preserving the explicit false override semantics in the migration.
+
+This is a read-only source comparison, not SQL execution, migration replay, a signed-JWT HTTP test or proof that the proposed migration compiles on PostgreSQL 17. The full isolated replay and rollback-only assertions remain blocked and mandatory before promotion.
