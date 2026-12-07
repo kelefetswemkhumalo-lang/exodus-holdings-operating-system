@@ -10,7 +10,10 @@ Supabase currently reports `authenticated_security_definer_function_executable` 
 
 - The deployed Founder Gateway HTML checked on 7 December 2026 contains no call to the RPC or reference to its table.
 - No database object dependency on the function was found in `pg_depend` beyond its own language/schema dependencies.
+- All six active Supabase Edge Functions were enumerated and their deployed source inspected; none references the RPC or its private table. Their current versions include the acceptance, console, founder-invite, retired tenant-probe, quickcheck and application functions.
+- Database routine definitions, views and RLS policy expressions were searched for RPC references; no caller beyond the function itself was found. The `pg_depend` review found only the function's own language/schema dependencies.
 - No matching PostgREST log entry appeared in the available recent log window.
+- The Founder Gateway source and repository code search show no application caller.
 - The private backing table has FORCE RLS enabled and no grants to `anon`, `authenticated` or `service_role`.
 - `anon` and `service_role` cannot currently execute the RPC; `authenticated` can.
 
