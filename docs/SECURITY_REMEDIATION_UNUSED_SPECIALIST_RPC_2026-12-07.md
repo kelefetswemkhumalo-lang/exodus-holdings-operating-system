@@ -22,6 +22,19 @@ Supabase currently reports `authenticated_security_definer_function_executable` 
 | `ehos-console` | 6 | Not required | Public minimal health page only |
 
 The `ACTIVE` deployment label does not mean every function performs an operational workflow: three legacy endpoints intentionally return 410, and the two unauthenticated functions expose only minimal public health responses.
+
+The `ACTIVE` label is a deployment state, not a statement that a function is operationally enabled for business work. As an additional parity check, each deployed `index.ts` was retrieved on 7 December 2026 and compared character-for-character with the corresponding entrypoint on this review branch. All six comparisons were exact:
+
+| Function | Deployed version | `verify_jwt` | Source characters | Repository blob SHA |
+|---|---:|---:|---:|---|
+| `ehos-quickcheck` | 4 | false | 2,489 | `b4c1dc4646b2cbc93a8e30688f1786a31847c558` |
+| `ehos-app` | 4 | true | 459 | `c9eeff9e31e753672f0d36c2d6ba74ab992cc4d6` |
+| `ehos-acceptance-tests` | 2 | true | 3,542 | `11a17d9dd34a486e506460d7eca2291c63ecbbdb` |
+| `ehos-console` | 6 | false | 5,106 | `13565652a3c408a950837f0cefa7089992d0a781` |
+| `ehos-founder-invite-once` | 2 | true | 181 | `457e67d798edf3d720fa62a64dc02c8f99920d0b` |
+| `ehos-tenant-isolation-tests` | 8 | true | 1,310 | `3bd50d0411cd7a3f3ce37ac050ea0177db5917ac` |
+
+The repository verifier now adds regression checks for all six entrypoints: no reference to the retired specialist RPC or backing table, no privileged service-role key reference, bounded anonymous health-probe behavior, authenticated identity checks before rollback-only acceptance tests, and inert 410 behavior for retired endpoints. The deployment JWT flags above are live Supabase metadata observations; they are not inferred from source code.
 - Database routine definitions, views and RLS policy expressions were searched for RPC references; no caller beyond the function itself was found. The `pg_depend` review found only the function's own language/schema dependencies.
 - No matching PostgREST log entry appeared in the available recent log window.
 - The Founder Gateway source and repository code search show no application caller.
