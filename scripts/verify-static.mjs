@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc, specialistRpcRevocationVerificationSql] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -53,7 +53,8 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql"),
   read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md"),
   read("../supabase/migrations/20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1.sql"),
-  read("../docs/SECURITY_REMEDIATION_UNUSED_SPECIALIST_RPC_2026-12-07.md")
+  read("../docs/SECURITY_REMEDIATION_UNUSED_SPECIALIST_RPC_2026-12-07.md"),
+  read("./verify-specialist-rpc-revocation.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -695,6 +696,12 @@ check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles
   assert.match(specialistRpcRemediationDoc, /inert HTTP 410/i);
   assert.match(specialistRpcRemediationDoc, /Database routine definitions, views and RLS policy expressions were searched/i);
   assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
+  assert.match(specialistRpcRemediationDoc, /scripts\\/verify-specialist-rpc-revocation\\.sql/);
+  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\\(v_role, v_function_oid, 'EXECUTE'\\)/i);
+  assert.match(specialistRpcRevocationVerificationSql, /ARRAY\\['anon', 'authenticated', 'service_role', 'authenticator'\\]/i);
+  assert.match(specialistRpcRevocationVerificationSql, /relforcerowsecurity/i);
+  assert.match(specialistRpcRevocationVerificationSql, /has_table_privilege/i);
+  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\\('postgres', v_function_oid, 'EXECUTE'\\)/i);
   assert.match(specialistRpcRemediationDoc, /no migration was applied/i);
 });
 
