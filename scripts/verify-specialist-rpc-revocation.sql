@@ -8,7 +8,7 @@ DECLARE
   v_privilege text;
   v_api_roles text[] := ARRAY['anon', 'authenticated', 'service_role', 'authenticator'];
   v_table_privileges text[] := ARRAY[
-    'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'
+    'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN'
   ];
 BEGIN
   v_function_oid := to_regprocedure(
