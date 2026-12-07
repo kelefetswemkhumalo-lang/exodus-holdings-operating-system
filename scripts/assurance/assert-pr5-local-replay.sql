@@ -1,5 +1,5 @@
 -- Local-only PR #5 migration replay assertions.
--- Expected only after the 58-migration baseline and both pending security migrations.
+-- Expected only after the 58-migration baseline and all three pending security migrations.
 DO $ehos_pr5_local_replay$
 DECLARE
   v_major integer;
@@ -17,8 +17,8 @@ BEGIN
   SELECT count(*) INTO v_migrations
   FROM supabase_migrations.schema_migrations
   WHERE version ~ '^[0-9]{14}$';
-  IF v_migrations <> 60 THEN
-    RAISE EXCEPTION 'FAIL: expected 60 migration records, got %', v_migrations;
+  IF v_migrations <> 61 THEN
+    RAISE EXCEPTION 'FAIL: expected 61 migration records, got %', v_migrations;
   END IF;
 
   SELECT count(*) INTO v_exodus
