@@ -738,6 +738,12 @@ check("Retired bootstrap and legacy endpoints remain inert HTTP 410", () => {
   assert.match(retiredProbe, /status:\s*410/);
 });
 
+check("Private-schema exposure assurance remains time-bounded pending dashboard verification", () => {
+  assert.match(html, /Historical PostgREST probe \\(5 December 2026\\)/i);
+  assert.match(html, /current Data API.*has not been independently re-verified/i);
+  assert.match(html, /Project Settings.*Data API/i);
+});
+
 check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles", () => {
   assert.match(specialistRpcRevocationMigration, /REVOKE EXECUTE ON FUNCTION public\.ehos_get_specialist_operating_standard\(\)\s+FROM PUBLIC, anon, authenticated/i);
   assert.doesNotMatch(specialistRpcRevocationMigration, /GRANT\s+EXECUTE/i);
