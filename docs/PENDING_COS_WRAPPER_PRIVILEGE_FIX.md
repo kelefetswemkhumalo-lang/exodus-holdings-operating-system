@@ -64,3 +64,8 @@ A fresh read-only production catalogue query evaluated the migration's exact fun
 - A separate function-privilege query confirms `authenticated` currently lacks EXECUTE on the three private helpers. That is the reproduced permission-dispatch defect; the migration is designed to grant only those exact helpers to `authenticated`.
 
 No grants or function definitions were changed by these checks. This confirms the proposed migration's preflight predicates against the observed catalogue; it does not execute its DDL or its rollback-only SQL regression.
+## References
+
+PostgreSQL Global Development Group (2026) *PostgreSQL 17 Documentation: CREATE FUNCTION*. Available at: https://www.postgresql.org/docs/17/sql-createfunction.html (Accessed: 7 December 2026).
+
+The PostgreSQL reference defines `SECURITY INVOKER` and `SECURITY DEFINER` function modes, documents the execution context of a security-definer routine, and recommends revoking default PUBLIC execution before selectively granting use. The proposed correction retains the existing invoker wrapper and adds only the authenticated role's exact helper EXECUTE grants after preserving the internal authorisation guards.
