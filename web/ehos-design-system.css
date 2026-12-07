@@ -11,7 +11,7 @@
   --ehos-ink: #172235;
   --ehos-ink-strong: #101b2c;
   --ehos-muted: #596678;
-  --ehos-muted-soft: #778294;
+  --ehos-muted-soft: #657184;
   --ehos-line: #e1e6ec;
   --ehos-line-strong: #cbd3dc;
   --ehos-navy: #122139;
@@ -185,7 +185,7 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #758092;
+  color: #657285;
   opacity: 1;
 }
 
@@ -193,7 +193,7 @@ input:disabled,
 select:disabled,
 textarea:disabled {
   background: #f0f2f4;
-  color: #697486;
+  color: #5f697a;
   cursor: not-allowed;
 }
 
@@ -235,7 +235,7 @@ button.secondary:hover:not(:disabled) {
 button:disabled {
   border-color: #d5dbe2;
   background: #e8ebef;
-  color: #6f7885;
+  color: #515c6b;
   opacity: 1;
   cursor: not-allowed;
   box-shadow: none;
