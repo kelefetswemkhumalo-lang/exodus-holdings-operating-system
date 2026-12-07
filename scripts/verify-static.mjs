@@ -61,7 +61,7 @@ const migrationNames = (await readdir(new URL("../supabase/migrations/", import.
   .sort();
 
 const deployedMigrationRows = [...deployedState.matchAll(
-  /^\\|\\s*(\\d+)\\s*\\|\\s*(\\d{14})\\s*\\|\\s*`([^`]+)`\\s*\\|\\s*([\\d,]+)\\s*\\|$/gm
+  /^\|\s*(\d+)\s*\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|$/gm
 )];
 
 const migrationSources = await Promise.all(
