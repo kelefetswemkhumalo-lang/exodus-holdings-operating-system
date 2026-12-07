@@ -1,0 +1,200 @@
+-- EHOS AAL2 regression for evidence submission and dependency writes.
+-- Transaction-local founder/AAL claims are used for database-function testing.
+-- This is NOT a signed-JWT, PostgREST, browser, concurrency, or penetration test.
+-- Run only in a disposable or explicitly rollback-only database transaction.
+-- Never replace the final ROLLBACK with COMMIT.
+
+BEGIN;
+
+CREATE TEMP TABLE ehos_evidence_dependency_probe (
+  check_name text PRIMARY KEY,
+  result text NOT NULL,
+  observed text NOT NULL
+) ON COMMIT DROP;
+
+DO $block$
+DECLARE
+  v_user uuid;
+  v_company uuid;
+  v_workspace uuid;
+  v_evidence_task uuid;
+  v_a uuid;
+  v_b uuid;
+  v_result jsonb;
+  v_message text;
+  v_count integer;
+  v_audit jsonb;
+BEGIN
+  SELECT m.user_id,m.company_id
+    INTO v_user,v_company
+  FROM public.ehos_memberships m
+  JOIN public.ehos_companies c ON c.id=m.company_id
+  WHERE c.slug='exodus'
+    AND m.role_code='founder'
+    AND m.is_active
+  LIMIT 1;
+
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'TEST_FIXTURE_MISSING_FOUNDER';
+  END IF;
+
+  SELECT id
+    INTO v_workspace
+  FROM public.ehos_workspaces
+  WHERE company_id=v_company
+    AND slug='default'
+    AND status='ACTIVE';
+
+  IF v_workspace IS NULL THEN
+    RAISE EXCEPTION 'TEST_FIXTURE_MISSING_DEFAULT_WORKSPACE';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.ehos_system_controls
+    WHERE key='require_mfa_for_governance'
+      AND enabled=true
+  ) THEN
+    RAISE EXCEPTION 'TEST_REQUIRES_GOVERNANCE_MFA_ENABLED';
+  END IF;
+
+  INSERT INTO public.ehos_tasks(
+    company_id,workspace_id,assigned_agent_number,created_by,
+    title,objective,idempotency_key,requires_evidence
+  )
+  VALUES(
+    v_company,v_workspace,1,v_user,
+    'AAL2 evidence probe','Rollback-only evidence MFA regression',
+    'aal2-evidence-'||gen_random_uuid()::text,false
+  )
+  RETURNING id INTO v_evidence_task;
+
+  INSERT INTO public.ehos_tasks(
+    company_id,workspace_id,assigned_agent_number,created_by,
+    title,objective,idempotency_key,requires_evidence
+  )
+  VALUES(
+    v_company,v_workspace,1,v_user,
+    'AAL2 dependency A','Rollback-only dependency MFA regression',
+    'aal2-dep-a-'||gen_random_uuid()::text,false
+  )
+  RETURNING id INTO v_a;
+
+  INSERT INTO public.ehos_tasks(
+    company_id,workspace_id,assigned_agent_number,created_by,
+    title,objective,idempotency_key,requires_evidence
+  )
+  VALUES(
+    v_company,v_workspace,1,v_user,
+    'AAL2 dependency B','Rollback-only dependency MFA regression',
+    'aal2-dep-b-'||gen_random_uuid()::text,false
+  )
+  RETURNING id INTO v_b;
+
+  PERFORM set_config('request.jwt.claim.sub',v_user::text,true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub',v_user::text,'role','authenticated','aal','aal1')::text,
+    true
+  );
+
+  BEGIN
+    PERFORM public.ehos_add_evidence(
+      v_evidence_task,'HUMAN_ATTESTATION','AAL1 evidence must be denied',NULL,NULL
+    );
+    RAISE EXCEPTION 'PROBE_EXPECTED_EVIDENCE_AAL2_DENIAL_BUT_SUCCEEDED';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message=MESSAGE_TEXT;
+    IF v_message<>'MFA_AAL2_REQUIRED' THEN RAISE; END IF;
+  END;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL1_EVIDENCE_DENIED','PASS',v_message);
+
+  SELECT count(*) INTO v_count
+  FROM public.ehos_evidence_items
+  WHERE task_id=v_evidence_task
+    AND submitted_by=v_user;
+
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'PROBE_AAL1_EVIDENCE_ROW_WAS_INSERTED';
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL1_EVIDENCE_NOT_INSERTED','PASS','No evidence row exists after denied AAL1 request');
+
+  BEGIN
+    PERFORM public.ehos_add_task_dependency(v_a,v_b);
+    RAISE EXCEPTION 'PROBE_EXPECTED_DEPENDENCY_AAL2_DENIAL_BUT_SUCCEEDED';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message=MESSAGE_TEXT;
+    IF v_message<>'MFA_AAL2_REQUIRED' THEN RAISE; END IF;
+  END;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL1_DEPENDENCY_DENIED','PASS',v_message);
+
+  SELECT count(*) INTO v_count
+  FROM public.ehos_task_dependencies
+  WHERE task_id=v_a
+    AND depends_on_task_id=v_b;
+
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'PROBE_AAL1_DEPENDENCY_ROW_WAS_INSERTED';
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL1_DEPENDENCY_NOT_INSERTED','PASS','No dependency row exists after denied AAL1 request');
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub',v_user::text,'role','authenticated','aal','aal2')::text,
+    true
+  );
+
+  v_result := public.ehos_add_evidence(
+    v_evidence_task,'HUMAN_ATTESTATION','AAL2 evidence submission accepted',NULL,NULL
+  );
+
+  IF coalesce((v_result->>'ok')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'PROBE_AAL2_EVIDENCE_SUBMISSION_FAILED: %',v_result::text;
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL2_EVIDENCE_ACCEPTED','PASS',v_result::text);
+
+  v_result := public.ehos_add_task_dependency(v_a,v_b);
+
+  IF coalesce((v_result->>'created')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'PROBE_AAL2_DEPENDENCY_CREATION_FAILED: %',v_result::text;
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL2_DEPENDENCY_ACCEPTED','PASS',v_result::text);
+
+  v_result := public.ehos_add_task_dependency(v_a,v_b);
+
+  IF coalesce((v_result->>'idempotent_replay')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'PROBE_AAL2_DEPENDENCY_REPLAY_NOT_IDEMPOTENT: %',v_result::text;
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('DEPENDENCY_REPLAY_IDEMPOTENT','PASS',v_result::text);
+
+  SELECT private.ehos_verify_audit_chain_internal()
+    INTO v_audit;
+
+  IF coalesce((v_audit->>'valid')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'PROBE_AUDIT_CHAIN_INVALID: %',v_audit::text;
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AUDIT_CHAIN_VALID','PASS',v_audit::text);
+END
+$block$;
+
+SELECT check_name,result,observed
+FROM pg_temp.ehos_evidence_dependency_probe
+ORDER BY check_name;
+
+ROLLBACK;
