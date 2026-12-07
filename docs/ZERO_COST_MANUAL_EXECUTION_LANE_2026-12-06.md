@@ -152,7 +152,7 @@ The current database suite exercised a two-stage AION plan (operations root foll
 - Invoke the founder activation card in the real browser AAL2 session.
 - A second Auth account is optional and only needed for delegated maker-checker operations.
 - Complete the signed-JWT Edge Function and browser acceptance request from the real founder AAL2 session; then complete one non-sensitive founder-only manual task and review the output.
-- Replay all 48 migrations on a disposable isolated database.
+- Replay all 58 recorded production migrations on a clean disposable isolated database, then compare the resulting schema, grants, functions, policies, triggers and indexes with the live production state. Do not replay recovered archival files against production.
 - Execute an encrypted backup and isolated restore drill.
 - Complete expanded tenant/RPC security review and independent application/penetration testing.
 - Resolve the outstanding private audit-chain head RLS/API exposure advisory with a reviewed policy/function model.
