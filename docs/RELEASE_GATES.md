@@ -20,7 +20,7 @@
 | G13 Clean migration replay | BLOCKED | Source archive exact; isolated disposable database replay and schema diff not executed |
 | G14 Backup/restore | BLOCKED | Manual script/runbook committed; no backup artifact or restore drill |
 | G15 Watchdog/operations | BLOCKED | `pg_cron` and `pg_net` absent; no scheduled watchdog, stale-run recovery or alert schedule |
-| G16 Security assurance | PARTIAL — PRIVATE API EXPOSURE CHECK OPEN | 30/30 audited SECURITY DEFINER routines use `search_path=''`; 1 public routine is founder/AAL2 guarded; private-table API DML/SELECT grants are absent. However `anon` and `authenticated` have `USAGE` on `private`, and private helpers have API-role EXECUTE grants. Directly confirm `private` is absent from PostgREST Exposed schemas before clearing this gate. Full routine-by-routine authorization review and independent penetration test remain outstanding |
+| G16 Security assurance | PARTIAL — POSTGREST PRIVATE SCHEMA BOUNDARY VERIFIED; FULL REVIEW OPEN | Runtime anonymous POST to the private health RPC with `Content-Profile: private` returned HTTP 406 / PGRST106 and reported only `public`, `graphql_public` as exposed. 30/30 audited SECURITY DEFINER routines use `search_path=''`; private tables have no direct API-role table privileges. Full routine-by-routine authorization review and independent penetration test remain outstanding |
 | G17 Platform Auth warning | OPEN | Leaked-password protection warning remains; EHOS stays passwordless-only under R0 |
 | G18 Legal and compliance | BLOCKED | Workflow-specific POPIA, NCA, FICA/payment and consumer obligations require legal review |
 | G19 Agent runtime | OFF | 14 role definitions exist; no production autonomous workforce is commissioned |

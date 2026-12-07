@@ -67,6 +67,20 @@ The database release-gate register remains 10/10 `PENDING`. EHOS remains in comm
 
 ## SECURITY DEFINER and private-schema API surface — 7 December 2026
 
+### Direct PostgREST private-schema exposure probe
+
+A read-only anonymous request was made using the project's active legacy anon key:
+
+- Method: `POST`
+- Path: `/rest/v1/rpc/ehos_public_health_internal`
+- Header: `Content-Profile: private`
+- Body: `{}`
+- Result: HTTP `406`, code `PGRST106`
+- Response: `Only the following schemas are exposed: public, graphql_public`; `Invalid schema: private`
+
+This is runtime evidence that the tested PostgREST Data API route rejects the private schema before function dispatch. No private function payload was returned; no state changed. This confirms the private-schema exclusion documented in `docs/COMMAND_DASHBOARD.md`.
+
+
 A catalogue-level inspection covered all routines in the `public` and `private` schemas.
 
 - 30 SECURITY DEFINER routines were present: 29 in `private` and one in `public`.
@@ -74,10 +88,11 @@ A catalogue-level inspection covered all routines in the `public` and `private` 
 - The public routine, `public.ehos_get_specialist_operating_standard()`, is executable by `authenticated`, not `anon`. Its body checks a non-null user, active group-founder membership and AAL2 before returning the versioned specialist standard. A rollback-only probe verified AAL1 denial and AAL2 success with 15 profiles and 15 departments.
 - In the private schema, one SECURITY DEFINER routine was executable by `anon` and 21 by `authenticated`; none were executable by `service_role` under the inspected grants. The anonymous helper is `private.ehos_public_health_internal()`, which returns only the minimal `ok` / `status` payload and is called by the public health wrapper.
 - `anon` and `authenticated` both have schema USAGE on `private`. Neither role, nor `service_role`, has direct SELECT/INSERT/UPDATE/DELETE privileges on the two private tables. Both tables have RLS enabled and FORCE RLS, with no permissive policy.
-- The Supabase project metadata available in this audit did not return the PostgREST Exposed schemas allow-list. The source-controlled `docs/COMMAND_DASHBOARD.md` says only `public` and `graphql_public` are exposed, but this was not independently re-read from the live API settings in this pass.
+- A live anonymous POST was sent to `/rest/v1/rpc/ehos_public_health_internal` with `Content-Profile: private`. PostgREST returned HTTP **406** with code `PGRST106` and message `Invalid schema: private`; the response explicitly stated: `Only the following schemas are exposed: public, graphql_public`. This is direct runtime evidence that `private` is not exposed through the PostgREST Data API.
+- The call was read-only and returned no private function output; no database record or configuration was changed.
 
-**Release condition:** obtain direct configuration evidence from Supabase Project Settings → API → Exposed schemas that `private` is absent. Until confirmed, do not treat private routine grants as unreachable through the Data API. Do not blanket-revoke grants: the public health wrapper depends on the private health calculation. Any grant or wrapper change must preserve the minimal public-health contract and be regression-tested.
+**Disposition:** the private-schema Data API exposure check passes for the tested anonymous PostgREST path. The existence of API-role schema USAGE and EXECUTE grants remains a least-privilege hardening consideration, but it does not make private functions callable through an unexposed PostgREST schema. Do not blanket-revoke grants: the public health wrapper depends on the private health calculation. Independent SECURITY DEFINER/RPC review remains a release gate.
 
-Supabase documentation explains that a custom schema must be explicitly added to the API's Exposed schemas before Data API access is enabled (Supabase, n.d.).
+Supabase documentation states that custom schemas must be explicitly added to the API's Exposed schemas before Data API access is enabled (Supabase, n.d.).
 
 **Reference:** Supabase (n.d.) *Using Custom Schemas*. Supabase Documentation. Available at: https://supabase.com/docs/guides/api/using-custom-schemas (Accessed: 7 December 2026).
