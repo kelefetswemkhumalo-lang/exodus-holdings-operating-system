@@ -64,3 +64,19 @@ The verifier checks source wiring, required tokens, responsive breakpoints, focu
 ## Release boundary
 
 The stylesheet and its link are review-only on this branch. Render publishes the `web/` directory from `main` and auto-deploys commits to that branch. Do not merge this work or deploy it without explicit founder approval and the normal release process. No production database, Auth setting, permission, execution control, or deployment has been changed by this design layer.
+
+## Normative accessibility reference
+
+The implementation is designed against the W3C Recommendation **Web Content Accessibility Guidelines (WCAG) 2.2**. Relevant testable requirements include:
+
+- **1.4.3 Contrast (Minimum), Level AA:** normal text requires at least 4.5:1 contrast; large text requires at least 3:1.
+- **1.4.4 Resize Text, Level AA:** content must remain functional when text is resized to 200 percent.
+- **2.4.7 Focus Visible, Level AA** and **2.4.11 Focus Not Obscured (Minimum), Level AA:** keyboard focus must be visible and not entirely hidden by author-created content.
+- **2.5.8 Target Size (Minimum), Level AA:** pointer targets are generally at least 24 × 24 CSS pixels, subject to the criterion's defined exceptions.
+- **2.5.5 Target Size (Enhanced), Level AAA:** 44 × 44 CSS pixels, subject to its exceptions.
+
+The 44 CSS-pixel minimum button height in this stylesheet is an EHOS interaction-quality convention; it does not establish that every pointer target is 44 × 44, nor does it prove conformance with 2.5.8. The contrast figures recorded above cover selected design-token pairs only. Actual contrast, focus visibility, focus obstruction, text resizing, reflow and target-size behaviour must be assessed on the complete rendered application and all relevant component states.
+
+## References
+
+World Wide Web Consortium (W3C) (2023) *Web Content Accessibility Guidelines (WCAG) 2.2*. W3C Recommendation, 5 October. Available at: https://www.w3.org/TR/2023/REC-WCAG22-20231005/ (Accessed: 7 December 2026).
