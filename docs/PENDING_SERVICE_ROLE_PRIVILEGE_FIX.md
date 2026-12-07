@@ -68,3 +68,10 @@ The live database was re-queried at table, ACL-grantee and default-privilege lev
 - `postgres` has **0** matching global table default privileges for `service_role`, and **4** matching schema-specific default entries in `public` (one for each elevated privilege).
 
 These observations support the proposed narrow table-level and schema-specific `ALTER DEFAULT PRIVILEGES ... REVOKE` statements. They do not prove the post-migration state or future-table probe; the isolated PostgreSQL 17 migration and rollback regression remains required. No production ACL or default privilege was changed.
+## References
+
+PostgreSQL Global Development Group (2026a) *PostgreSQL 17 Documentation: 5.8 Privileges*. Available at: https://www.postgresql.org/docs/17/ddl-priv.html (Accessed: 7 December 2026).
+
+PostgreSQL Global Development Group (2026b) *PostgreSQL 17 Documentation: ALTER DEFAULT PRIVILEGES*. Available at: https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html (Accessed: 7 December 2026).
+
+The PostgreSQL 17 reference defines table privileges including TRUNCATE, REFERENCES, TRIGGER and MAINTAIN. It also specifies that schema-specific default privileges add to global defaults, so a schema-scoped REVOKE cannot undo a global GRANT. The migration's global-default preflight is therefore a material safety condition, not a cosmetic assertion.
