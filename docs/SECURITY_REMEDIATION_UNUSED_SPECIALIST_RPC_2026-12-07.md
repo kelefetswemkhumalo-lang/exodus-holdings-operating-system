@@ -26,6 +26,7 @@ The `ACTIVE` deployment label does not mean every function performs an operation
 - No matching PostgREST log entry appeared in the available recent log window.
 - The Founder Gateway source and repository code search show no application caller.
 - The private backing table has FORCE RLS enabled. A live `has_table_privilege` check across `anon`, `authenticated`, `service_role` and `authenticator` for SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER returned false for all 28 role/privilege pairs.
+- During the 7 December review, the 58 applied migration source files were fetched from this branch in four batches and each file's character count was compared with its deployed-state manifest row: **58/58 matched, zero mismatches**. The separate proposed migration is the 59th versioned SQL file and is not included in the production ledger total.
 - Effective function-privilege checks show `authenticated`, `postgres` and `supabase_admin` can currently execute the routine; `anon`, `authenticator` and `service_role` cannot. `supabase_admin` is a superuser and `postgres` owns the function. `authenticator` is a member of `authenticated` with `SET ROLE` enabled and `INHERIT` disabled, so the post-migration assertion explicitly verifies that the switched-to `authenticated` role has lost EXECUTE.
 
 These observations support retirement of the public API grant for the known application, but they do not prove that no external undocumented consumer exists. Any such consumer will need to be identified before the proposed migration is applied.
