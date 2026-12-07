@@ -60,6 +60,10 @@ const migrationNames = (await readdir(new URL("../supabase/migrations/", import.
   .filter((name) => /^\d{14}_.+\.sql$/.test(name))
   .sort();
 
+const deployedMigrationRows = [...deployedState.matchAll(
+  /^\\|\\s*(\\d+)\\s*\\|\\s*(\\d{14})\\s*\\|\\s*`([^`]+)`\\s*\\|\\s*([\\d,]+)\\s*\\|$/gm
+)];
+
 const migrationSources = await Promise.all(
   migrationNames.map((name) => read("../supabase/migrations/" + name))
 );
@@ -634,6 +638,27 @@ check("All applied production migration sources are present", () => {
 const recoveredMigrationRows = [...recoveredMigrationManifest.matchAll(
   /^\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|\s*`([a-f0-9]{64})`\s*\|$/gm
 )];
+
+check("All 58 applied migrations match the deployed-state filename and per-file character manifest", () => {
+  assert.equal(deployedMigrationRows.length, 58, "Expected exactly 58 deployed-state migration manifest rows");
+  const expectedFiles = new Set();
+  const seenVersions = new Set();
+  for (let index = 0; index < deployedMigrationRows.length; index += 1) {
+    const [, sequenceText, version, migrationName, characterText] = deployedMigrationRows[index];
+    assert.equal(Number(sequenceText), index + 1, "Migration manifest sequence must be contiguous and ordered");
+    assert.ok(!seenVersions.has(version), "Duplicate deployed migration version: " + version);
+    seenVersions.add(version);
+    const filename = version + "_" + migrationName + ".sql";
+    expectedFiles.add(filename);
+    const sourceIndex = migrationNames.indexOf(filename);
+    assert.notEqual(sourceIndex, -1, "Applied migration file is missing: " + filename);
+    const expectedCharacters = Number(characterText.replaceAll(",", ""));
+    assert.equal([...migrationSources[sourceIndex]].length, expectedCharacters, "Per-file character count differs: " + filename);
+  }
+  expectedFiles.add(proposedRpcMigrationName);
+  assert.deepEqual(migrationNames, [...expectedFiles].sort(), "Migration directory must contain exactly the 58 applied files and the one explicitly proposed security migration");
+  assert.equal(seenVersions.size, 58, "All deployed migration versions must be unique");
+});
 
 check("Recovered production migration payloads match the SHA-256 provenance manifest", () => {
   assert.equal(recoveredMigrationRows.length, 5, "Expected exactly five recovered migration provenance rows");
