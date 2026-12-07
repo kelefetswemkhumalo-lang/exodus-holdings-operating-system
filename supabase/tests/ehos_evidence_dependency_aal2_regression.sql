@@ -26,6 +26,7 @@ DECLARE
   v_result jsonb;
   v_message text;
   v_count integer;
+  v_metadata_count integer;
   v_audit jsonb;
 BEGIN
   SELECT id
@@ -272,6 +273,53 @@ BEGIN
 
   INSERT INTO pg_temp.ehos_evidence_dependency_probe
   VALUES('DEPENDENCY_REPLAY_IDEMPOTENT','PASS',v_result::text);
+
+  SELECT count(*)
+    INTO v_metadata_count
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+  WHERE n.nspname='private'
+    AND (
+      (p.proname='ehos_add_evidence_internal'
+       AND p.oid::regprocedure::text='private.ehos_add_evidence_internal(uuid,text,text,text,text)'
+       AND p.proargnames=ARRAY['p_task_id','p_evidence_type','p_description','p_source_uri','p_sha256_hex']::text[])
+      OR
+      (p.proname='ehos_add_task_dependency_internal'
+       AND p.oid::regprocedure::text='private.ehos_add_task_dependency_internal(uuid,uuid)'
+       AND p.proargnames=ARRAY['p_task_id','p_depends_on_task_id']::text[])
+    )
+    AND p.prorettype='jsonb'::regtype
+    AND p.proowner='postgres'::regrole
+    AND p.prosecdef=true
+    AND p.proconfig @> ARRAY['search_path=""']::text[]
+    AND p.provolatile='v'
+    AND p.proisstrict=false
+    AND p.proleakproof=false
+    AND p.proparallel='u'
+    AND p.procost=100
+    AND p.prorows=0
+    AND p.pronargdefaults=0
+    AND has_function_privilege('authenticated',p.oid,'EXECUTE')
+    AND NOT has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_catalog.aclexplode(
+        coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))
+      ) acl
+      WHERE acl.grantee=0
+        AND acl.privilege_type='EXECUTE'
+    );
+
+  IF v_metadata_count<>2 THEN
+    RAISE EXCEPTION 'PROBE_FUNCTION_METADATA_OR_EXECUTE_PRIVILEGES_NOT_PRESERVED: %',v_metadata_count;
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES(
+    'FUNCTION_METADATA_AND_EXECUTE_PRIVILEGES_PRESERVED',
+    'PASS',
+    'Both signatures, argument names, JSONB return type, owner, SECURITY DEFINER, empty search_path, execution attributes, and authenticated-only EXECUTE ACL match the established contract'
+  );
 
   SELECT private.ehos_verify_audit_chain_internal()
     INTO v_audit;
