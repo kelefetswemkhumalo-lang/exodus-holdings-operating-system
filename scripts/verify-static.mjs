@@ -687,7 +687,12 @@ check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles
   assert.match(specialistRpcRevocationMigration, /REVOKE EXECUTE ON FUNCTION public\.ehos_get_specialist_operating_standard\(\)\s+FROM PUBLIC, anon, authenticated/i);
   assert.doesNotMatch(specialistRpcRevocationMigration, /GRANT\s+EXECUTE/i);
   assert.doesNotMatch(html, /ehos_get_specialist_operating_standard/);
-  assert.match(specialistRpcRemediationDoc, /All six active Supabase Edge Functions were enumerated and their deployed source inspected/i);
+  assert.match(specialistRpcRemediationDoc, /All six Supabase Edge Function deployments marked `ACTIVE` were enumerated/i);
+  for (const functionSlug of ["ehos-founder-invite-once", "ehos-tenant-isolation-tests", "ehos-quickcheck", "ehos-app", "ehos-acceptance-tests", "ehos-console"]) {
+    assert.ok(specialistRpcRemediationDoc.includes("`" + functionSlug + "`"), "Missing deployed Edge Function inventory entry: " + functionSlug);
+  }
+  assert.match(specialistRpcRemediationDoc, /public minimal health diagnostic only/i);
+  assert.match(specialistRpcRemediationDoc, /inert HTTP 410/i);
   assert.match(specialistRpcRemediationDoc, /Database routine definitions, views and RLS policy expressions were searched/i);
   assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
   assert.match(specialistRpcRemediationDoc, /no migration was applied/i);
