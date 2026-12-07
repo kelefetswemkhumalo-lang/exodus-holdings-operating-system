@@ -1943,6 +1943,34 @@ function explainAuthError(error) {
   return msg;
 }
 
+function isExpiredAccessTokenError(error) {
+  const code=String(error?.code||error?.error_code||"").toLowerCase();
+  const message=String(error?.message||error?.error_description||"").toLowerCase();
+  return (code==="bad_jwt"&&message.includes("expired"))||message.includes("token is expired");
+}
+
+async function verifySessionIdentityWithRefresh(session) {
+  let activeSession=session;
+  const {data:currentData,error:currentError}=await supabase.auth.getSession();
+  if(currentError)throw currentError;
+  if(currentData?.session?.access_token)activeSession=currentData.session;
+
+  let {data:userData,error:userError}=await supabase.auth.getUser(activeSession.access_token);
+  if(userError&&isExpiredAccessTokenError(userError)) {
+    // Only refresh the token held by the SDK's current session. Never fall back
+    // to a stale event/session argument after the active account has changed.
+    const refreshToken=activeSession.refresh_token;
+    if(!refreshToken)throw userError;
+    const {data:refreshData,error:refreshError}=await supabase.auth.refreshSession({refresh_token:refreshToken});
+    if(refreshError)throw refreshError;
+    if(!refreshData?.session?.access_token)throw new Error("Session refresh did not return a usable access token.");
+    activeSession=refreshData.session;
+    ({data:userData,error:userError}=await supabase.auth.getUser(activeSession.access_token));
+  }
+  if(userError)throw userError;
+  return {session:activeSession,user:userData?.user||null};
+}
+
 async function migrateLegacySession() {
   // Earlier gateway builds used two standalone localStorage keys.
   // Convert them once into the SDK's managed session store, then erase the legacy copies.
@@ -2088,9 +2116,9 @@ async function renderSession(session) {
       show("authPanel", true);
       return;
     }
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
-    const user = userData && userData.user;
+    const verifiedSession=await verifySessionIdentityWithRefresh(session);
+    session=verifiedSession.session;
+    const user=verifiedSession.user;
     founderUserId = user?.id || null;
     if (!user || !user.email) {
       await supabase.auth.signOut({ scope: "local" });
