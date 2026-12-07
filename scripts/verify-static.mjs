@@ -69,6 +69,17 @@ const check = (name, fn) => {
   }
 };
 
+const checkAsync = async (name, fn) => {
+  try {
+    await fn();
+    passed += 1;
+    process.stdout.write("PASS  " + name + "\n");
+  } catch (error) {
+    failures.push({ name, message: error.message });
+    process.stdout.write("FAIL  " + name + " — " + error.message + "\n");
+  }
+};
+
 check("HTML document and viewport metadata", () => {
   assert.match(html, /^<!doctype html>/i);
   assert.match(html, /<meta name="viewport"/i);
@@ -115,6 +126,17 @@ check("Founder identity, Exodus membership and AAL2 are jointly enforced", () =>
   assert.match(html, /founderMembershipVerified/);
   assert.match(html, /show\("workspacePanel",\s*founderMembershipVerified\)/);
   assert.match(html, /founderAal\s*!==\s*"aal2"/);
+});
+
+check("Expired access tokens receive one bounded refresh and independent re-verification", () => {
+  assert.match(html, /function isExpiredAccessTokenError\(error\)/);
+  assert.match(html, /code==="bad_jwt"&&message\.includes\("expired"\)/);
+  assert.match(html, /if\(userError&&isExpiredAccessTokenError\(userError\)\)/);
+  assert.match(html, /await supabase\.auth\.refreshSession\(\{refresh_token:refreshToken\}\)/);
+  assert.match(html, /await supabase\.auth\.getUser\(activeSession\.access_token\)/);
+  assert.match(html, /const refreshToken=activeSession\.refresh_token;/);
+  assert.match(html, /session=verifiedSession\.session/);
+  assert.match(html, /if\(userError\)throw userError/);
 });
 
 check("AAL claim is normalized to lowercase Supabase value", () => {
@@ -671,6 +693,126 @@ check("Visible execution posture remains fail-closed and R0", () => {
   assert.match(html, /Incremental operating budget/);
   assert.match(html, /PAUSED/);
   assert.match(html, /R0/);
+});
+
+await checkAsync("Expired-session recovery passes current-session, expiry, 403, stale-token and refresh-failure cases", async () => {
+  const helperStart = html.indexOf("function isExpiredAccessTokenError(error)");
+  const helperEnd = html.indexOf("\\nasync function migrateLegacySession()", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "Session-recovery helper boundaries must exist");
+  const helperSource = html.slice(helperStart, helperEnd);
+  const helperScript = new Script(helperSource + "\\nverifySessionIdentityWithRefresh");
+
+  const makeHarness = ({
+    argumentSession = { access_token: "argument.jwt", refresh_token: "argument-refresh" },
+    currentSession = argumentSession,
+    getSessionError = null,
+    getUserErrors = {},
+    refreshError = null,
+    refreshedSession = { access_token: "fresh.jwt", refresh_token: "fresh-refresh" }
+  } = {}) => {
+    const calls = { getSession: 0, getUser: [], refreshSession: 0, refreshTokens: [] };
+    const supabase = {
+      auth: {
+        getSession: async () => {
+          calls.getSession += 1;
+          return { data: { session: currentSession }, error: getSessionError };
+        },
+        getUser: async (jwt) => {
+          calls.getUser.push(jwt);
+          const error = getUserErrors[jwt] || null;
+          return error
+            ? { data: { user: null }, error }
+            : { data: { user: { id: "synthetic-user", email: "synthetic@example.invalid" } }, error: null };
+        },
+        refreshSession: async ({ refresh_token }) => {
+          calls.refreshSession += 1;
+          calls.refreshTokens.push(refresh_token);
+          return {
+            data: { session: refreshError ? null : refreshedSession },
+            error: refreshError
+          };
+        }
+      }
+    };
+    const verify = helperScript.runInNewContext({ supabase });
+    return { calls, verify };
+  };
+
+  const validSession = { access_token: "valid.jwt", refresh_token: "valid-refresh" };
+  const valid = makeHarness({ argumentSession: validSession });
+  const validResult = await valid.verify(validSession);
+  assert.equal(validResult.user.id, "synthetic-user");
+  assert.equal(validResult.session.access_token, "valid.jwt");
+  assert.equal(valid.calls.refreshSession, 0);
+  assert.deepEqual(valid.calls.getUser, ["valid.jwt"]);
+
+  const oldSession = { access_token: "old.jwt", refresh_token: "stale-refresh" };
+  const activeExpiredSession = { access_token: "expired-current.jwt", refresh_token: "current-refresh" };
+  const expired = makeHarness({
+    argumentSession: oldSession,
+    currentSession: activeExpiredSession,
+    getUserErrors: {
+      "expired-current.jwt": { code: "bad_jwt", message: "token has invalid claims: token is expired" }
+    }
+  });
+  const expiredResult = await expired.verify(oldSession);
+  assert.equal(expiredResult.session.access_token, "fresh.jwt");
+  assert.equal(expired.calls.refreshSession, 1);
+  assert.deepEqual(expired.calls.refreshTokens, ["current-refresh"]);
+  assert.deepEqual(expired.calls.getUser, ["expired-current.jwt", "fresh.jwt"]);
+
+  const forbiddenSession = { access_token: "forbidden.jwt", refresh_token: "refresh" };
+  const forbidden = makeHarness({
+    argumentSession: forbiddenSession,
+    getUserErrors: {
+      "forbidden.jwt": { code: "mfa_required", status: 403, message: "AAL2 required" }
+    }
+  });
+  await assert.rejects(() => forbidden.verify(forbiddenSession), error => error.message === "AAL2 required");
+  assert.equal(forbidden.calls.refreshSession, 0);
+  assert.deepEqual(forbidden.calls.getUser, ["forbidden.jwt"]);
+
+  const noCurrentRefresh = makeHarness({
+    argumentSession: oldSession,
+    currentSession: { access_token: "expired-current.jwt", refresh_token: null },
+    getUserErrors: {
+      "expired-current.jwt": { code: "bad_jwt", message: "token is expired" }
+    }
+  });
+  await assert.rejects(() => noCurrentRefresh.verify(oldSession), error => error.message === "token is expired");
+  assert.equal(noCurrentRefresh.calls.refreshSession, 0);
+  assert.deepEqual(noCurrentRefresh.calls.getUser, ["expired-current.jwt"]);
+
+  const refreshFailureSession = { access_token: "expired.jwt", refresh_token: "refresh" };
+  const refreshFailure = makeHarness({
+    argumentSession: refreshFailureSession,
+    getUserErrors: {
+      "expired.jwt": { code: "bad_jwt", message: "token is expired" }
+    },
+    refreshError: { code: "refresh_token_reuse", message: "refresh token already used" }
+  });
+  await assert.rejects(() => refreshFailure.verify(refreshFailureSession), error => error.message === "refresh token already used");
+  assert.equal(refreshFailure.calls.refreshSession, 1);
+  assert.deepEqual(refreshFailure.calls.getUser, ["expired.jwt"]);
+
+  const rejectedRefresh = makeHarness({
+    argumentSession: refreshFailureSession,
+    getUserErrors: {
+      "expired.jwt": { code: "bad_jwt", message: "token is expired" },
+      "fresh.jwt": { code: "user_banned", status: 403, message: "User banned" }
+    }
+  });
+  await assert.rejects(() => rejectedRefresh.verify(refreshFailureSession), error => error.message === "User banned");
+  assert.equal(rejectedRefresh.calls.refreshSession, 1);
+  assert.deepEqual(rejectedRefresh.calls.getUser, ["expired.jwt", "fresh.jwt"]);
+
+  const sessionReadFailure = makeHarness({
+    argumentSession: validSession,
+    getSessionError: { message: "session store unavailable" }
+  });
+  await assert.rejects(() => sessionReadFailure.verify(validSession), error => error.message === "session store unavailable");
+  assert.deepEqual(sessionReadFailure.calls.getUser, []);
+  assert.equal(sessionReadFailure.calls.refreshSession, 0);
 });
 
 if (failures.length) {
