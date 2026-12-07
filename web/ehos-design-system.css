@@ -14,6 +14,7 @@
   --ehos-muted-soft: #657184;
   --ehos-line: #e1e6ec;
   --ehos-line-strong: #cbd3dc;
+  --ehos-control-border: #8793a3;
   --ehos-navy: #122139;
   --ehos-navy-raised: #1a2d48;
   --ehos-navy-soft: #243a59;
@@ -165,7 +166,7 @@ input,
 select,
 textarea {
   max-width: 100%;
-  border: 1px solid var(--ehos-line-strong);
+  border: 1px solid var(--ehos-control-border);
   border-radius: 10px;
   background: #fff;
   color: var(--ehos-ink);
@@ -222,13 +223,13 @@ button:active:not(:disabled) {
 }
 
 button.secondary {
-  border-color: var(--ehos-line-strong);
+  border-color: var(--ehos-control-border);
   background: #fff;
   color: var(--ehos-navy);
 }
 
 button.secondary:hover:not(:disabled) {
-  border-color: #aab6c4;
+  border-color: var(--ehos-control-border);
   background: #f4f6f8;
 }
 
@@ -627,7 +628,7 @@ pre {
 .dash-task-actions textarea,
 .dash-manual-panel textarea,
 .dash-manual-panel input {
-  border-color: var(--ehos-line-strong);
+  border-color: var(--ehos-control-border);
   border-radius: 9px;
   background: #fff;
   color: var(--ehos-ink);
