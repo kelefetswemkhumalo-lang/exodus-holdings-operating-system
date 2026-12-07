@@ -57,3 +57,14 @@ Do not apply the migration to production until:
 - the release candidate receives the required review and founder approval.
 
 Production posture remains unchanged. All execution controls remain fail-closed and all formal release gates remain PENDING.
+
+## Read-only ACL source audit — 7 December 2026
+The live database was re-queried at table, ACL-grantee and default-privilege level:
+
+- EHOS public tables: **33**, all owned by `postgres`; unexpected owners: **0**.
+- Effective `service_role` CRUD: **0/33** for SELECT, INSERT, UPDATE and DELETE.
+- Effective elevated privileges: **TRUNCATE 33/33; REFERENCES 33/33; TRIGGER 33/33; MAINTAIN 33/33**.
+- `aclexplode(relacl)` confirms these four grants are direct ACL entries for `service_role` on all 33 tables, not merely inherited from another application role.
+- `postgres` has **0** matching global table default privileges for `service_role`, and **4** matching schema-specific default entries in `public` (one for each elevated privilege).
+
+These observations support the proposed narrow table-level and schema-specific `ALTER DEFAULT PRIVILEGES ... REVOKE` statements. They do not prove the post-migration state or future-table probe; the isolated PostgreSQL 17 migration and rollback regression remains required. No production ACL or default privilege was changed.
