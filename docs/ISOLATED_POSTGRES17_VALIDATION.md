@@ -32,15 +32,16 @@ The runner:
 3. Validates the local Supabase configuration.
 4. Executes node scripts/verify-static.mjs against the 58-migration PR #4 archive.
 5. Starts the local stack and confirms the database URL resolves to loopback.
-6. Captures Auth users, memberships, tasks, dependencies, evidence, task events, audit events, Chief of Staff plans, approval requests, agent runs and artifacts, the audit-chain head, and a system-control digest.
-7. Temporarily copies both pending security migrations into supabase/migrations, then runs local-default supabase db reset --no-seed. The expected migration count during security tests is 60: 58 baseline migrations plus two proposed changes.
-8. Asserts PostgreSQL 17, both proposed migrations, baseline fixtures, PR #5 MFA function metadata and all three Chief of Staff helper/wrapper privilege boundaries.
-9. Executes the PR #5 evidence/dependency MFA regression and verifies that its transaction leaves no fixture, control or audit changes.
-10. Executes the Chief of Staff public-wrapper/private-helper regression. AAL1 calls must reach each internal MFA guard; AAL2 calls must reach each internal input-validation guard; authenticated-only ACL boundaries must be preserved.
-11. Compares the full database state snapshot after each rollback-only regression.
-12. Removes both staged security migrations and resets the local project to the exact 58-migration PR #4 baseline.
+6. Performs a clean local-default supabase db reset --no-seed to establish the exact 58-migration PR #4 baseline; runs assert-pr4-local-baseline.sql before taking any state snapshot.
+7. Captures Auth users, memberships, tasks, dependencies, evidence, task events, audit events, Chief of Staff plans, approval requests, agent runs and artifacts, the audit-chain head, and a system-control digest from that verified baseline.
+8. Temporarily copies both pending security migrations into supabase/migrations, then runs local-default supabase db reset --no-seed. The expected migration count during security tests is 60: 58 baseline migrations plus two proposed changes.
+9. Asserts PostgreSQL 17, both proposed migrations, baseline fixtures, PR #5 MFA function metadata and all three Chief of Staff helper/wrapper privilege boundaries.
+10. Executes the PR #5 evidence/dependency MFA regression and verifies that its transaction leaves no fixture, control or audit changes.
+11. Executes the Chief of Staff public-wrapper/private-helper regression. AAL1 calls must reach each internal MFA guard; AAL2 calls must reach each internal input-validation guard; authenticated-only ACL boundaries must be preserved.
+12. Compares the full database state snapshot after each rollback-only regression.
+13. Removes both staged security migrations and resets the local project to the exact 58-migration PR #4 baseline.
 
-The runner does not invoke supabase link, supabase db push, a --remote target, hosted connection strings or production migration commands. Current Supabase CLI documentation says db reset works on the local database by default, requires the local development stack and applies all local migrations. Remote reset requires the explicit --remote option. This runner omits it and separately validates a loopback DB URL before issuing SQL.
+The runner does not invoke supabase link, supabase db push, a --remote target, hosted connection strings or production migration commands. The first reset intentionally discards any prior data in this dedicated local project so the snapshot always starts from a reproducible 58-migration state. Current Supabase CLI documentation says db reset works on the local database by default, requires the local development stack and applies all local migrations. Remote reset requires the explicit --remote option. This runner omits it and separately validates a loopback DB URL before issuing SQL.
 
 ## Expected evidence
 
