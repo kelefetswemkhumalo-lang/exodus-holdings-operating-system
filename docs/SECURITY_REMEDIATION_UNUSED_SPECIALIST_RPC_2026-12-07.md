@@ -38,7 +38,7 @@ The repository verifier now adds regression checks for all six entrypoints: no r
 - Database routine definitions, views and RLS policy expressions were searched for RPC references; no caller beyond the function itself was found. The `pg_depend` review found only the function's own language/schema dependencies.
 - No matching PostgREST log entry appeared in the available recent log window.
 - The Founder Gateway source and repository code search show no application caller.
-- The private backing table has FORCE RLS enabled. A live `has_table_privilege` check across `anon`, `authenticated`, `service_role` and `authenticator` for SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17's MAINTAIN privilege returned false for all 32 role/privilege pairs (four roles × eight privileges).
+- The private backing table has FORCE RLS enabled. A live `has_table_privilege` check across `anon`, `authenticated`, `service_role` and `authenticator` for SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17's MAINTAIN privilege returned false for all 32 role/privilege pairs (four roles × eight privileges). The PostgreSQL 17 `has_table_privilege` function documents MAINTAIN as an allowed table-privilege argument, so it is included rather than relying on the seven-privilege list used by older PostgreSQL versions (PostgreSQL Global Development Group, n.d.).
 - During the 7 December review, the 58 applied migration source files were fetched from this branch in four batches and each file's character count was compared with its deployed-state manifest row: **58/58 matched, zero mismatches**. The separate proposed migration is the 59th versioned SQL file and is not included in the production ledger total.
 - Effective function-privilege checks show `authenticated`, `postgres` and `supabase_admin` can currently execute the routine; `anon`, `authenticator` and `service_role` cannot. `supabase_admin` is a superuser and `postgres` owns the function. `authenticator` is a member of `authenticated` with `SET ROLE` enabled and `INHERIT` disabled, so the post-migration assertion explicitly verifies that the switched-to `authenticated` role has lost EXECUTE.
 
@@ -60,3 +60,9 @@ The data and SQL function remain available for a future versioned design. Re-exp
 6. Review and approve the migration before applying it to production.
 
 **Production disposition:** no migration was applied; no production ACL, data, release gate, control or deployment was changed. The existing R0 policy remains in force.
+
+## References
+
+PostgreSQL Global Development Group (n.d.) *PostgreSQL 17: System Information Functions and Operators*. Available at: https://www.postgresql.org/docs/17/functions-info.html (Accessed: 7 December 2026).
+
+PostgreSQL Global Development Group (n.d.) *PostgreSQL 17: Privileges*. Available at: https://www.postgresql.org/docs/17/ddl-priv.html (Accessed: 7 December 2026).
