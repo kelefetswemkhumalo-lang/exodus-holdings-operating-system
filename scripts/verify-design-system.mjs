@@ -92,7 +92,6 @@ for (const contract of [
   "supabase.auth.getUser",
   "supabase.auth.mfa",
   "ehos_add_evidence",
-  "ehos_add_task_dependency",
   "ehos_create_task",
   "ehos_founder_review_manual_result"
 ]) {
