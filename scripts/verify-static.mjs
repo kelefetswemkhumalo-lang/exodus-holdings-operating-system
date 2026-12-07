@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditHeadHardeningMigration, quickcheckRefreshMigration, taskTransitionMfaMigration, taskTransitionReasonMigration, specialistStandardMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -43,7 +43,12 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206153901_ehos_guard_chief_of_staff_release_with_all_manual_lane_switches_v1.sql"),
   read("../supabase/migrations/20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"),
   read("../supabase/migrations/20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"),
-  read("../supabase/migrations/20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql")
+  read("../supabase/migrations/20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"),
+  read("../supabase/migrations/20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"),
+  read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"),
+  read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
+  read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
+  read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -533,7 +538,7 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 53, "Expected exactly 53 applied production migration files");
+  assert.equal(migrationNames.length, 58, "Expected exactly 58 applied production migration files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -567,11 +572,57 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"));
   assert.ok(migrationNames.includes("20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"));
   assert.ok(migrationNames.includes("20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"));
-  assert.match(deployedState, /53\/53 exact/);
-  assert.match(deployedState, /617,540/);
+  assert.ok(migrationNames.includes("20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"));
+  assert.ok(migrationNames.includes("20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"));
+  assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
+  assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
+  assert.ok(migrationNames.includes("20261206180707_ehos_protect_specialist_operating_standard_v1.sql"));
+  assert.match(deployedState, /58\/58 exact/);
+  assert.match(deployedState, /685,864/);
   assert.match(deployedState, /33 EHOS public tables/);
   assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
   assert.match(deployedState, /33 SELECT RLS policies/);
+});
+
+check("Latest audit-chain and Chief of Staff foreign-key hardening is archived", () => {
+  assert.match(auditHeadHardeningMigration, /ALTER TABLE private\.ehos_audit_chain_head\s+ENABLE ROW LEVEL SECURITY/i);
+  assert.match(auditHeadHardeningMigration, /ALTER TABLE private\.ehos_audit_chain_head\s+FORCE ROW LEVEL SECURITY/i);
+  for (const indexName of [
+    "ehos_chief_of_staff_plans_accepted_by_idx",
+    "ehos_chief_of_staff_plans_approval_request_id_idx",
+    "ehos_chief_of_staff_plans_company_parent_run_idx",
+    "ehos_chief_of_staff_plans_company_parent_task_idx",
+    "ehos_chief_of_staff_plans_synthesis_task_id_idx"
+  ]) assert.ok(auditHeadHardeningMigration.includes(indexName), "Missing index " + indexName);
+});
+
+check("Foundation quickcheck uses the five-entity and fifteen-role baseline", () => {
+  assert.match(quickcheckRefreshMigration, /v_expected integer := 33/);
+  assert.match(quickcheckRefreshMigration, /'aura','OPERATING_VENTURE'/);
+  assert.match(quickcheckRefreshMigration, /'chief-of-staff'/);
+  assert.match(quickcheckRefreshMigration, /'audit_head_rls'/);
+  assert.match(quickcheckRefreshMigration, /v_audit_head_rls/);
+});
+
+check("Generic task transitions require configured AAL2 and a meaningful reason", () => {
+  assert.match(taskTransitionMfaMigration, /require_mfa_for_governance/);
+  assert.match(taskTransitionMfaMigration, /private\.ehos_mfa_satisfied\(\)/);
+  assert.match(taskTransitionMfaMigration, /MFA_AAL2_REQUIRED/);
+  assert.match(taskTransitionReasonMigration, /length\(btrim\(p_reason\)\)\s*<\s*5/);
+  assert.match(taskTransitionReasonMigration, /length\(p_reason\)\s*>\s*1000/);
+  assert.match(taskTransitionReasonMigration, /'reason',btrim\(p_reason\)/);
+});
+
+check("Specialist operating standard is private and founder-AAL2 guarded", () => {
+  assert.match(specialistStandardMigration, /CREATE TABLE IF NOT EXISTS private\.ehos_specialist_operating_standards/i);
+  assert.match(specialistStandardMigration, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(specialistStandardMigration, /FORCE ROW LEVEL SECURITY/i);
+  assert.match(specialistStandardMigration, /REVOKE ALL ON TABLE private\.ehos_specialist_operating_standards\s+FROM PUBLIC, anon, authenticated, service_role/i);
+  assert.match(specialistStandardMigration, /CREATE OR REPLACE FUNCTION public\.ehos_get_specialist_operating_standard/i);
+  assert.match(specialistStandardMigration, /SECURITY DEFINER/i);
+  assert.match(specialistStandardMigration, /SET search_path TO ''/i);
+  assert.match(specialistStandardMigration, /auth\.uid\(\) IS NULL OR NOT private\.ehos_is_group_founder\(\)/i);
+  assert.match(specialistStandardMigration, /NOT private\.ehos_mfa_satisfied\(\)/i);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {

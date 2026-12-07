@@ -1,12 +1,12 @@
 # EHOS deployed Supabase state
 
 **Project:** `hcbavldplxzeetmvtymh`  
-**Checked:** 6 December 2026  
+**Checked:** 7 December 2026  
 **Status:** Active commissioning environment; operational release HOLD.
 
 ## Applied migration archive
 
-All 53 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 58 applied migrations are committed under `supabase/migrations/` on the reconciliation branch. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -63,9 +63,24 @@ All 53 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 51 | 20261206153959 | `ehos_acceptance_chief_of_staff_plan_dependency_release_v1` | 36,923 |
 | 52 | 20261206154032 | `ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1` | 14,387 |
 | 53 | 20261206154227 | `ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1` | 14,437 |
-| **Total** | **53 migrations** | **53/53 exact** | **617,540** |
+| 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
+| 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
+| 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
+| 57 | 20261206175610 | `ehos_require_reason_for_task_transitions_v1` | 2,362 |
+| 58 | 20261206180707 | `ehos_protect_specialist_operating_standard_v1` | 51,619 |
+| **Total** | **58 migrations** | **58/58 exact** | **685,864** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
+
+## Latest live migration changes recovered on 7 December 2026
+
+- `20261206162236`: enabled and forced RLS on the audit-chain head; added indexes for Chief of Staff plan foreign keys.
+- `20261206162313`: refreshed quickcheck expectations for 33 public EHOS tables, five entity records and 15 roles, including audit-head RLS.
+- `20261206174805`: enforced AAL2 for generic task transitions when governance MFA is required.
+- `20261206175610`: required a 5–1,000 character reason for each generic task transition and records the trimmed reason in the audit event.
+- `20261206180707`: stored the versioned specialist operating standard in a locked private table and exposed it only through a founder- and AAL2-guarded function.
+
+The five SQL files above were recovered from the already-applied migration ledger into this source branch. They must not be replayed against the live project.
 
 ## Live Edge Functions
 
@@ -104,6 +119,8 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 | Control | Live value |
 |---|---|
 | global_pause | true |
+| task_intake_enabled | false |
+| manual_execution_enabled | false |
 | integration_pause | true |
 | ai_execution_enabled | false |
 | require_mfa_for_governance | true |
@@ -122,7 +139,8 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 ## Open risks
 
 - Supabase security advisor warning: leaked-password protection disabled. EHOS remains passwordless-only; no paid upgrade is authorised.
-- Supabase RLS advisor flags `private.ehos_audit_chain_head` because RLS is disabled. Direct catalogue checks found no anon/authenticated SELECT or DML table privileges, but private-schema API exposure is not confirmed. RLS was not automatically enabled pending review of the audit-chain function path and a policy design.
+- Supabase advisor reports no-policy warnings for two private-schema tables: `private.ehos_audit_chain_head` and `private.ehos_specialist_operating_standards`. Both now have RLS enabled and FORCE RLS; direct privileges are revoked from API roles and the `private` schema is not exposed through PostgREST. Retain this as a documented private-schema exception and recheck after clean replay.
+- Supabase advisor flags `public.ehos_get_specialist_operating_standard()` because `authenticated` can execute a `SECURITY DEFINER` function. The deployed function uses an empty `search_path`, rejects null/non-founder identities, requires AAL2, and only reads the private operating-standard payload. This appears to be an intentional founder-only interface, not an unguarded execution path; independent review of every SECURITY DEFINER/RPC remains a release gate.
 - Clean migration replay in an isolated disposable database not performed.
 - Backup script not executed; no backup artifact exists; restore drill not performed.
 - `pg_cron` and `pg_net` are absent; watchdog/stale-run scheduling is not active.
@@ -143,7 +161,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 28 migrations applied after the original 25 bring the archive to 53/53 exact sources and 617,540 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 33 migrations applied after the original 25 bring the archive to 58/58 exact sources and 685,864 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 

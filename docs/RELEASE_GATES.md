@@ -1,17 +1,17 @@
 # EHOS release gates — current state
 
-**Last reconciled:** 6 December 2026  
-**Disposition:** Commissioning HOLD. Founder authentication, protected acceptance and the tested AION/PHUNGA Data API tenant-isolation scope pass. The governed command workspace is deployed; operational release remains blocked.
+**Last reconciled:** 7 December 2026  
+**Disposition:** Commissioning HOLD. Founder identity/TOTP/AAL2 and the named AION/PHUNGA Data API SELECT-isolation scope are evidenced. Five late applied migrations have been restored to the source-reconciliation branch; merge, verifier execution and clean-database replay remain outstanding. Operational release remains blocked.
 
 | Gate | Current state | Evidence / boundary |
 |---|---|---|
-| G01 Source archive | PASS | 19/19 applied migrations exact-match production ledger; 160,675 SQL characters |
+| G01 Source archive | PROVISIONAL — RECONCILIATION BRANCH | 58/58 SQL payloads recovered against the live ledger; 685,864 SQL characters. Branch is not yet merged and the verifier has not been executed on a checked-out tree. |
 | G02 Founder authentication | PASS | Confirmed founder identity, active Exodus membership, verified TOTP and AAL2 session |
 | G03 Protected workflow acceptance | PASS — EARLIER REAL SESSION | Genuine founder browser JWT; Edge Function and DB RPC HTTP 200; earlier 11/11 assertions; rollback-only |
 | G04 Tenant isolation — tested scope | PASS | Real Auth-issued AION/PHUNGA JWTs through Data API; all 11 assertions true; cleanup complete; audit count unchanged |
 | G05 Temporary probe retirement | PASS | UI runner removed; tenant probe v8 JWT-required inert 410; temporary service-role grants revoked; lock RPCs/table dropped |
-| G06 Database foundation | PASS — DIAGNOSTIC | 31/31 EHOS tables RLS and FORCE RLS; 31 policies; direct client DML denied; quickcheck `ok=true` |
-| G07 Chief of Staff command workspace | PASS — GOVERNED FIRST RELEASE | Five authenticated views; 11 RLS-scoped SELECT sources; six named RPC workflow surfaces; no direct table DML |
+| G06 Database foundation | PASS — DIAGNOSTIC | 33/33 EHOS public tables RLS and FORCE RLS; 33 SELECT policies recorded; direct client DML denied; latest quickcheck expectations include 33 tables and the five-entity/15-role baseline. |
+| G07 Chief of Staff command workspace | PASS — GOVERNED FIRST RELEASE | Five authenticated views; 14 RLS-scoped SELECT sources; 17 named RPC workflow routes; no direct table DML |
 | G08 Task intake | INTEGRATED — HELD | `ehos_create_task`; cryptographic idempotency; frozen exact payload after ambiguous transport; AAL2/entity/agent checks; live global/integration pauses block creation |
 | G09 Task lifecycle and founder submission | INTEGRATED — NOT EXERCISED ON LIVE BUSINESS DATA | FSM-specific transition menu and reason; founder review uses `ehos_submit_for_founder`; row lock + unique pending-request index; 12/12 synthetic rollback acceptance assertions passed |
 | G10 Evidence lifecycle | INTEGRATED — NOT EXERCISED | `ehos_add_evidence` and `ehos_verify_evidence`; HTTPS/SHA validation and independent-review UI; zero open tasks/evidence |
@@ -28,7 +28,7 @@
 
 ## Current live operating state
 
-- Companies: 4; agent-role definitions: 14.
+- Companies: 5 (four operating entities and one Future Ventures template); role definitions: 15 (14 specialists plus group Chief of Staff).
 - Tasks: 0; approvals: 0; evidence: 0; exceptions: 0; agent runs: 0.
 - Formal database release-gate rows: 10, all PENDING.
 - Global pause: ON.
@@ -48,7 +48,13 @@ The task, evidence and approval UIs invoke existing or hardened database RPCs. N
 
 The 12/12 acceptance result was executed in a rollback-only database test harness with a simulated founder claim context. It proves the tested function path and rollback assertions; it is not a fresh real-browser JWT acceptance run. The earlier genuine founder browser acceptance was 11/11.
 
-The database's formal release-gate register is separate from this GitHub evidence matrix. Its 10 rows remain PENDING; no GitHub commit or UI action silently promotes them.
+The database's formal release-gate register is separate from this GitHub evidence matrix. Its 10 rows remain PENDING; no GitHub commit, reconciliation branch, or UI action silently promotes them. The five late migration payloads are source archives only; clean replay and complete regression execution remain outstanding.
+
+## 7 December source-reconciliation note
+
+The live Supabase migration ledger contains 58 migrations (685,864 SQL characters). The main-branch source archive contained 53. The `reconcile/live-migrations-2026-12-07` branch recovers the five SQL payloads applied on 6 December after the last committed source snapshot. The recovered SQL was read directly from `supabase_migrations.schema_migrations.statements[1]` and is not a new deployment. The static verifier now asserts the 58-file inventory and the additional audit-head, quickcheck, task-transition and specialist-standard controls. The script still requires execution in a checked-out Node.js 22 environment.
+
+The current Supabase advisor also reports a `SECURITY DEFINER` warning for `public.ehos_get_specialist_operating_standard()`. The function has an empty search path and enforces both active group-founder authority and AAL2 before reading its private source row. Keep this as a documented, narrow exception pending an independent routine-by-routine security review; do not blanket revoke or expand it.
 
 ## Design item requiring resolution
 
