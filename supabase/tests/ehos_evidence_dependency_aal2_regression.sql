@@ -2,6 +2,7 @@
 -- A synthetic Auth user and founder membership are created inside this transaction.
 -- Transaction-local founder/AAL claims are used for database-function testing.
 -- This is NOT a signed-JWT, PostgREST, browser, concurrency, or penetration test.
+-- Requires an administrative SQL connection with access to auth.users.
 -- Run only in a disposable or explicitly rollback-only database transaction.
 -- Never replace the final ROLLBACK with COMMIT.
 
