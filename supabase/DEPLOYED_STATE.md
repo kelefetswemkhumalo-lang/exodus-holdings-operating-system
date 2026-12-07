@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 53 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 58 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -63,7 +63,12 @@ All 53 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 51 | 20261206153959 | `ehos_acceptance_chief_of_staff_plan_dependency_release_v1` | 36,923 |
 | 52 | 20261206154032 | `ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1` | 14,387 |
 | 53 | 20261206154227 | `ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1` | 14,437 |
-| **Total** | **53 migrations** | **53/53 exact** | **617,540** |
+| 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
+| 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
+| 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
+| 57 | 20261206175610 | `ehos_require_reason_for_task_transitions_v1` | 2,362 |
+| 58 | 20261206180707 | `ehos_protect_specialist_operating_standard_v1` | 51,619 |
+| **Total** | **58 migrations** | **58/58 exact** | **685,864** |
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
@@ -93,7 +98,9 @@ The temporary tenant-probe code was retired after its successful run. Its servic
 - Founder identity confirmed; active Exodus founder membership; verified TOTP; AAL2 session.
 - Audit table: two persistent records; chain valid and head matches.
 - Post-tenant-test residue: zero temporary test users, memberships, sentinel exceptions and tasks.
-- Database quickcheck: `ok=true`.
+- Database quickcheck: `ok=true`; the detailed owner-side check returns `FOUNDATION_HEALTHY` after refreshing stale 31-table/4-entity/14-role expectations to the current 33-table/five-entity/15-role foundation.
+- All 33 public tables have RLS enabled and FORCE RLS; the private audit-chain head also has RLS enabled and FORCE RLS.
+- Five previously unindexed foreign keys on `ehos_chief_of_staff_plans` now have supporting indexes; the live FK diagnostic reports zero unindexed public foreign keys.
 - Public health RPC: returns only `ok` and `status`; direct SQL smoke test returned `FOUNDATION_HEALTHY`.
 - Detailed quick-check public and private functions: EXECUTE revoked from both `anon` and `authenticated`; database-owner execution retained for the private health calculation.
 - Anonymous execution of detailed `public.ehos_quickcheck()` and `private.ehos_quickcheck_internal()` is revoked. Authenticated founder diagnostic access is retained.
@@ -122,7 +129,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 ## Open risks
 
 - Supabase security advisor warning: leaked-password protection disabled. EHOS remains passwordless-only; no paid upgrade is authorised.
-- Supabase RLS advisor flags `private.ehos_audit_chain_head` because RLS is disabled. Direct catalogue checks found no anon/authenticated SELECT or DML table privileges, but private-schema API exposure is not confirmed. RLS was not automatically enabled pending review of the audit-chain function path and a policy design.
+- The private audit-chain head has RLS enabled and FORCE RLS. It intentionally has no client RLS policy and no direct `anon`/`authenticated` table privileges; the Supabase advisor therefore reports an informational `rls_enabled_no_policy` finding, not an exposed table. Before release, verify in Supabase Dashboard → Settings → API that `private` is absent from the PostgREST Exposed schemas list. The SQL session did not expose the live PostgREST schema configuration, and several narrowly scoped private SECURITY DEFINER helpers have `EXECUTE` grants to `authenticated` for internal wrapper/policy use. Do not add a client policy or revoke those grants without tracing every caller and re-running the acceptance suite.
 - Clean migration replay in an isolated disposable database not performed.
 - Backup script not executed; no backup artifact exists; restore drill not performed.
 - `pg_cron` and `pg_net` are absent; watchdog/stale-run scheduling is not active.
@@ -143,7 +150,7 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 
 ## Public diagnostic hardening — 6 December 2026
 
-The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 28 migrations applied after the original 25 bring the archive to 53/53 exact sources and 617,540 SQL characters. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
+The previous public quick-check returned the full diagnostic payload and the public console displayed it. This was reduced to a minimal health-only contract. The 30 migrations applied after the original 25 bring the archive to 55/55 exact sources and 629,545 SQL characters. The latest two migrations enable and FORCE RLS on the private audit-chain head, add five foreign-key indexes to the Chief of Staff plan table, and refresh the internal health baseline to the current five entities, 15 roles and 33 public tables. `ehos-quickcheck` is live at v4 and `ehos-console` at v6. The public path no longer emits company, user or agent counts, audit-chain detail, diagnostic inventory or pause/AI control values. Both anonymous and authenticated execution of the former detailed quick-check functions is denied; only the database owner retains the diagnostic path for internal health evaluation. The public health wrapper is invoker-security; the minimal health calculation sits in a private-schema helper. The public audit-chain verification RPC is now founder/AAL2-gated; the raw private audit verifier is not executable by either API role. See `docs/PUBLIC_DIAGNOSTICS_HARDENING_2026-12-06.md`.
 
 ## Audit-chain verification access
 
@@ -237,4 +244,37 @@ The protected database acceptance suite was run after the founder-only and plan/
 After the test, persistent business counts remained zero: Chief of Staff plans, tasks, runs, artifacts, approvals and evidence. Five company records and 60 assignment rows remain seeded. Two persistent audit events remain; the audit chain was valid and the acceptance transaction checked 120 audit records. Ten release gates remain PENDING. All live execution controls remain fail-closed: global pause ON, task intake OFF, manual execution OFF, integration pause ON, AI execution OFF, AI-provider execution OFF, customer messaging OFF, finance mutations OFF, governance MFA required and test mode ON.
 
 The Founder Gateway now contains a role-15 plan review form and an approved-plan register with a dependency-ready release action. The task plan is human-prepared through a genuinely free manual interface, then founder-approved. EHOS creates the specialist task graph and synthesis task; it does not invoke a model API, run unattended agents or perform external actions. Specialist tasks and synthesis still use the human-bridged R0 workflow.
+
+
+
+## Specialist operating standard v1.0.0 — 6 December 2026
+
+The source-controlled role playbook is `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`, covering roles 1–15. Its production copy is stored in the private `private.ehos_specialist_operating_standards` table and is not served under the static web root. The authenticated Founder Gateway retrieves it through `public.ehos_get_specialist_operating_standard()`, which enforces active Exodus founder membership and AAL2; the table has RLS and FORCE RLS with no direct SELECT grants to client or service roles; missing or malformed profiles block packet generation. Every packet now carries the universal research and evidence protocol plus the assigned role's mission, expertise, routine, research focus, deliverables, acceptance checks, collaboration contract, escalation triggers and authority boundary. Chief of Staff is specifically required to research material unknowns and compare evidence/options before task decomposition. Two reusable analysis lenses cover strategic capital/competitive intelligence and human systems/executive coaching; they do not add roles or authority.
+
+Capability evolution is proposal-only: role updates require task-linked evidence, measurable benefit, new-risk assessment, acceptance and regression tests, rollback and founder review. No runtime self-modification or privilege expansion is permitted. The native Node 22 static verifier must confirm the profile schema and packet integration before merge; this draft branch has not yet passed a native test run or been deployed.
+
+
+## Functional department and adaptive playbook integration — 6 December 2026
+
+- Added a 15-department taxonomy to `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`, with one primary department per configured role and mandate, standard work, interfaces, outcomes and operating indicators.
+- Manual work packets now display the role's functional department and its operating context. The builder validates that profile department references exist before generating a packet.
+- Chief of Staff is instructed to classify directives as single-department or cross-functional and decompose them into work packages for entity-assigned specialists with explicit ownership and dependencies.
+- No task-level department column or new RPC field was added. The existing version 1.0 plan JSON and database schema remain unchanged. Department adaptation is carried in the source-controlled profile, work packet and task objective/handoff.
+- The static verifier now checks all 15 role-to-department mappings, department definitions and Chief of Staff cross-functional adaptation. This verifier has not yet been executed natively under Node 22.
+
+## Governance transition MFA hardening — 6 December 2026
+
+Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` updates the internal task-transition RPC so that every generic task-state transition requires AAL2 whenever `require_mfa_for_governance` is ON. A missing control row fails closed. Dedicated founder-only paths remain responsible for `WAITING FOR FOUNDER` and `COMPLETED`; the existing task FSM continues to validate legal state transitions and dependencies.
+
+A rollback-free, non-mutating claim test exercised the public transition RPC with a synthetic AAL1 founder claim and confirmed `MFA_AAL2_REQUIRED` before task lookup. A second migration now requires a nonblank 5–1,000 character reason at the database boundary and records the trimmed rationale in the audit payload. Rollback-only claims confirmed null rationale returns `VALID_TRANSITION_REASON_REQUIRED` and a valid rationale reaches `TASK_NOT_FOUND` for a random UUID. A synthetic AAL2 claim reached task lookup and returned `TASK_NOT_FOUND` for a random non-existent UUID. No task row, control, audit record or production business record was changed by this check. The migration is archived exactly as applied; no task or execution control was activated.
+
+## Protected specialist playbooks — 6 December 2026
+
+The machine-readable v1.0.0 source is maintained at `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`, outside Render's published `web/` directory. Migration `20261206180707_ehos_protect_specialist_operating_standard_v1` stores the exact registry in `private.ehos_specialist_operating_standards`. The private table has RLS enabled and FORCE RLS, and no direct SELECT grant to `anon`, `authenticated` or `service_role`.
+
+The only application read path is `public.ehos_get_specialist_operating_standard()`. It is SECURITY DEFINER with an empty search path, requires an active Exodus group founder and AAL2, and has EXECUTE revoked from PUBLIC and `anon`; authenticated sessions may invoke the function, but the function itself enforces founder/AAL2 before returning the registry. The Founder Gateway now obtains the playbook through this RPC. The public static JSON file and public download link were removed.
+
+The browser's privileged registry cache is limited to a founder-identity-bound in-flight promise and is discarded after each success or failure. Every later packet build requests the registry again through the protected RPC. A monotonically increasing auth-session generation is incremented synchronously on every Supabase auth-state event; until identity, AAL2 and active membership are reverified for that generation, protected reads are blocked. An in-flight read is discarded if the generation or founder ID changes. Auth transitions also invalidate pending dashboard reads and clear transient work locks, command payloads, manual-run busy flags, idempotency keys and MFA challenge identifiers; the manual browser controls are restored to fail-closed defaults. Dashboard reads use their own generation and will not render results from an older identity. This is logical cache invalidation, not secure memory erasure; endpoint authorisation remains authoritative.
+
+Rollback-only database checks confirmed: an AAL1 founder claim is rejected with `MFA_AAL2_REQUIRED`; a synthetic AAL2 founder claim retrieves the 15-role/15-department registry; a non-founder AAL2 claim is rejected with `GROUP_FOUNDER_REQUIRED`. Catalogue checks confirm RLS and FORCE RLS, no direct SELECT privilege for client/service roles, no anonymous RPC execution and authenticated RPC execution. These synthetic-claim checks are not a substitute for a real signed-JWT PostgREST/browser test.
 

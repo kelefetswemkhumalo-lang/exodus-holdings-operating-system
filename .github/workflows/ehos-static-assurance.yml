@@ -1,0 +1,41 @@
+name: EHOS Static Assurance
+
+# Manual-only by design: this workflow never runs on push, pull_request, or a schedule.
+# Run only when the repository's included GitHub Actions minutes cover the run.
+# Do not enable paid overages for this workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type RUN-STATIC-ASSURANCE only after confirming included runner minutes are available."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ehos-static-assurance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  static-assurance:
+    if: github.event.inputs.confirmation == 'RUN-STATIC-ASSURANCE'
+    name: Static regression and security assertions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Provision the required Node.js runtime
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: "22"
+          check-latest: false
+
+      - name: Execute the repository's static assurance suite
+        run: node scripts/verify-static.mjs

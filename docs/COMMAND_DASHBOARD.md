@@ -116,3 +116,55 @@ The no-dependency verifier checks HTML structure, DOM IDs/references, JavaScript
 - No file upload is provided; evidence currently accepts text, HTTPS source URI and optional SHA-256.
 - There is no task dependency editor, general-purpose task editor, compliance disposition UI, system-control editor, payment flow or autonomous agent runtime.
 - The four workflow actions are integrated but not exercised against live business records; the current database contains no eligible tasks, evidence or approvals and the global/integration pauses remain active.
+
+
+## Specialist operating standard v1.0.0
+
+The Workforce view links to `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`, the source-controlled playbook for all 15 configured roles. Manual work packets load the registry through the founder-AAL2-protected `ehos_get_specialist_operating_standard` RPC and validate the version, required role numbers/codes, role-to-database identity and entity assignment before copying. A missing or malformed registry prevents packet generation. Every packet includes universal intake, research-before-planning, evidence, analysis, collaboration, verification, delivery and learning stages, followed by the assigned role's detailed playbook and authority boundary. The Chief of Staff packet requires research and evidence analysis before creating a plan and uses the live entity-assignment list. Two decision lenses are available: Strategic Capital & Competitive Intelligence and Human Systems & Executive Coaching. They are analytical methods, not additional agents or authority grants.
+
+Capability improvements are proposal-only. A specialist can identify a repeated gap and specify evidence, a proposed profile/code change, benefit, risk, tests and rollback. Founder approval and source-controlled review are required before a new profile version becomes authoritative. This does not change the R0 manual model, closed kill switches or human approval boundary.
+
+
+## Functional department routing
+
+Each versioned role profile carries a primary functional department from the 15-department taxonomy in `specs/EHOS_SPECIALIST_OPERATING_PROFILES.v1.0.0.json`. Manual packets display the department mandate, standard work, interfaces, outcomes and operating indicators alongside the role-specific playbook. Chief of Staff classifies a directive as single-department or cross-functional and proposes work packages for the correct entity-assigned specialists. Department adaptation may change research, method and collaboration, but cannot change role authority or safety boundaries. The live database has no task-level department field, so no department column is fabricated or added to the current version 1.0 task-plan contract.
+
+## Founder command channel and workload visibility
+
+The Overview command channel is an **in-app text directive composer**, not an SMS gateway or an autonomous chat agent. It submits a founder instruction to the central Chief of Staff task through `ehos_create_task` using an idempotency key. A successful response means the directive was recorded; it does not mean the Chief of Staff or a specialist has completed the work.
+
+The Overview now includes a founder-visible workload snapshot sourced from the same RLS-scoped reads as the Operations view. It reports open work items, Chief of Staff-owned tasks, specialist work packages, active manual runs and the latest founder-approved delegation plans. The Operations view remains the detailed workboard and exposes the governed task/run/evidence/review controls. Refreshing the dashboard retrieves a new database snapshot; no background agent scheduler is implied.
+
+### First manual-only operating sequence
+
+1. Sign in with the already provisioned founder account using the secure email link, in the same browser context that requested it.
+2. Complete the registered TOTP challenge and confirm the session is AAL2.
+3. In **Governance → Manual lane activation**, review the live controls and enter the exact confirmation phrase `ACTIVATE ZERO-COST MANUAL LANE` with a reason. The database function may open only the R0 human-bridged lane: global pause OFF, task intake ON and manual execution ON. Test mode and integration pause must remain ON; AI/API execution, customer messaging and finance mutations must remain OFF.
+4. Return to **Overview → Message your Chief of Staff**, select the relevant Exodus entity, describe the required outcome, confirm the boundary and send the instruction. The confirmed task ID is displayed and the parent task appears in the workload snapshot and Operations queue.
+5. In **Operations**, use the permitted transition controls with a written reason to move the Chief of Staff task through `SCOPED` and then `QUEUED`. Start the manual run only when the queue shows the task as ready. Copy the generated work packet into a genuinely free, user-operated model interface. Do not submit restricted or confidential business/customer data to an external model. Return the result through the EHOS completion workflow with zero-cost attestation.
+6. Review the Chief of Staff's structured plan and evidence. Founder AAL2 approval is required before specialist tasks are created. The plan creates entity-assigned specialist work packages, explicit dependencies and a synthesis task. Only dependency-ready work is released.
+7. Run each specialist manually, return its output and evidence, then complete the required founder review. The Chief of Staff synthesis task can be released only after its specialist dependencies are complete.
+
+The current model is deliberately **human-bridged, not hands-off**. This workflow does not send SMS, invoke a model API, schedule background work, contact customers, move money, or make legal/credit decisions. A user-operated free model interface must be checked for actual free-tier terms and quota before each use; when free capacity is unavailable, pause rather than incur cost.
+
+### Activation is not full production release
+
+Opening the manual-only lane does not pass the ten formal release gates and does not turn off test mode or the integration pause. The manual activation RPC independently checks founder identity, AAL2, control-register completeness, R0/API separation, disabled external messaging and finance mutations. It does not certify the application for sensitive customer records or classified information. Full operational release still requires the formal gate evidence, authenticated browser acceptance and independent security review.
+
+## AAL2 and R0 safety-control parity
+
+Migration `20261206174805_ehos_require_aal2_for_task_transitions_v1` moves the generic task-state transition MFA requirement into the database boundary. When `require_mfa_for_governance` is ON, every generic task-state transition requires an AAL2 JWT claim; a missing control row fails closed. Founder-only `WAITING FOR FOUNDER` and `COMPLETED` transitions remain on their dedicated RPC paths. Migration `20261206175610_ehos_require_reason_for_task_transitions_v1` also requires a nonblank 5–1,000 character rationale for every generic state transition and stores the trimmed reason in the audit payload. The database rejects an absent or invalid rationale even when a direct RPC caller bypasses the browser form.
+
+The Founder Gateway's manual intake, Chief of Staff command, and manual-run claim controls now read the live integration pause and all three restricted feature flags. They fail closed unless:
+- `integration_pause=true`;
+- `ai_execution_enabled=false` and `ai_provider_execution=false`;
+- `external_customer_messaging=false`;
+- `finance_mutations=false`.
+
+The database remains authoritative and independently rechecks the same controls for task creation, manual-run claim/completion, plan acceptance/release and relevant workflow writes. Client-side disabling is usability and defence-in-depth, not the security boundary. The sign-in field is blank by default; the public HTML no longer embeds a preselected founder email address.
+
+The workload panel remains a bounded read-only snapshot of up to the 100 latest task records visible to the authenticated session. It refreshes after the command and governed workflow actions complete, and manually through the dashboard refresh button. It is not a real-time stream, SMS inbox or background AI executor.
+
+The browser's privileged registry cache is limited to a founder-identity-bound in-flight promise and is discarded after each success or failure. Every later packet build requests the registry again through the protected RPC. A monotonically increasing auth-session generation is incremented synchronously on every Supabase auth-state event; until identity, AAL2 and active membership are reverified for that generation, protected reads are blocked. An in-flight read is discarded if the generation or founder ID changes. Auth transitions also invalidate pending dashboard reads and clear transient work locks, command payloads, manual-run busy flags, idempotency keys and MFA challenge identifiers; the manual browser controls are restored to fail-closed defaults. Dashboard reads use their own generation and will not render results from an older identity. This is logical cache invalidation, not secure memory erasure; endpoint authorisation remains authoritative.
+
+The specialist profile registry is not a public web asset. It is loaded only through the authenticated `ehos_get_specialist_operating_standard` RPC, which requires active Exodus founder membership and AAL2. The source file is kept in `specs/`, outside the public publish directory. No real customer or formally classified information should be introduced until the deployment boundary and independent security review are accepted.
