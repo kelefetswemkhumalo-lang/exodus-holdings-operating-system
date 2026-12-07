@@ -461,6 +461,49 @@ pre {
   width: 100%;
 }
 
+#dash-overview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "metrics metrics metrics metrics"
+    "signals signals signals signals"
+    "posture posture entities entities"
+    "audit audit audit audit"
+    "command command command command";
+  align-items: start;
+  gap: 12px;
+}
+
+#dash-overview > .dash-grid:nth-child(2) {
+  grid-area: metrics;
+  margin: 0;
+}
+
+#dash-overview > .dash-grid:nth-child(3) {
+  grid-area: signals;
+  margin: 0;
+}
+
+#dash-overview > .dash-card:nth-child(4) {
+  grid-area: posture;
+}
+
+#dash-overview > .dash-card:nth-child(5) {
+  grid-area: entities;
+}
+
+#dash-overview > .dash-card:nth-child(6) {
+  grid-area: audit;
+}
+
+#dash-overview > .dash-card {
+  margin: 0;
+}
+
+#chiefOfStaffInbox {
+  grid-area: command;
+}
+
 #chiefOfStaffInbox label {
   display: block;
 }
@@ -754,6 +797,17 @@ code {
 }
 
 @media (max-width: 760px) {
+  #dash-overview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "metrics"
+      "signals"
+      "posture"
+      "entities"
+      "audit"
+      "command";
+  }
+
   main {
     width: min(100% - 32px, 680px);
     padding-top: 20px;
