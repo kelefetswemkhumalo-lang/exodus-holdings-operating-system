@@ -1,9 +1,10 @@
 import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -49,7 +50,8 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"),
   read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
   read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
-  read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql")
+  read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql"),
+  read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -618,6 +620,33 @@ check("All applied production migration sources are present", () => {
   assert.match(deployedState, /33 SELECT RLS policies/);
 });
 
+
+const recoveredMigrationRows = [...recoveredMigrationManifest.matchAll(
+  /^\\|\\s*(\\d{14})\\s*\\|\\s*`([^`]+)`\\s*\\|\\s*([\\d,]+)\\s*\\|\\s*`([a-f0-9]{64})`\\s*\\|$/gm
+)];
+
+check("Recovered production migration payloads match the SHA-256 provenance manifest", () => {
+  assert.equal(recoveredMigrationRows.length, 5, "Expected exactly five recovered migration provenance rows");
+  const verifiedVersions = new Set();
+  for (const [, version, migrationName, declaredCharacters, expectedSha256] of recoveredMigrationRows) {
+    assert.ok(!verifiedVersions.has(version), "Duplicate recovered migration version: " + version);
+    verifiedVersions.add(version);
+    const filename = version + "_" + migrationName + ".sql";
+    const index = migrationNames.indexOf(filename);
+    assert.notEqual(index, -1, "Recovered migration source is missing: " + filename);
+    const source = migrationSources[index];
+    assert.equal([...source].length, Number(declaredCharacters.replaceAll(",", "")), "Recovered migration character count differs: " + filename);
+    const actualSha256 = createHash("sha256").update(source, "utf8").digest("hex");
+    assert.equal(actualSha256, expectedSha256, "Recovered migration SHA-256 differs: " + filename);
+  }
+  assert.deepEqual([...verifiedVersions].sort(), [
+    "20261206162236",
+    "20261206162313",
+    "20261206174805",
+    "20261206175610",
+    "20261206180707"
+  ]);
+});
 
 check("Recovered production migrations retain their security invariants", () => {
   assert.match(auditChainHardeningMigration, /ENABLE ROW LEVEL SECURITY/i);
