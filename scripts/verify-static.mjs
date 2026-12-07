@@ -738,6 +738,11 @@ check("Retired bootstrap and legacy endpoints remain inert HTTP 410", () => {
   assert.match(retiredProbe, /status:\s*410/);
 });
 
+check("Public sign-in does not embed a founder email address", () => {
+  assert.match(html, /<input id="email" type="email" autocomplete="email" maxlength="254" required>/i);
+  assert.doesNotMatch(html, /const FOUNDER_EMAIL\\s*=/i);
+});
+
 check("Private-schema exposure assurance remains time-bounded pending dashboard verification", () => {
   assert.match(html, /Historical PostgREST probe [(]5 December 2026[)]/i);
   assert.match(html, /current Data API.*has not been independently re-verified/i);
