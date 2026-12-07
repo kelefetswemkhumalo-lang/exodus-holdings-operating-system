@@ -87,6 +87,16 @@ function assertBalancedCss(source) {
 
 assertBalancedCss(css);
 
+const overviewAreas = ["metrics", "signals", "posture", "entities", "audit", "command"];
+for (const area of overviewAreas) {
+  assert.ok(
+    new RegExp("grid-area:\\s*" + area + ";").test(css),
+    "Executive overview ordering is missing the " + area + " region."
+  );
+}
+assert.ok(css.includes("#dash-overview > .dash-grid:nth-child(2)"), "Primary metric summary must precede workflow actions.");
+assert.ok(css.includes("@media (max-width: 760px)"), "Compact overview layout must be defined.");
+
 function cssColour(value) {
   if (!value.startsWith("--")) return value.toLowerCase();
   const match = css.match(new RegExp(value + ":\\s*(#[0-9a-fA-F]{6})"));
@@ -164,6 +174,7 @@ console.log("PASS: design stylesheet is linked once and remains same-origin.");
 console.log(`PASS: ${requiredIds.length} existing application elements remain present.`);
 console.log(`PASS: ${requiredCss.length} design-system contracts are present.`);
 console.log("PASS: CSS blocks, strings and comments are balanced.");
+console.log("PASS: executive overview orders metrics, workflow signals, posture, entity visibility, audit and command entry.");
 console.log("PASS: local-only asset policy is preserved.");
 console.log("PASS: selected authentication and governed workflow contracts remain present.");
 console.log(`PASS: ${contrastPairs.length} text/background pairs meet the 4.5:1 WCAG AA contrast threshold.`);
