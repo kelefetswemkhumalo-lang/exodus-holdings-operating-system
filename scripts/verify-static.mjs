@@ -740,7 +740,7 @@ check("Retired bootstrap and legacy endpoints remain inert HTTP 410", () => {
 
 check("Public sign-in does not embed a founder email address", () => {
   assert.match(html, /<input id="email" type="email" autocomplete="email" maxlength="254" required>/i);
-  assert.doesNotMatch(html, /const FOUNDER_EMAIL/i);
+  assert.doesNotMatch(html, /[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}/i);
 });
 
 check("Private-schema exposure assurance remains time-bounded pending dashboard verification", () => {
