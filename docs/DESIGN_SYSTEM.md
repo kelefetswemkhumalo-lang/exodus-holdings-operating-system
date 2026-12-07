@@ -19,7 +19,7 @@ The stylesheet centralises tokens for:
 - Shadows, radii, spacing and transition timing.
 - A system-font stack with locally available fallbacks.
 
-The accent and semantic text/background pairs were checked against WCAG contrast calculations during implementation. Automated contrast calculations are not a substitute for testing every final rendered component, state and browser.
+A subsequent contrast regression audit found secondary metadata, placeholder text and disabled-control text below the 4.5:1 normal-text threshold, and default form-control borders below the 3:1 non-text threshold. The design tokens and component styles were corrected: secondary text — #657184; placeholders — #657285; disabled input text — #5f697a; disabled button text — #515c6b; and default control boundaries — #8793a3. The static verifier now calculates 19 explicit foreground/background pairs and checks that normal text reaches at least 4.5:1, with the default control boundary at least 3:1. Current calculated examples include secondary metadata at 4.69:1 on the soft surface, placeholders at 4.88:1 on white, and the default control boundary at 3.12:1 on white. These selected calculations are a regression guard, not a substitute for testing every final rendered component, state and browser.
 
 ## Application shell
 
@@ -42,7 +42,7 @@ In an isolated browser fixture using the application shell structure and design 
 
 The stylesheet includes visible keyboard focus, minimum-height primary buttons, readable semantic status colours, explicit disabled-control styling and reduced-motion overrides. Responsive tables are placed in a horizontally scrollable container on compact layouts.
 
-The implementation does not claim WCAG 2.2 AA conformance. The following remain required before visual acceptance:
+The implementation does not claim WCAG 2.2 AA conformance. The static contrast checks are intentionally limited to selected authored foreground/background combinations; they do not inspect computed browser styles, images, overlays, text embedded in SVG, every semantic state or all interactive components. The following remain required before visual acceptance:
 
 1. Keyboard-only verification across sign-in, MFA, every section, forms, dialogues and task/evidence/approval actions.
 2. Screen-reader verification of headings, labels, live status updates, errors and navigation.
