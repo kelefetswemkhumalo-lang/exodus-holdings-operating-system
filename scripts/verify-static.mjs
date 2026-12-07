@@ -300,6 +300,8 @@ check("Public health RPC uses an invoker wrapper and private helper", () => {
   assert.match(healthIsolationMigration, /security definer/i);
   assert.match(healthIsolationMigration, /set search_path = ''/);
   assert.match(healthIsolationMigration, /revoke all on function public\.ehos_public_health\(\) from public/i);
+  assert.match(healthIsolationMigration, /jsonb_build_object\([\s\S]*?'ok'[\s\S]*?'status'/i);
+  assert.doesNotMatch(healthIsolationMigration, /auth_users|companies_seeded|agents_seeded|global_pause|integration_pause|ai_execution_enabled|audit_chain|workflow_rpc_count/i);
 });
 
 check("Detailed diagnostic RPC is unavailable to API roles", () => {
@@ -754,6 +756,9 @@ check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles
   assert.match(specialistRpcRemediationDoc, /authenticator.*SET ROLE.*inherit_option=false/i);
   assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
   assert.match(specialistRpcRemediationDoc, /scripts\/verify-specialist-rpc-revocation\.sql/);
+  assert.match(specialistRpcRemediationDoc, /does \*\*not\*\* certify whether/);
+  assert.match(specialistRpcRemediationDoc, /db-schemas/);
+  assert.match(specialistRpcRemediationDoc, /direct private-helper REST reachability remains an explicit configuration-verification item/);
   assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\(v_role, v_function_oid, 'EXECUTE'\)/i);
   assert.match(specialistRpcRevocationVerificationSql, /authenticator-to-authenticated SET ROLE path changed/i);
   assert.match(specialistRpcRevocationVerificationSql, /granted_role\.rolname = 'authenticated'/i);
