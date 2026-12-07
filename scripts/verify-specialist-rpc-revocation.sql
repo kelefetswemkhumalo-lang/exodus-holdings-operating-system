@@ -31,6 +31,19 @@ BEGIN
     RAISE EXCEPTION 'FAIL: function owner, SECURITY DEFINER or empty search_path invariant changed';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_auth_members AS m
+    JOIN pg_catalog.pg_roles AS granted_role ON granted_role.oid = m.roleid
+    JOIN pg_catalog.pg_roles AS member_role ON member_role.oid = m.member
+    WHERE member_role.rolname = 'authenticator'
+      AND granted_role.rolname = 'authenticated'
+      AND m.set_option
+      AND NOT m.inherit_option
+  ) THEN
+    RAISE EXCEPTION 'FAIL: authenticator-to-authenticated SET ROLE path changed';
+  END IF;
+
   FOREACH v_role IN ARRAY v_api_roles LOOP
     IF NOT EXISTS (
       SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = v_role
