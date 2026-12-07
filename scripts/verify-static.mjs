@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -11,6 +11,7 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../docs/BACKUP_AND_RESTORE.md"),
   read("./backup-db.sh"),
   read("../supabase/DEPLOYED_STATE.md"),
+  read("../docs/ZERO_COST_MANUAL_EXECUTION_LANE_2026-12-06.md"),
   read("../supabase/functions/ehos-quickcheck/index.ts"),
   read("../supabase/functions/ehos-console/index.ts"),
   read("../supabase/migrations/20261206092524_ehos_add_minimal_public_health_status_v1.sql"),
@@ -54,6 +55,14 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
   .filter((name) => /^\d{14}_.+\.sql$/.test(name))
   .sort();
+
+const migrationSources = await Promise.all(
+  migrationNames.map((name) => read("../supabase/migrations/" + name))
+);
+const migrationCharacterTotal = migrationSources.reduce(
+  (total, source) => total + [...source].length,
+  0
+);
 
 const failures = [];
 let passed = 0;
@@ -599,8 +608,11 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206180707_ehos_protect_specialist_operating_standard_v1.sql"));
+  assert.equal(migrationCharacterTotal, 685864, "Expected exactly 685,864 SQL characters across the 58-file archive");
   assert.match(deployedState, /58\/58 exact/);
   assert.match(deployedState, /685,864/);
+  assert.match(manualLaneDoc, /Replay all 58 recorded production migrations on a clean disposable isolated database/);
+  assert.doesNotMatch(manualLaneDoc, /Replay all 48 migrations/);
   assert.match(deployedState, /33 EHOS public tables/);
   assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
   assert.match(deployedState, /33 SELECT RLS policies/);
