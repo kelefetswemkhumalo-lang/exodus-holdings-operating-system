@@ -10,7 +10,18 @@ Supabase currently reports `authenticated_security_definer_function_executable` 
 
 - The deployed Founder Gateway HTML checked on 7 December 2026 contains no call to the RPC or reference to its table.
 - No database object dependency on the function was found in `pg_depend` beyond its own language/schema dependencies.
-- All six active Supabase Edge Functions were enumerated and their deployed source inspected; none references the RPC or its private table. Their current versions include the acceptance, console, founder-invite, retired tenant-probe, quickcheck and application functions.
+- All six Supabase Edge Function deployments marked `ACTIVE` were enumerated and their deployed `index.ts` source inspected. No source contains a reference to the RPC or its private backing table.
+
+| Deployed function | Version | JWT gateway check | Source posture |
+|---|---:|---|---|
+| `ehos-founder-invite-once` | 2 | Required | Inert HTTP 410; invitation bootstrap retired |
+| `ehos-tenant-isolation-tests` | 8 | Required | Retired test endpoint; inert HTTP 410 |
+| `ehos-quickcheck` | 4 | Not required | Public minimal health diagnostic only |
+| `ehos-app` | 4 | Required | Legacy endpoint; inert HTTP 410 |
+| `ehos-acceptance-tests` | 2 | Required | Authenticated founder/AAL2 acceptance wrapper |
+| `ehos-console` | 6 | Not required | Public minimal health page only |
+
+The `ACTIVE` deployment label does not mean every function performs an operational workflow: three legacy endpoints intentionally return 410, and the two unauthenticated functions expose only minimal public health responses.
 - Database routine definitions, views and RLS policy expressions were searched for RPC references; no caller beyond the function itself was found. The `pg_depend` review found only the function's own language/schema dependencies.
 - No matching PostgREST log entry appeared in the available recent log window.
 - The Founder Gateway source and repository code search show no application caller.
