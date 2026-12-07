@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc, specialistRpcRevocationVerificationSql, applicationEdge, acceptanceEdge, founderInviteEdge] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc, specialistRpcRevocationVerificationSql, applicationEdge, acceptanceEdge, founderInviteEdge, productionLedgerHashManifest] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -57,7 +57,8 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("./verify-specialist-rpc-revocation.sql"),
   read("../supabase/functions/ehos-app/index.ts"),
   read("../supabase/functions/ehos-acceptance-tests/index.ts"),
-  read("../supabase/functions/ehos-founder-invite-once/index.ts")
+  read("../supabase/functions/ehos-founder-invite-once/index.ts"),
+  read("../supabase/migrations/PRODUCTION_LEDGER_SHA256_2026-12-07.md")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -66,6 +67,10 @@ const migrationNames = (await readdir(new URL("../supabase/migrations/", import.
 
 const deployedMigrationRows = [...deployedState.matchAll(
   /^\|\s*(\d+)\s*\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|$/gm
+)];
+
+const productionLedgerHashRows = [...productionLedgerHashManifest.matchAll(
+  /^\|\s*(\d+)\s*\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|\s*([\d,]+)\s*\|\s*`([a-f0-9]{64})`\s*\|$/gm
 )];
 
 const migrationSources = await Promise.all(
@@ -664,6 +669,39 @@ check("All 58 applied migrations match the deployed-state filename and per-file 
   expectedFiles.add(proposedRpcMigrationName);
   assert.deepEqual(migrationNames, [...expectedFiles].sort(), "Migration directory must contain exactly the 58 applied files and the one explicitly proposed security migration");
   assert.equal(seenVersions.size, 58, "All deployed migration versions must be unique");
+});
+
+check("All 58 applied production SQL payloads match the live-ledger SHA-256 manifest", () => {
+  assert.equal(productionLedgerHashRows.length, 58, "Expected exactly 58 production-ledger SHA-256 rows");
+  assert.equal(deployedMigrationRows.length, 58, "Expected 58 deployed-state migration rows for hash-manifest alignment");
+  assert.doesNotMatch(productionLedgerHashManifest, /20261207074200/, "Proposed RPC migration must not appear in the applied-production hash manifest");
+  const seenVersions = new Set();
+  let totalCharacters = 0;
+  let totalUtf8Bytes = 0;
+  for (let index = 0; index < productionLedgerHashRows.length; index += 1) {
+    const [, sequenceText, version, migrationName, charactersText, bytesText, expectedSha256] = productionLedgerHashRows[index];
+    assert.equal(Number(sequenceText), index + 1, "Hash-manifest sequence must be contiguous and ordered");
+    assert.ok(!seenVersions.has(version), "Duplicate production migration version in hash manifest: " + version);
+    seenVersions.add(version);
+    const deployedRow = deployedMigrationRows[index];
+    assert.equal(deployedRow[2], version, "Hash manifest version differs from deployed-state sequence at row " + (index + 1));
+    assert.equal(deployedRow[3], migrationName, "Hash manifest name differs from deployed-state sequence at row " + (index + 1));
+    const filename = version + "_" + migrationName + ".sql";
+    const sourceIndex = migrationNames.indexOf(filename);
+    assert.notEqual(sourceIndex, -1, "SHA-256 manifest migration source is missing: " + filename);
+    const source = migrationSources[sourceIndex];
+    const expectedCharacters = Number(charactersText.replaceAll(",", ""));
+    const expectedUtf8Bytes = Number(bytesText.replaceAll(",", ""));
+    assert.equal([...source].length, expectedCharacters, "SHA-256 manifest character count differs: " + filename);
+    assert.equal(Buffer.byteLength(source, "utf8"), expectedUtf8Bytes, "SHA-256 manifest UTF-8 byte count differs: " + filename);
+    const actualSha256 = createHash("sha256").update(source, "utf8").digest("hex");
+    assert.equal(actualSha256, expectedSha256, "Production-ledger SHA-256 differs: " + filename);
+    totalCharacters += expectedCharacters;
+    totalUtf8Bytes += expectedUtf8Bytes;
+  }
+  assert.equal(seenVersions.size, 58, "All applied production migration versions must be unique");
+  assert.equal(totalCharacters, 685864, "Applied production migration character total differs from the live ledger snapshot");
+  assert.equal(totalUtf8Bytes, 685870, "Applied production migration UTF-8 byte total differs from the live ledger snapshot");
 });
 
 check("Recovered production migration payloads match the SHA-256 provenance manifest", () => {
