@@ -662,7 +662,7 @@ check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles
   assert.match(specialistRpcRevocationMigration, /REVOKE EXECUTE ON FUNCTION public\.ehos_get_specialist_operating_standard\(\)\s+FROM PUBLIC, anon, authenticated/i);
   assert.doesNotMatch(specialistRpcRevocationMigration, /GRANT\s+EXECUTE/i);
   assert.doesNotMatch(html, /ehos_get_specialist_operating_standard/);
-  assert.match(specialistRpcRemediationDoc, /does not prove that no external undocumented consumer exists/i);
+  assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
   assert.match(specialistRpcRemediationDoc, /no migration was applied/i);
 });
 
