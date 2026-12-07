@@ -13,7 +13,7 @@
 | G06 Database foundation | PASS — DIAGNOSTIC | 33/33 EHOS public tables RLS and FORCE RLS; 33 SELECT policies recorded; direct client DML denied; latest quickcheck expectations include 33 tables and the five-entity/15-role baseline. |
 | G07 Chief of Staff command workspace | PASS — GOVERNED FIRST RELEASE | Five authenticated views; 14 RLS-scoped SELECT sources; 17 named RPC workflow routes; no direct table DML |
 | G08 Task intake | INTEGRATED — HELD | `ehos_create_task`; cryptographic idempotency; frozen exact payload after ambiguous transport; AAL2/entity/agent checks; live global/integration pauses block creation |
-| G09 Task lifecycle and founder submission | INTEGRATED — NOT EXERCISED ON LIVE BUSINESS DATA | FSM-specific transition menu and reason; founder review uses `ehos_submit_for_founder`; row lock + unique pending-request index; 12/12 synthetic rollback acceptance assertions passed |
+| G09 Task lifecycle and founder submission | INTEGRATED — ROLLBACK REGRESSION PASS; LIVE BUSINESS DATA NOT USED | Dedicated rollback-only live-database regression passed 16/16 assertions for FSM validity, AAL2, immutable task identity, reason validation, blocked-state handling, dependency cycle/idempotency/hold enforcement, event trail and audit-chain validity. The founder JWT/browser workflow remains unverified for this latest regression. |
 | G10 Evidence lifecycle | INTEGRATED — NOT EXERCISED | `ehos_add_evidence` and `ehos_verify_evidence`; HTTPS/SHA validation and independent-review UI; zero open tasks/evidence |
 | G11 Founder approval desk | INTEGRATED — NOT EXERCISED | `ehos_decide_approval`; explicit rationale, pending-state and no-self-approval checks; zero pending requests |
 | G12 Broader tenant policy coverage | PARTIAL | Real-session proof covers named company, membership, exception, release-gate and shared-agent SELECT surfaces; other relations and RPC/write paths remain untested |
@@ -49,6 +49,10 @@ The task, evidence and approval UIs invoke existing or hardened database RPCs. N
 The 12/12 acceptance result was executed in a rollback-only database test harness with a simulated founder claim context. It proves the tested function path and rollback assertions; it is not a fresh real-browser JWT acceptance run. The earlier genuine founder browser acceptance was 11/11.
 
 The database's formal release-gate register is separate from this GitHub evidence matrix. Its 10 rows remain PENDING; no GitHub commit, reconciliation branch, or UI action silently promotes them. The five late migration payloads are source archives only; clean replay and complete regression execution remain outstanding.
+
+## 7 December rollback-only task regression
+
+The live database regression harness at `supabase/tests/ehos_fsm_dependency_regression.sql` passed 16/16 assertions in one explicit transaction followed by rollback. It exercised task-state invariants, dependency idempotency and cycle prevention, dependency-gated queueing, task-event generation and audit-chain verification. No test task or other business row persisted. The test uses transaction-local synthetic founder/AAL claims; it is not a signed-JWT, browser, multi-session concurrency or penetration test. See `docs/COMMISSIONING_EVIDENCE_2026-12-07.md`.
 
 ## 7 December source-reconciliation note
 

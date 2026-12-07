@@ -8,7 +8,7 @@ Founder-controlled governance, coordination and management-information control p
 
 ## Current status — 7 December 2026
 
-**Founder identity, active Exodus founder membership and verified TOTP/AAL2 session are confirmed in the live project. The named AION/PHUNGA Data API SELECT/RLS isolation probe passed 11 assertions and was retired. The founder-only R0 manual lane and Chief of Staff plan orchestration are implemented; the latest recorded database suite passed 43/43 rollback-only assertions under transaction-scoped founder/AAL2 claims. This audit did not rerun that suite against the final 58-migration state or through a fresh signed-JWT HTTP request. All execution switches remain fail-closed. Operational release: commissioning HOLD.**
+**Founder identity, active Exodus founder membership and verified TOTP/AAL2 session are confirmed in the live project. The named AION/PHUNGA Data API SELECT/RLS isolation probe passed 11 assertions and was retired. The founder-only R0 manual lane and Chief of Staff plan orchestration are implemented; the recorded plan-orchestration database suite passed 43/43 rollback-only assertions. A separate live rollback-only task FSM/dependency regression passed 16/16 assertions on 7 December. Neither result is a fresh signed-JWT browser/HTTP acceptance run. All execution switches remain fail-closed. Operational release: commissioning HOLD.**
 
 EHOS is a secured control-plane foundation, not yet a complete autonomous enterprise operating system. The Founder Gateway includes group-level Chief of Staff command intake, a venture-scoped specialist assignment register, governed task lifecycle, manual execution leases, evidence and founder-review workflows. Fifteen configured role definitions (14 specialist roles plus the group Chief of Staff) are not 15 live autonomous workers.
 
@@ -104,11 +104,12 @@ The database contains 14 configured specialist roles. They are not live autonomo
 
 ## Source and verification
 
-The reconciliation branch restores five migration SQL payloads applied after the previous 53-file archive. The source tree on this branch carries 58/58 migration files (685,864 SQL characters) against the live ledger. Merge and an isolated clean-database replay remain separate verification gates; this branch does not alter the live database.
+The reconciliation branch restores five migration SQL payloads applied after the previous 53-file archive. The source tree on this branch carries 58/58 migration files (685,864 SQL characters) against the live ledger. A rollback-only task FSM/dependency regression passed 16/16 assertions against the live database; its reusable SQL harness is committed under `supabase/tests/`. Merge and an isolated clean-database replay remain separate verification gates; this branch does not alter the live database.
 
 
 - `web/index.html` — Founder Gateway and governed command workspace.
 - `supabase/migrations/` — 58 production-applied SQL payloads exact-matched to the live migration ledger on the reconciliation branch.
+- `supabase/tests/ehos_fsm_dependency_regression.sql` — transaction-bounded task FSM, dependency and audit-chain regression harness (16/16 rollback-only assertions passed on 7 December 2026).
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.

@@ -72,6 +72,10 @@ All 58 applied migrations are committed under `supabase/migrations/` on the reco
 
 No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
 
+## Latest rollback-only database regression — 7 December 2026
+
+The reusable harness `supabase/tests/ehos_fsm_dependency_regression.sql` passed 16/16 assertions inside an explicit transaction followed by `ROLLBACK`. It verified the database-enforced task FSM, AAL1 rejection, task identity immutability, required transition reasons, dedicated founder-review routing, idempotent dependency creation, cycle/self-dependency rejection, incomplete-dependency holds, task-event recording and audit-chain validity during the temporary mutations. It created no persistent business data. The test uses transaction-local synthetic founder/AAL claims and is not signed-JWT/HTTP/browser or concurrency evidence. Full results and limitations are recorded in `docs/COMMISSIONING_EVIDENCE_2026-12-07.md`.
+
 ## Latest live migration changes recovered on 7 December 2026
 
 - `20261206162236`: enabled and forced RLS on the audit-chain head; added indexes for Chief of Staff plan foreign keys.
@@ -142,6 +146,8 @@ The service-role SELECT/INSERT/DELETE grants added solely for the temporary prob
 - Supabase advisor reports no-policy warnings for two private-schema tables: `private.ehos_audit_chain_head` and `private.ehos_specialist_operating_standards`. Both now have RLS enabled and FORCE RLS; direct privileges are revoked from API roles and the `private` schema is not exposed through PostgREST. Retain this as a documented private-schema exception and recheck after clean replay.
 - Supabase advisor flags `public.ehos_get_specialist_operating_standard()` because `authenticated` can execute a `SECURITY DEFINER` function. The deployed function uses an empty `search_path`, rejects null/non-founder identities, requires AAL2, and only reads the private operating-standard payload. This appears to be an intentional founder-only interface, not an unguarded execution path; independent review of every SECURITY DEFINER/RPC remains a release gate.
 - Clean migration replay in an isolated disposable database not performed.
+- Full static verifier has been updated for the 58-file baseline and regression harness, but has not yet been executed in a checked-out Node.js 22 environment.
+- The 16/16 FSM/dependency regression is a single-session rollback-only database test; concurrent-session stress and real signed-JWT browser acceptance remain outstanding.
 - Backup script not executed; no backup artifact exists; restore drill not performed.
 - `pg_cron` and `pg_net` are absent; watchdog/stale-run scheduling is not active.
 - Full SECURITY DEFINER and all-RPC authorisation review remains incomplete.

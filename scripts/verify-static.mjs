@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditHeadHardeningMigration, quickcheckRefreshMigration, taskTransitionMfaMigration, taskTransitionReasonMigration, specialistStandardMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditHeadHardeningMigration, quickcheckRefreshMigration, taskTransitionMfaMigration, taskTransitionReasonMigration, specialistStandardMigration, fsmDependencyRegression] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -48,7 +48,8 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"),
   read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
   read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
-  read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql")
+  read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql"),
+  read("../supabase/tests/ehos_fsm_dependency_regression.sql")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
@@ -623,6 +624,32 @@ check("Specialist operating standard is private and founder-AAL2 guarded", () =>
   assert.match(specialistStandardMigration, /SET search_path TO ''/i);
   assert.match(specialistStandardMigration, /auth\.uid\(\) IS NULL OR NOT private\.ehos_is_group_founder\(\)/i);
   assert.match(specialistStandardMigration, /NOT private\.ehos_mfa_satisfied\(\)/i);
+});
+
+check("Rollback-only FSM/dependency regression harness is transaction-bounded and complete", () => {
+  assert.match(fsmDependencyRegression, /^-- EHOS rollback-only/);
+  assert.match(fsmDependencyRegression, /\\nBEGIN;/);
+  assert.match(fsmDependencyRegression, /CREATE TEMP TABLE ehos_fsm_probe/);
+  assert.match(fsmDependencyRegression, /ROLLBACK;\\s*$/);
+  assert.doesNotMatch(fsmDependencyRegression, /\\bCOMMIT\\s*;/i);
+  for (const required of [
+    "AAL1_TRANSITION_DENIED",
+    "TASK_ID_IMMUTABLE",
+    "RECEIVED_TO_COMPLETED",
+    "SCOPED_TO_IN_PROGRESS_DIRECT",
+    "VALID_FSM_PATH",
+    "FOUNDER_STATE_DEDICATED_PATH",
+    "SHORT_REASON_REJECTED",
+    "BLOCKED_TO_IN_PROGRESS_REJECTED",
+    "DEPENDENCY_CREATE",
+    "DEPENDENCY_IDEMPOTENT_REPLAY",
+    "DEPENDENCY_CYCLE_REJECTED",
+    "SELF_DEPENDENCY_REJECTED",
+    "DEPENDENCY_HOLD_ENFORCED",
+    "AUDIT_CHAIN_VALID_DURING_MUTATIONS",
+    "TASK_EVENT_TRAIL_COMPLETE",
+    "FINAL_STATE_VERIFIED"
+  ]) assert.ok(fsmDependencyRegression.includes(required), "Missing FSM regression assertion: " + required);
 });
 
 check("Browser HTML contains no privileged Supabase keys", () => {
