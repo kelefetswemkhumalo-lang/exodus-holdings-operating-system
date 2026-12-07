@@ -54,3 +54,13 @@ This regression demonstrates database-role privilege dispatch and the inner foun
 ## Release boundary
 
 Do not apply this migration to production until it passes isolated PostgreSQL 17 replay and regression, signed-JWT HTTP tests and independent review of the private-schema API boundary. Keep all production kill switches unchanged. Do not promote a release gate from this document alone.
+
+## Read-only live catalogue preflight — 7 December 2026
+A fresh read-only production catalogue query evaluated the migration's exact function/role preconditions:
+
+- Private helper matches: **3/3**. All three expected signatures are owned by `postgres`, marked `SECURITY DEFINER`, have an empty function `search_path`, and their definitions include `auth.uid()`, `private.ehos_is_group_founder()` and `private.ehos_mfa_satisfied()`.
+- Public wrapper matches: **3/3**. The expected wrappers remain `SECURITY INVOKER`, have an empty function `search_path`, grant EXECUTE to `authenticated`, and do not grant it to `anon`, `service_role` or `PUBLIC`.
+- `authenticated` currently has USAGE on schema `private`.
+- A separate function-privilege query confirms `authenticated` currently lacks EXECUTE on the three private helpers. That is the reproduced permission-dispatch defect; the migration is designed to grant only those exact helpers to `authenticated`.
+
+No grants or function definitions were changed by these checks. This confirms the proposed migration's preflight predicates against the observed catalogue; it does not execute its DDL or its rollback-only SQL regression.
