@@ -21,7 +21,8 @@ for (const id of requiredIds) {
 const requiredCss = [
   "--ehos-canvas:", "--ehos-surface:", "--ehos-ink:", "--ehos-muted:",
   "--ehos-navy:", "--ehos-gold:", "--ehos-green:", "--ehos-amber:",
-  "--ehos-red:", "--ehos-focus:", "--ehos-space-4:", "--ehos-radius-lg:",
+  "--ehos-red:", "--ehos-blue:", "--ehos-focus:", "--ehos-muted-soft:",
+  "--ehos-surface-soft:", "--ehos-control-border:", "--ehos-space-4:", "--ehos-radius-lg:",
   ":focus-visible", "prefers-reduced-motion", "min-height: 44px",
   "@media (max-width: 760px)", "@media (max-width: 420px)",
   "@media (min-width: 900px)", "#workspacePanel", "#chiefOfStaffInbox"
@@ -86,6 +87,67 @@ function assertBalancedCss(source) {
 
 assertBalancedCss(css);
 
+function cssColour(value) {
+  if (!value.startsWith("--")) return value.toLowerCase();
+  const match = css.match(new RegExp(value + ":\\s*(#[0-9a-fA-F]{6})"));
+  assert.ok(match, "Missing six-digit colour token " + value + ".");
+  return match[1].toLowerCase();
+}
+
+function relativeLuminance(hex) {
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(foreground, background) {
+  const fg = relativeLuminance(cssColour(foreground));
+  const bg = relativeLuminance(cssColour(background));
+  const lighter = Math.max(fg, bg);
+  const darker = Math.min(fg, bg);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+const contrastPairs = [
+  ["--ehos-ink", "--ehos-canvas"],
+  ["--ehos-ink-strong", "--ehos-surface"],
+  ["--ehos-muted", "--ehos-surface"],
+  ["--ehos-muted-soft", "--ehos-surface-soft"],
+  ["--ehos-gold", "--ehos-surface"],
+  ["--ehos-green", "--ehos-green-soft"],
+  ["--ehos-amber", "--ehos-amber-soft"],
+  ["--ehos-red", "--ehos-red-soft"],
+  ["--ehos-blue", "--ehos-blue-soft"],
+  ["--ehos-focus", "--ehos-surface"],
+  ["#ffffff", "--ehos-gold"],
+  ["#c8d3e1", "--ehos-navy"],
+  ["#dce6f1", "#203651"],
+  ["#e0c38d", "--ehos-navy"],
+  ["#657285", "--ehos-surface"],
+  ["#5f697a", "#f0f2f4"],
+  ["#515c6b", "#e8ebef"],
+  ["#4f4b42", "#fbf8f1"],
+  ["#26384f", "#eef1f4"]
+];
+
+for (const [foreground, background] of contrastPairs) {
+  const ratio = contrastRatio(foreground, background);
+  assert.ok(
+    ratio >= 4.5,
+    "WCAG AA normal-text contrast failed: " + foreground + " on " + background + " = " + ratio.toFixed(2) + ":1"
+  );
+}
+
+const controlBorderRatio = contrastRatio("--ehos-control-border", "#ffffff");
+assert.ok(
+  controlBorderRatio >= 3,
+  "Interactive control boundary contrast must be at least 3:1; got " + controlBorderRatio.toFixed(2) + ":1"
+);
+
 // Preserve the current application’s real workflow/authentication surface.
 for (const contract of [
   "supabase.auth.getSession",
@@ -104,4 +166,6 @@ console.log(`PASS: ${requiredCss.length} design-system contracts are present.`);
 console.log("PASS: CSS blocks, strings and comments are balanced.");
 console.log("PASS: local-only asset policy is preserved.");
 console.log("PASS: selected authentication and governed workflow contracts remain present.");
+console.log(`PASS: ${contrastPairs.length} text/background pairs meet the 4.5:1 WCAG AA contrast threshold.`);
+console.log(`PASS: default interactive control boundary contrast is ${controlBorderRatio.toFixed(2)}:1 (minimum 3:1).`);
 console.log("LIMITATION: static source verification only; no application, browser, authenticated workflow or WCAG conformance claim.");
