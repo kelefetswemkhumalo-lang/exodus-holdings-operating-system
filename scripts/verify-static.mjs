@@ -696,12 +696,12 @@ check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles
   assert.match(specialistRpcRemediationDoc, /inert HTTP 410/i);
   assert.match(specialistRpcRemediationDoc, /Database routine definitions, views and RLS policy expressions were searched/i);
   assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
-  assert.match(specialistRpcRemediationDoc, /scripts\\/verify-specialist-rpc-revocation\\.sql/);
-  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\\(v_role, v_function_oid, 'EXECUTE'\\)/i);
-  assert.match(specialistRpcRevocationVerificationSql, /ARRAY\\['anon', 'authenticated', 'service_role', 'authenticator'\\]/i);
+  assert.match(specialistRpcRemediationDoc, /scripts\/verify-specialist-rpc-revocation\.sql/);
+  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\(v_role, v_function_oid, 'EXECUTE'\)/i);
+  assert.match(specialistRpcRevocationVerificationSql, /ARRAY\['anon', 'authenticated', 'service_role', 'authenticator'\]/i);
   assert.match(specialistRpcRevocationVerificationSql, /relforcerowsecurity/i);
   assert.match(specialistRpcRevocationVerificationSql, /has_table_privilege/i);
-  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\\('postgres', v_function_oid, 'EXECUTE'\\)/i);
+  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\('postgres', v_function_oid, 'EXECUTE'\)/i);
   assert.match(specialistRpcRemediationDoc, /no migration was applied/i);
 });
 
