@@ -39,7 +39,7 @@ The two live helper definitions were compared with the proposed replacements. Af
 
 The live catalogue reports both functions as owned by `postgres`, marked `SECURITY DEFINER`, and configured with an empty function-level `search_path`. The proposed statements retain the same signatures and these function attributes. They contain no `GRANT`, `REVOKE`, or ownership changes. PostgreSQL `CREATE OR REPLACE FUNCTION` for the same signature is intended to preserve existing ownership and privileges; confirm this explicitly in the isolated replay.
 
-The regression file now includes 14 named outcome markers. It tests AAL1 rejection under the enabled setting, absence of inserted rows, AAL1 writes under the explicit `false` override, restoration of the enabled setting, AAL2 write acceptance, idempotent dependency replay, audit-chain validity, and rejection with no writes after the control row is removed. It ends with `ROLLBACK` and contains no `COMMIT`.
+The regression file now includes 14 named outcome markers. It creates a synthetic Auth user and Exodus founder membership inside the transaction, relying only on the migration-seeded `exodus` company and `default` workspace; it no longer depends on an existing real founder account. It tests AAL1 rejection under the enabled setting, absence of inserted rows, AAL1 writes under the explicit `false` override, restoration of the enabled setting, AAL2 write acceptance, idempotent dependency replay, audit-chain validity, and rejection with no writes after the control row is removed. The Auth fixture, membership, business rows and control edits are rolled back. The harness ends with `ROLLBACK` and contains no `COMMIT`.
 
 ## Validation boundary
 
