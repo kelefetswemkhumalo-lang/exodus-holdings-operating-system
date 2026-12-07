@@ -26,6 +26,7 @@ BEGIN
     AND NOT p.prosecdef AND p.proconfig @> ARRAY['search_path=""']::text[]
     AND pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
     AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('service_role',p.oid,'EXECUTE')
     AND NOT EXISTS (SELECT 1 FROM pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) acl WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE');
   IF v_wrapper_count<>3 THEN RAISE EXCEPTION 'COS_EXECUTE_FIX_PREFLIGHT_FAILED: invoker wrappers %/3',v_wrapper_count; END IF;
   IF NOT pg_catalog.has_schema_privilege('authenticated','private','USAGE') THEN RAISE EXCEPTION 'COS_EXECUTE_FIX_PREFLIGHT_FAILED: authenticated lacks private USAGE'; END IF;
@@ -50,6 +51,7 @@ BEGIN
       OR p.oid::regprocedure::text='private.ehos_release_ready_chief_of_staff_tasks_internal(uuid)')
     AND pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
     AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('service_role',p.oid,'EXECUTE')
     AND NOT EXISTS (SELECT 1 FROM pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) acl WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE');
   IF v_count<>3 THEN RAISE EXCEPTION 'COS_EXECUTE_FIX_POSTFLIGHT_FAILED: helper privilege count %/3',v_count; END IF;
 END;

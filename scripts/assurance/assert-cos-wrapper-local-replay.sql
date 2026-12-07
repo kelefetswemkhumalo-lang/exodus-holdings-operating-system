@@ -31,6 +31,7 @@ BEGIN
     AND position('private.ehos_mfa_satisfied()' in lower(pg_catalog.pg_get_functiondef(p.oid)))>0
     AND pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
     AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('service_role',p.oid,'EXECUTE')
     AND NOT EXISTS (
       SELECT 1 FROM pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) acl
       WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
@@ -49,6 +50,7 @@ BEGIN
     AND p.proconfig @> ARRAY['search_path=""']::text[]
     AND pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
     AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('service_role',p.oid,'EXECUTE')
     AND NOT EXISTS (
       SELECT 1 FROM pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) acl
       WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'

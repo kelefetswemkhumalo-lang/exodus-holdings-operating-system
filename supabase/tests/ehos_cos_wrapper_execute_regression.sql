@@ -183,6 +183,7 @@ BEGIN
     AND p.proconfig @> ARRAY['search_path=""']::text[]
     AND pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
     AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('service_role',p.oid,'EXECUTE')
     AND NOT EXISTS (
       SELECT 1 FROM pg_catalog.aclexplode(
         coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))
@@ -203,6 +204,7 @@ BEGIN
     AND p.proconfig @> ARRAY['search_path=""']::text[]
     AND pg_catalog.has_function_privilege('authenticated',p.oid,'EXECUTE')
     AND NOT pg_catalog.has_function_privilege('anon',p.oid,'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('service_role',p.oid,'EXECUTE')
     AND NOT EXISTS (
       SELECT 1 FROM pg_catalog.aclexplode(
         coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))

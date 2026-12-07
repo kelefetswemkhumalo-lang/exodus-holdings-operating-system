@@ -36,7 +36,7 @@ It does not change:
 - Public wrapper ACLs.
 - RLS, table privileges or schema exposure.
 
-The private schema is not intended to be PostgREST-exposed. Authenticated already has database USAGE on private. The grant makes each helper callable by the authenticated database role, but every helper performs its own founder and AAL2 authorisation. Confirm the actual API Exposed schemas configuration independently before any release.
+The private schema is not intended to be PostgREST-exposed. Authenticated already has database USAGE on private. The grant makes each helper callable by the authenticated database role only. The migration and regression explicitly reject effective EXECUTE for anon, service_role and PUBLIC; every helper still performs its own founder and AAL2 authorisation. Confirm the actual API Exposed schemas configuration independently before any release.
 
 ## Regression scope
 
