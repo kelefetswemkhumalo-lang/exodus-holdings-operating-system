@@ -622,7 +622,7 @@ check("All applied production migration sources are present", () => {
 
 
 const recoveredMigrationRows = [...recoveredMigrationManifest.matchAll(
-  /^\\|\\s*(\\d{14})\\s*\\|\\s*`([^`]+)`\\s*\\|\\s*([\\d,]+)\\s*\\|\\s*`([a-f0-9]{64})`\\s*\\|$/gm
+  /^\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|\s*`([a-f0-9]{64})`\s*\|$/gm
 )];
 
 check("Recovered production migration payloads match the SHA-256 provenance manifest", () => {
