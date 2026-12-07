@@ -51,6 +51,22 @@ The implementation does not claim WCAG 2.2 AA conformance. The static contrast c
 5. Actual application screenshots and DOM inspection at 360, 390, 768, 1024 and 1440 CSS pixels, using authenticated founder AAL2 only in an approved test session.
 6. Regression testing of existing controls and workflows.
 
+## Live production public-entry smoke test — 7 December 2026
+
+A read-only browser session loaded the deployed Render page at `https://exodus-holdings-operating-system.onrender.com/` and measured the publicly accessible sign-in view at the required viewport widths. No credentials were entered, no controls were clicked and no state-changing request was made.
+
+| CSS viewport | Document scroll width | Visible primary button | Email input |
+|---:|---:|---:|---:|
+| 360 × 900 | 345 px | 275 × 45 px | 275 × 46 px |
+| 390 × 900 | 375 px | 305 × 45 px | 305 × 46 px |
+| 768 × 900 | 768 px | 690 × 45 px | 690 × 46 px |
+| 1024 × 900 | 1024 px | 690 × 45 px | 690 × 46 px |
+| 1440 × 900 | 1440 px | 690 × 45 px | 690 × 46 px |
+
+At each width the document's scroll width did not exceed the browser viewport. The public-entry primary control and email field retained at least a 44 px height.
+
+**Boundary:** this observation covers the current deployed, unauthenticated sign-in page only. It does not validate the proposed PR #8 stylesheet, the founder-authenticated dashboard, authenticated controls, the responsive operational workboard, or screen-reader and keyboard workflows. The production page has not been changed by this test.
+
 ## Source verification
 
 Run from the repository root:
