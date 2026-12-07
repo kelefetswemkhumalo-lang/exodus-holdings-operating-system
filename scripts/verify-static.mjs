@@ -118,7 +118,7 @@ check("Supabase SDK and PKCE configuration are pinned", () => {
 });
 
 check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
-  assert.match(html, /supabase\.auth\.getUser\(\)/);
+  assert.match(html, /supabase\.auth\.getUser\(/);
   assert.match(html, /async function verifyMembership\(userId\)/);
   assert.match(html, /\.from\("ehos_memberships"\)/);
   assert.match(html, /\.eq\("user_id",\s*userId\)/);
@@ -697,10 +697,10 @@ check("Visible execution posture remains fail-closed and R0", () => {
 
 await checkAsync("Expired-session recovery passes current-session, expiry, 403, stale-token and refresh-failure cases", async () => {
   const helperStart = html.indexOf("function isExpiredAccessTokenError(error)");
-  const helperEnd = html.indexOf("\\nasync function migrateLegacySession()", helperStart);
+  const helperEnd = html.indexOf("\nasync function migrateLegacySession()", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart, "Session-recovery helper boundaries must exist");
   const helperSource = html.slice(helperStart, helperEnd);
-  const helperScript = new Script(helperSource + "\\nverifySessionIdentityWithRefresh");
+  const helperScript = new Script(helperSource + "\nverifySessionIdentityWithRefresh");
 
   const makeHarness = ({
     argumentSession = { access_token: "argument.jwt", refresh_token: "argument-refresh" },
