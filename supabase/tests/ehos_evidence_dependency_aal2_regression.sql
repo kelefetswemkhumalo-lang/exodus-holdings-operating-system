@@ -20,6 +20,8 @@ DECLARE
   v_evidence_task uuid;
   v_a uuid;
   v_b uuid;
+  v_override_a uuid;
+  v_override_b uuid;
   v_result jsonb;
   v_message text;
   v_count integer;
@@ -91,6 +93,28 @@ BEGIN
   )
   RETURNING id INTO v_b;
 
+  INSERT INTO public.ehos_tasks(
+    company_id,workspace_id,assigned_agent_number,created_by,
+    title,objective,idempotency_key,requires_evidence
+  )
+  VALUES(
+    v_company,v_workspace,1,v_user,
+    'AAL2 override dependency A','Rollback-only override regression',
+    'aal2-override-a-'||gen_random_uuid()::text,false
+  )
+  RETURNING id INTO v_override_a;
+
+  INSERT INTO public.ehos_tasks(
+    company_id,workspace_id,assigned_agent_number,created_by,
+    title,objective,idempotency_key,requires_evidence
+  )
+  VALUES(
+    v_company,v_workspace,1,v_user,
+    'AAL2 override dependency B','Rollback-only override regression',
+    'aal2-override-b-'||gen_random_uuid()::text,false
+  )
+  RETURNING id INTO v_override_b;
+
   PERFORM set_config('request.jwt.claim.sub',v_user::text,true);
   PERFORM set_config(
     'request.jwt.claims',
@@ -146,6 +170,55 @@ BEGIN
   INSERT INTO pg_temp.ehos_evidence_dependency_probe
   VALUES('AAL1_DEPENDENCY_NOT_INSERTED','PASS','No dependency row exists after denied AAL1 request');
 
+  UPDATE public.ehos_system_controls
+  SET enabled=false
+  WHERE key='require_mfa_for_governance';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'TEST_MFA_CONTROL_ROW_MISSING_BEFORE_OVERRIDE';
+  END IF;
+
+  v_result := public.ehos_add_evidence(
+    v_evidence_task,'HUMAN_ATTESTATION','AAL1 explicit override evidence accepted',NULL,NULL
+  );
+  IF coalesce((v_result->>'ok')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'PROBE_AAL1_EVIDENCE_EXPLICIT_OVERRIDE_FAILED: %',v_result::text;
+  END IF;
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL1_EVIDENCE_EXPLICIT_FALSE_OVERRIDE','PASS',v_result::text);
+
+  v_result := public.ehos_add_task_dependency(v_override_a,v_override_b);
+  IF coalesce((v_result->>'created')::boolean,false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'PROBE_AAL1_DEPENDENCY_EXPLICIT_OVERRIDE_FAILED: %',v_result::text;
+  END IF;
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('AAL1_DEPENDENCY_EXPLICIT_FALSE_OVERRIDE','PASS',v_result::text);
+
+  SELECT count(*) INTO v_count
+  FROM public.ehos_evidence_items
+  WHERE task_id=v_evidence_task AND submitted_by=v_user;
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'PROBE_AAL1_OVERRIDE_EVIDENCE_EXPECTED_ONE_ROW_GOT_%',v_count;
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.ehos_task_dependencies
+  WHERE task_id=v_override_a AND depends_on_task_id=v_override_b;
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'PROBE_AAL1_OVERRIDE_DEPENDENCY_EXPECTED_ONE_EDGE_GOT_%',v_count;
+  END IF;
+
+  UPDATE public.ehos_system_controls
+  SET enabled=true
+  WHERE key='require_mfa_for_governance';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'TEST_MFA_CONTROL_ROW_MISSING_AFTER_OVERRIDE';
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('GOVERNANCE_MFA_CONTROL_REENABLED','PASS','MFA control restored to true inside the rollback transaction');
+
   PERFORM set_config(
     'request.jwt.claims',
     jsonb_build_object('sub',v_user::text,'role','authenticated','aal','aal2')::text,
@@ -190,6 +263,64 @@ BEGIN
 
   INSERT INTO pg_temp.ehos_evidence_dependency_probe
   VALUES('AUDIT_CHAIN_VALID','PASS',v_audit::text);
+  DELETE FROM public.ehos_system_controls
+  WHERE key='require_mfa_for_governance';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'TEST_MFA_CONTROL_ROW_MISSING_BEFORE_FAIL_CLOSED_CASE';
+  END IF;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('MISSING_MFA_CONTROL_CONFIGURATION','PASS','Control row removed transaction-locally; helper must fail closed');
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub',v_user::text,'role','authenticated','aal','aal1')::text,
+    true
+  );
+
+  SELECT count(*) INTO v_count
+  FROM public.ehos_evidence_items
+  WHERE task_id=v_evidence_task AND submitted_by=v_user;
+
+  BEGIN
+    PERFORM public.ehos_add_evidence(
+      v_evidence_task,'HUMAN_ATTESTATION','Missing MFA setting must deny evidence',NULL,NULL
+    );
+    RAISE EXCEPTION 'PROBE_MISSING_MFA_EVIDENCE_ALLOWED';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message=MESSAGE_TEXT;
+    IF v_message<>'MFA_AAL2_REQUIRED' THEN RAISE; END IF;
+  END;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('MISSING_MFA_EVIDENCE_DENIED','PASS',v_message);
+
+  IF (SELECT count(*) FROM public.ehos_evidence_items
+      WHERE task_id=v_evidence_task AND submitted_by=v_user)<>v_count THEN
+    RAISE EXCEPTION 'PROBE_MISSING_MFA_EVIDENCE_ROW_WAS_INSERTED';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.ehos_task_dependencies
+  WHERE task_id=v_a AND depends_on_task_id=v_b;
+
+  BEGIN
+    PERFORM public.ehos_add_task_dependency(v_a,v_b);
+    RAISE EXCEPTION 'PROBE_MISSING_MFA_DEPENDENCY_ALLOWED';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message=MESSAGE_TEXT;
+    IF v_message<>'MFA_AAL2_REQUIRED' THEN RAISE; END IF;
+  END;
+
+  INSERT INTO pg_temp.ehos_evidence_dependency_probe
+  VALUES('MISSING_MFA_DEPENDENCY_DENIED','PASS',v_message);
+
+  IF (SELECT count(*) FROM public.ehos_task_dependencies
+      WHERE task_id=v_a AND depends_on_task_id=v_b)<>v_count THEN
+    RAISE EXCEPTION 'PROBE_MISSING_MFA_DEPENDENCY_ROW_WAS_INSERTED';
+  END IF;
+
 END
 $block$;
 
