@@ -628,10 +628,10 @@ check("Specialist operating standard is private and founder-AAL2 guarded", () =>
 
 check("Rollback-only FSM/dependency regression harness is transaction-bounded and complete", () => {
   assert.match(fsmDependencyRegression, /^-- EHOS rollback-only/);
-  assert.match(fsmDependencyRegression, /\\nBEGIN;/);
+  assert.ok(fsmDependencyRegression.includes("\nBEGIN;"));
   assert.match(fsmDependencyRegression, /CREATE TEMP TABLE ehos_fsm_probe/);
-  assert.match(fsmDependencyRegression, /ROLLBACK;\\s*$/);
-  assert.doesNotMatch(fsmDependencyRegression, /\\bCOMMIT\\s*;/i);
+  assert.ok(fsmDependencyRegression.trimEnd().endsWith("ROLLBACK;"));
+  assert.ok(!/\bCOMMIT\s*;/i.test(fsmDependencyRegression), "The regression harness must never commit");
   for (const required of [
     "AAL1_TRANSITION_DENIED",
     "TASK_ID_IMMUTABLE",
