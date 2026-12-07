@@ -106,6 +106,7 @@ The database contains 14 configured specialist roles. They are not live autonomo
 
 - `web/index.html` — Founder Gateway and governed command workspace.
 - `supabase/migrations/` — 58 production-applied SQL payloads exact-matched to the production migration ledger.
+- `supabase/migrations/PRODUCTION_LEDGER_SHA256_2026-12-07.md` — SHA-256 and UTF-8-byte manifest for all 58 applied production migrations; checked by the offline static verifier.
 - `supabase/functions/` — deployed Edge Function source snapshots.
 - `src/types/database.types.ts` — generated public-schema TypeScript contract.
 - `scripts/verify-static.mjs` — no-dependency static source verifier.
