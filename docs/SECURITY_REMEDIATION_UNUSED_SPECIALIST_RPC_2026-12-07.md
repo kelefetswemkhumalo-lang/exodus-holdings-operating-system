@@ -29,7 +29,7 @@ The data and SQL function remain available for a future versioned design. Re-exp
 
 1. Verify no undocumented external client depends on this public RPC.
 2. Replay the new migration in a disposable database after the 58 applied migrations.
-3. Confirm `has_function_privilege` returns false for `anon`, `authenticated` and `service_role`, and true for the owner.
+3. Run `scripts/verify-specialist-rpc-revocation.sql` in that disposable database. It checks effective EXECUTE privileges for `anon`, `authenticated`, `service_role` and `authenticator`; owner retention; the SECURITY DEFINER/empty-search-path invariant; and the private table's FORCE RLS and lack of API-role table privileges.
 4. Re-run Supabase security advisors and confirm the specific authenticated SECURITY DEFINER finding is removed.
 5. Run the native repository verifier and the full clean database rebuild.
 6. Review and approve the migration before applying it to production.
