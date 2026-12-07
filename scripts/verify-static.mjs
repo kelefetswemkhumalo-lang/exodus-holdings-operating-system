@@ -747,7 +747,9 @@ check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles
   assert.match(specialistRpcRemediationDoc, /public minimal health diagnostic only/i);
   assert.match(specialistRpcRemediationDoc, /inert HTTP 410/i);
   assert.match(specialistRpcRemediationDoc, /Database routine definitions, views and RLS policy expressions were searched/i);
-  assert.match(specialistRpcRemediationDoc, /returned false for all 28 role\/privilege pairs/i);
+  assert.match(specialistRpcRemediationDoc, /returned false for all 32 role\/privilege pairs/i);
+  assert.match(specialistRpcRemediationDoc, /PostgreSQL 17.s MAINTAIN privilege/i);
+  assert.match(specialistRpcRevocationVerificationSql, /\x27MAINTAIN\x27/i);
   assert.match(specialistRpcRemediationDoc, /58\/58 matched, zero mismatches/i);
   assert.match(specialistRpcRemediationDoc, /authenticator.*SET ROLE.*inherit_option=false/i);
   assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
