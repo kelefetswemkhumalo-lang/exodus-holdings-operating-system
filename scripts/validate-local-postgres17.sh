@@ -8,10 +8,14 @@ readonly PR5_PENDING="supabase/pending_migrations/20261207110000_ehos_require_aa
 readonly PR5_STAGED="supabase/migrations/20261207110000_ehos_require_aal2_for_evidence_and_dependencies_v1.sql"
 readonly COS_PENDING="supabase/pending_migrations/20261207113000_ehos_restore_authenticated_execute_cos_helpers_v1.sql"
 readonly COS_STAGED="supabase/migrations/20261207113000_ehos_restore_authenticated_execute_cos_helpers_v1.sql"
+readonly SR_PENDING="supabase/pending_migrations/20261207120000_ehos_minimise_service_role_table_privileges_v1.sql"
+readonly SR_STAGED="supabase/migrations/20261207120000_ehos_minimise_service_role_table_privileges_v1.sql"
 readonly PR5_TEST="supabase/tests/ehos_evidence_dependency_aal2_regression.sql"
 readonly COS_TEST="supabase/tests/ehos_cos_wrapper_execute_regression.sql"
+readonly SR_TEST="supabase/tests/ehos_service_role_privilege_regression.sql"
 readonly PR5_REPLAY_ASSERT="scripts/assurance/assert-pr5-local-replay.sql"
 readonly COS_REPLAY_ASSERT="scripts/assurance/assert-cos-wrapper-local-replay.sql"
+readonly SR_REPLAY_ASSERT="scripts/assurance/assert-service-role-local-replay.sql"
 readonly PR5_ROLLBACK_ASSERT="scripts/assurance/assert-pr5-rollback.sql"
 readonly COS_ROLLBACK_ASSERT="scripts/assurance/assert-cos-wrapper-rollback.sql"
 readonly BASELINE_ASSERT="scripts/assurance/assert-pr4-local-baseline.sql"
@@ -27,9 +31,10 @@ cd "$ROOT"
 BRANCH="$(git branch --show-current)"
 [[ "$BRANCH" == "$EXPECTED_BRANCH" ]] || fail "Expected branch $EXPECTED_BRANCH; current branch is $BRANCH."
 [[ -z "$(git status --porcelain)" ]] || fail "Working tree must be clean before validation."
-[[ ! -e "$PR5_STAGED" && ! -e "$COS_STAGED" ]] || fail "A temporary security migration is already staged in supabase/migrations."
+[[ ! -e "$PR5_STAGED" && ! -e "$COS_STAGED" && ! -e "$SR_STAGED" ]] || fail "A temporary security migration is already staged in supabase/migrations."
 [[ -f "$PR5_PENDING" && -f "$PR5_TEST" ]] || fail "PR #5 migration or regression file is missing."
 [[ -f "$COS_PENDING" && -f "$COS_TEST" ]] || fail "Chief of Staff wrapper migration or regression file is missing."
+[[ -f "$SR_PENDING" && -f "$SR_TEST" && -f "$SR_REPLAY_ASSERT" ]] || fail "Service-role privilege migration, regression or replay assertion is missing."
 [[ -f "supabase/config.toml" ]] || fail "Dedicated local Supabase configuration is missing."
 grep -Fq 'project_id = "ehos-local-assurance"' supabase/config.toml || fail "Unexpected project_id; refusing to reset an unidentified local stack."
 [[ ! -f "supabase/.temp/project-ref" ]] || fail "This checkout contains a Supabase link marker; use a clean, unlinked clone."
@@ -88,6 +93,28 @@ SELECT
 SQL
 }
 
+capture_security_state() {
+  psql "$DB_URL" -X -A -t -F '|' -v ON_ERROR_STOP=1 <<'SQL'
+SELECT md5(
+  coalesce((
+    SELECT string_agg(c.relname || '=' || coalesce(c.relacl::text, '<null>'), E'\\n' ORDER BY c.relname)
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND left(c.relname, 5) = 'ehos_'
+      AND c.relkind IN ('r', 'p')
+  ), '') || E'\\n' ||
+  coalesce((
+    SELECT string_agg(d.defaclobjtype || '=' || d.defaclacl::text, E'\\n' ORDER BY d.defaclobjtype)
+    FROM pg_catalog.pg_default_acl d
+    JOIN pg_catalog.pg_namespace n ON n.oid = d.defaclnamespace
+    WHERE d.defaclrole = 'postgres'::regrole
+      AND n.nspname = 'public'
+      AND d.defaclobjtype = 'r'
+  ), '')
+);
+SQL
+}
+
 printf '\n[4/10] Establish and verify the clean 58-migration PR #4 local baseline\n'
 supabase db reset --no-seed
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$BASELINE_ASSERT"
@@ -97,6 +124,7 @@ printf 'Captured local row counts, audit-head and system-control digests after t
 
 PR5_STAGED_FLAG=0
 COS_STAGED_FLAG=0
+SR_STAGED_FLAG=0
 RESTORE_BASELINE=0
 cleanup() {
   local rc=$?
@@ -106,6 +134,9 @@ cleanup() {
   if [[ "$COS_STAGED_FLAG" == "1" && -f "$COS_STAGED" ]]; then
     rm -f "$COS_STAGED"
   fi
+  if [[ "$SR_STAGED_FLAG" == "1" && -f "$SR_STAGED" ]]; then
+    rm -f "$SR_STAGED"
+  fi
   if [[ "$RESTORE_BASELINE" == "1" ]]; then
     printf '\nCleanup: restoring the clean 58-migration local baseline.\n' >&2
     supabase db reset --no-seed >&2 || printf 'WARNING: automatic local baseline restoration failed; run supabase db reset --no-seed from this unlinked branch.\n' >&2
@@ -114,40 +145,51 @@ cleanup() {
 }
 trap cleanup EXIT
 
-printf '\n[5/10] Stage two pending security migrations and replay 60 migrations locally\n'
+printf '\n[5/10] Stage three pending security migrations and replay 61 migrations locally\n'
 cp "$PR5_PENDING" "$PR5_STAGED"
 PR5_STAGED_FLAG=1
 cp "$COS_PENDING" "$COS_STAGED"
 COS_STAGED_FLAG=1
+cp "$SR_PENDING" "$SR_STAGED"
+SR_STAGED_FLAG=1
 RESTORE_BASELINE=1
 supabase db reset --no-seed
 
-printf '\n[6/10] Assert PostgreSQL 17, 60 migrations, fixtures and PR #5 MFA metadata\n'
+printf '\n[6/10] Assert PostgreSQL 17, 61 migrations and all three security corrections\n'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$PR5_REPLAY_ASSERT"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_REPLAY_ASSERT"
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$SR_REPLAY_ASSERT"
+SECURITY_STATE="$(capture_security_state)"
 
 printf '\n[7/10] Execute PR #5 evidence/dependency MFA regression and rollback checks\n'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$PR5_TEST"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$PR5_ROLLBACK_ASSERT"
 AFTER_PR5_STATE="$(capture_state)"
 [[ "$AFTER_PR5_STATE" == "$BASELINE_STATE" ]] || fail "Database snapshot changed after PR #5 rollback-only test."
+[[ "$(capture_security_state)" == "$SECURITY_STATE" ]] || fail "Table/default ACL state changed after PR #5 rollback-only test."
 
 printf '\n[8/10] Execute Chief of Staff wrapper permission/MFA regression and rollback checks\n'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_TEST"
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$COS_ROLLBACK_ASSERT"
 AFTER_COS_STATE="$(capture_state)"
 [[ "$AFTER_COS_STATE" == "$BASELINE_STATE" ]] || fail "Database snapshot changed after Chief of Staff rollback-only test."
+[[ "$(capture_security_state)" == "$SECURITY_STATE" ]] || fail "Table/default ACL state changed after Chief of Staff rollback-only test."
 
-printf '\n[9/10] Remove temporary migrations and rebuild the exact 58-migration PR #4 baseline\n'
-rm -f "$PR5_STAGED" "$COS_STAGED"
+printf '\n[9/10] Execute service-role privilege regression and verify rollback isolation\n'
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$SR_TEST"
+AFTER_SR_STATE="$(capture_state)"
+[[ "$AFTER_SR_STATE" == "$BASELINE_STATE" ]] || fail "Database snapshot changed after service-role rollback-only test."
+[[ "$(capture_security_state)" == "$SECURITY_STATE" ]] || fail "Table/default ACL state changed after service-role rollback-only test."
+
+printf '\n[10/10] Remove all temporary migrations and restore the exact 58-migration PR #4 baseline\n'
+rm -f "$PR5_STAGED" "$COS_STAGED" "$SR_STAGED"
 PR5_STAGED_FLAG=0
 COS_STAGED_FLAG=0
+SR_STAGED_FLAG=0
 supabase db reset --no-seed
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$BASELINE_ASSERT"
 RESTORE_BASELINE=0
-
-printf '\n[10/10] Final working-tree and migration-inventory check\n'
 [[ -z "$(git status --porcelain)" ]] || fail "Validation left tracked or untracked source changes."
-printf 'PASS: static verifier, 58-migration baseline, 60-migration replay, PR #5 and Chief of Staff regressions, rollback snapshots and 58-migration restoration completed.\n'
+printf 'PASS: static verifier, 58-migration baseline, 61-migration replay, all three security regressions, data/ACL rollback snapshots and 58-migration restoration completed.\n'
 printf 'The local stack remains running. Stop it with: supabase stop\n'
 printf 'This does not establish genuine signed-JWT HTTP behaviour, concurrency, full production schema parity or release readiness.\n'
