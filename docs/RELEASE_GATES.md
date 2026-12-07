@@ -50,9 +50,15 @@ The 12/12 acceptance result was executed in a rollback-only database test harnes
 
 The database's formal release-gate register is separate from this GitHub evidence matrix. Its 10 rows remain PENDING; no GitHub commit, reconciliation branch, or UI action silently promotes them. The five late migration payloads are source archives only; clean replay and complete regression execution remain outstanding.
 
-## 7 December private-schema exposure verification blocker
+## 7 December private-schema Data API verification
 
-The live catalogue reports `USAGE` on `private` for `anon` and `authenticated`. It reports 29 private `SECURITY DEFINER` functions, with 1 executable by `anon` and 21 executable by `authenticated`; the one public `SECURITY DEFINER` function is executable by authenticated only. All 30 have `search_path=''`. The two private tables have RLS and FORCE RLS enabled and no direct SELECT/INSERT/UPDATE/DELETE grants to API roles. The anonymous helper is the minimal health calculation called by the public health wrapper. Because this connection did not provide the PostgREST Exposed schemas setting, the exclusion of `private` is not independently verified here. Supabase documents that custom schemas must be explicitly added to the API's Exposed schemas before Data API access is enabled (Supabase, n.d.). Directly confirm that `private` is absent in Project Settings → API → Exposed schemas. Do not revoke grants or change the public-health call path without a dependency-safe replacement and regression test.
+A read-only anonymous request to the PostgREST Data API used `Content-Profile: private` when calling `/rest/v1/rpc/ehos_public_health_internal`. PostgREST returned HTTP **406 / PGRST106** and explicitly reported that only `public` and `graphql_public` are exposed, rejecting `private` before dispatching the RPC. This verifies the private-schema exclusion for the tested anonymous PostgREST route; it does not establish least-privilege for direct database connections or substitute for a complete SECURITY DEFINER review.
+
+The live catalogue shows 29 private SECURITY DEFINER routines and one public SECURITY DEFINER routine; all 30 have an empty function-level search path (`search_path=''`). The public routine, `public.ehos_get_specialist_operating_standard()`, is executable by `authenticated` but not `anon`; its body requires a non-null user, active group-founder membership and AAL2 before it reads the private specialist-standard row. The two private tables retain RLS and FORCE RLS, with no direct SELECT/INSERT/UPDATE/DELETE privileges for `anon`, `authenticated` or `service_role`.
+
+Schema USAGE on `private` and selected private-helper EXECUTE grants remain present in the PostgreSQL catalogue. They are not evidence of PostgREST exposure while the schema is not in the exposed-schema allowlist, but they remain part of the least-privilege review. Do not blanket-revoke them: the public minimal-health wrapper depends on a private helper, and changes require a dependency-safe design plus regression evidence.
+
+Supabase documents that custom schemas must be explicitly added to the API's Exposed schemas before they can be accessed through the Data API (Supabase, n.d.).
 
 **Reference:** Supabase (n.d.) *Using Custom Schemas*. Supabase Documentation. Available at: https://supabase.com/docs/guides/api/using-custom-schemas (Accessed: 7 December 2026).
 
