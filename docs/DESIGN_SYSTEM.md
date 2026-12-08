@@ -106,3 +106,13 @@ A fresh read-only source comparison fetched the PR branch and `main` independent
 An independent source-level harness executed 20 assertions against the exact GitHub-returned HTML, CSS and verifier content: **20 passed, 0 failed**. The lowest selected text contrast was 4.69:1; the default control boundary was 3.12:1. These figures concern only the selected authored pairs.
 
 **Verification boundary:** this harness ran in the available JavaScript tool runtime; it did not run `node scripts/verify-design-system.mjs` natively from a clean checkout. It is not a browser rendering test, authenticated dashboard test, visual screenshot inspection, keyboard test, screen-reader test or WCAG conformance assessment. The PR remains unmerged and undeployed. No application JavaScript, authentication, RPC, role, database, execution-control or production setting was changed.
+
+### Form semantics and verifier correction — 8 December 2026
+
+A further independent markup audit evaluated the actual pre-script Founder Gateway markup. It found 24 statically authored form controls and 24 label blocks. All 24 controls are associated with either an explicit `for` label or a wrapping label; there are no orphaned explicit label targets or duplicate static IDs. The three confirmation checkboxes use wrapping labels, which is a valid programmatic association and is intentionally recognised by the verifier.
+
+The verifier now checks these conditions from the static markup and fails when it finds an unlabelled control, an explicit label target without a corresponding form control, or duplicate static IDs. A source review caught over-escaped regular-expression literals in the first implementation; these were corrected before recording this assurance result.
+
+The consolidated source-level harness was then rerun against newly fetched PR branch files: **24 assertions passed, 0 failed**. This includes the form-label and unique-ID checks, dashboard view state and navigation, source parity with `main`, responsive CSS contracts, selected contrast ratios and local asset restrictions.
+
+This remains source-level verification only. No native clean-checkout Node execution, browser-rendered authenticated application, keyboard-only test, screen-reader test or complete WCAG 2.2 AA assessment has been performed.
