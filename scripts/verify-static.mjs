@@ -1,9 +1,10 @@
 import { readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -11,6 +12,7 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../docs/BACKUP_AND_RESTORE.md"),
   read("./backup-db.sh"),
   read("../supabase/DEPLOYED_STATE.md"),
+  read("../docs/ZERO_COST_MANUAL_EXECUTION_LANE_2026-12-06.md"),
   read("../supabase/functions/ehos-quickcheck/index.ts"),
   read("../supabase/functions/ehos-console/index.ts"),
   read("../supabase/migrations/20261206092524_ehos_add_minimal_public_health_status_v1.sql"),
@@ -43,18 +45,43 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206153901_ehos_guard_chief_of_staff_release_with_all_manual_lane_switches_v1.sql"),
   read("../supabase/migrations/20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"),
   read("../supabase/migrations/20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"),
-  read("../supabase/migrations/20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql")
+  read("../supabase/migrations/20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"),
+  read("../supabase/migrations/20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"),
+  read("../supabase/migrations/20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"),
+  read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
+  read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
+  read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql"),
+  read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
   .filter((name) => /^\d{14}_.+\.sql$/.test(name))
   .sort();
 
+const migrationSources = await Promise.all(
+  migrationNames.map((name) => read("../supabase/migrations/" + name))
+);
+const migrationCharacterTotal = migrationSources.reduce(
+  (total, source) => total + [...source].length,
+  0
+);
+
 const failures = [];
 let passed = 0;
 const check = (name, fn) => {
   try {
     fn();
+    passed += 1;
+    process.stdout.write("PASS  " + name + "\n");
+  } catch (error) {
+    failures.push({ name, message: error.message });
+    process.stdout.write("FAIL  " + name + " — " + error.message + "\n");
+  }
+};
+
+const checkAsync = async (name, fn) => {
+  try {
+    await fn();
     passed += 1;
     process.stdout.write("PASS  " + name + "\n");
   } catch (error) {
@@ -101,7 +128,7 @@ check("Supabase SDK and PKCE configuration are pinned", () => {
 });
 
 check("Founder identity, Exodus membership and AAL2 are jointly enforced", () => {
-  assert.match(html, /supabase\.auth\.getUser\(\)/);
+  assert.match(html, /supabase\.auth\.getUser\(/);
   assert.match(html, /async function verifyMembership\(userId\)/);
   assert.match(html, /\.from\("ehos_memberships"\)/);
   assert.match(html, /\.eq\("user_id",\s*userId\)/);
@@ -109,6 +136,17 @@ check("Founder identity, Exodus membership and AAL2 are jointly enforced", () =>
   assert.match(html, /founderMembershipVerified/);
   assert.match(html, /show\("workspacePanel",\s*founderMembershipVerified\)/);
   assert.match(html, /founderAal\s*!==\s*"aal2"/);
+});
+
+
+check("Expired access tokens receive one bounded refresh and independent re-verification", () => {
+  assert.match(html, /function isExpiredAccessTokenError\(error\)/);
+  assert.match(html, /code==="bad_jwt"&&message\.includes\("expired"\)/);
+  assert.match(html, /if\(userError&&isExpiredAccessTokenError\(userError\)\)/);
+  assert.match(html, /await supabase\.auth\.refreshSession\(\{refresh_token:refreshToken\}\)/);
+  assert.match(html, /await supabase\.auth\.getUser\(activeSession\.access_token\)/);
+  assert.match(html, /session=verifiedSession\.session/);
+  assert.match(html, /if\(userError\)throw userError/);
 });
 
 check("AAL claim is normalized to lowercase Supabase value", () => {
@@ -533,7 +571,7 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 53, "Expected exactly 53 applied production migration files");
+  assert.equal(migrationNames.length, 58, "Expected exactly 58 applied production migration files");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -567,15 +605,76 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206153959_ehos_acceptance_chief_of_staff_plan_dependency_release_v1.sql"));
   assert.ok(migrationNames.includes("20261206154032_ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1.sql"));
   assert.ok(migrationNames.includes("20261206154227_ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1.sql"));
-  assert.match(deployedState, /53\/53 exact/);
-  assert.match(deployedState, /617,540/);
+  assert.ok(migrationNames.includes("20261206162236_ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1.sql"));
+  assert.ok(migrationNames.includes("20261206162313_ehos_refresh_foundation_quickcheck_seed_expectations_v1.sql"));
+  assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
+  assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
+  assert.ok(migrationNames.includes("20261206180707_ehos_protect_specialist_operating_standard_v1.sql"));
+  assert.equal(migrationCharacterTotal, 685864, "Expected exactly 685,864 SQL characters across the 58-file archive");
+  assert.match(deployedState, /58\/58 exact/);
+  assert.match(deployedState, /685,864/);
+  assert.match(manualLaneDoc, /Replay all 58 recorded production migrations on a clean disposable isolated database/);
+  assert.doesNotMatch(manualLaneDoc, /Replay all 48 migrations/);
   assert.match(deployedState, /33 EHOS public tables/);
   assert.match(deployedState, /33 tables with RLS enabled and FORCE RLS/);
   assert.match(deployedState, /33 SELECT RLS policies/);
 });
 
+
+const recoveredMigrationRows = [...recoveredMigrationManifest.matchAll(
+  /^\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|\s*`([a-f0-9]{64})`\s*\|$/gm
+)];
+
+check("Recovered production migration payloads match the SHA-256 provenance manifest", () => {
+  assert.equal(recoveredMigrationRows.length, 5, "Expected exactly five recovered migration provenance rows");
+  const verifiedVersions = new Set();
+  for (const [, version, migrationName, declaredCharacters, expectedSha256] of recoveredMigrationRows) {
+    assert.ok(!verifiedVersions.has(version), "Duplicate recovered migration version: " + version);
+    verifiedVersions.add(version);
+    const filename = version + "_" + migrationName + ".sql";
+    const index = migrationNames.indexOf(filename);
+    assert.notEqual(index, -1, "Recovered migration source is missing: " + filename);
+    const source = migrationSources[index];
+    assert.equal([...source].length, Number(declaredCharacters.replaceAll(",", "")), "Recovered migration character count differs: " + filename);
+    const actualSha256 = createHash("sha256").update(source, "utf8").digest("hex");
+    assert.equal(actualSha256, expectedSha256, "Recovered migration SHA-256 differs: " + filename);
+  }
+  assert.deepEqual([...verifiedVersions].sort(), [
+    "20261206162236",
+    "20261206162313",
+    "20261206174805",
+    "20261206175610",
+    "20261206180707"
+  ]);
+});
+
+check("Recovered production migrations retain their security invariants", () => {
+  assert.match(auditChainHardeningMigration, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(auditChainHardeningMigration, /FORCE ROW LEVEL SECURITY/i);
+  assert.match(quickcheckSeedMigration, /private\.ehos_quickcheck_internal/i);
+  assert.match(taskAal2TransitionMigration, /private\.ehos_mfa_satisfied\(\)/i);
+  assert.match(taskAal2TransitionMigration, /MFA_AAL2_REQUIRED/i);
+  assert.match(taskReasonMigration, /p_reason/i);
+  assert.match(specialistStandardMigration, /auth\.uid\(\)\s+IS\s+NULL/i);
+  assert.match(specialistStandardMigration, /private\.ehos_is_group_founder\(\)/i);
+  assert.match(specialistStandardMigration, /private\.ehos_mfa_satisfied\(\)/i);
+  assert.match(specialistStandardMigration, /REVOKE ALL ON FUNCTION public\.ehos_get_specialist_operating_standard\(\)\s+FROM PUBLIC, anon/i);
+  assert.match(specialistStandardMigration, /GRANT EXECUTE ON FUNCTION public\.ehos_get_specialist_operating_standard\(\)\s+TO authenticated/i);
+});
+
 check("Browser HTML contains no privileged Supabase keys", () => {
   assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY|service_role|sb_secret_[A-Za-z0-9_-]{12,}/i);
+});
+
+check("Public sign-in form does not prefill founder identity", () => {
+  const emailInput = html.match(/<input\b(?=[^>]*\bid="email")[^>]*>/i)?.[0];
+  assert.ok(emailInput, "Public sign-in email input must remain present.");
+  assert.match(emailInput, /\btype="email"/i);
+  assert.match(emailInput, /\brequired(?:\s|>)/i);
+  assert.doesNotMatch(emailInput, /\bvalue\s*=/i,
+    "Public sign-in must not disclose a pre-populated founder identity.");
+  assert.match(html, /String\(\$\("email"\)\.value\s*\|\|\s*""\)\.trim\(\)\.toLowerCase\(\)/,
+    "Sign-in must continue reading and normalising the email entered by the user.");
 });
 
 check("Backup is accurately marked unexecuted", () => {
@@ -593,6 +692,87 @@ check("Visible execution posture remains fail-closed and R0", () => {
   assert.match(html, /Incremental operating budget/);
   assert.match(html, /PAUSED/);
   assert.match(html, /R0/);
+});
+
+
+await checkAsync("Expired-session recovery passes valid, expired, forbidden and refresh-failure cases", async () => {
+  const helperStart = html.indexOf("function isExpiredAccessTokenError(error)");
+  const helperEnd = html.indexOf("\nasync function migrateLegacySession()", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "Session-recovery helper boundaries must exist");
+  const helperSource = html.slice(helperStart, helperEnd);
+  const helperScript = new Script(helperSource + "\nverifySessionIdentityWithRefresh");
+
+  const makeHarness = ({ accessToken = "valid.jwt", refreshToken = "refresh-1", initialError = null, refreshError = null } = {}) => {
+    const calls = { getSession: 0, getUser: [], refreshSession: 0, receivedRefreshToken: null };
+    const session = { access_token: accessToken, refresh_token: refreshToken };
+    const supabase = {
+      auth: {
+        getSession: async () => {
+          calls.getSession += 1;
+          return { data: { session }, error: null };
+        },
+        getUser: async (jwt) => {
+          calls.getUser.push(jwt);
+          if (initialError && jwt === accessToken) return { data: { user: null }, error: initialError };
+          return { data: { user: { id: "synthetic-user", email: "synthetic@example.invalid" } }, error: null };
+        },
+        refreshSession: async ({ refresh_token }) => {
+          calls.refreshSession += 1;
+          calls.receivedRefreshToken = refresh_token;
+          if (refreshError) return { data: { session: null }, error: refreshError };
+          return {
+            data: { session: { access_token: "fresh.jwt", refresh_token: "refresh-2" } },
+            error: null
+          };
+        }
+      }
+    };
+    const verify = helperScript.runInNewContext({ supabase });
+    return { calls, session, verify };
+  };
+
+  const valid = makeHarness();
+  const validResult = await valid.verify(valid.session);
+  assert.equal(validResult.user.id, "synthetic-user");
+  assert.equal(validResult.session.access_token, "valid.jwt");
+  assert.equal(valid.calls.refreshSession, 0);
+  assert.deepEqual(valid.calls.getUser, ["valid.jwt"]);
+
+  const expired = makeHarness({
+    accessToken: "expired.jwt",
+    initialError: { code: "bad_jwt", message: "token has invalid claims: token is expired" }
+  });
+  const expiredResult = await expired.verify(expired.session);
+  assert.equal(expiredResult.session.access_token, "fresh.jwt");
+  assert.equal(expired.calls.refreshSession, 1);
+  assert.equal(expired.calls.receivedRefreshToken, "refresh-1");
+  assert.deepEqual(expired.calls.getUser, ["expired.jwt", "fresh.jwt"]);
+
+  const forbidden = makeHarness({
+    accessToken: "forbidden.jwt",
+    initialError: { code: "mfa_required", status: 403, message: "AAL2 required" }
+  });
+  await assert.rejects(() => forbidden.verify(forbidden.session), /AAL2 required/);
+  assert.equal(forbidden.calls.refreshSession, 0);
+  assert.deepEqual(forbidden.calls.getUser, ["forbidden.jwt"]);
+
+  const refreshFailure = makeHarness({
+    accessToken: "expired-again.jwt",
+    initialError: { code: "bad_jwt", message: "token is expired" },
+    refreshError: { code: "refresh_token_reuse", message: "refresh token already used" }
+  });
+  await assert.rejects(() => refreshFailure.verify(refreshFailure.session), /refresh token already used/);
+  assert.equal(refreshFailure.calls.refreshSession, 1);
+  assert.deepEqual(refreshFailure.calls.getUser, ["expired-again.jwt"]);
+
+  const noRefreshToken = makeHarness({
+    accessToken: "expired-no-refresh.jwt",
+    refreshToken: null,
+    initialError: { code: "bad_jwt", message: "token is expired" }
+  });
+  await assert.rejects(() => noRefreshToken.verify(noRefreshToken.session), /token is expired/);
+  assert.equal(noRefreshToken.calls.refreshSession, 0);
+  assert.deepEqual(noRefreshToken.calls.getUser, ["expired-no-refresh.jwt"]);
 });
 
 if (failures.length) {

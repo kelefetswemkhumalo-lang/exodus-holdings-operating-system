@@ -2,7 +2,7 @@
 
 ## Executive state
 
-**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only plan-orchestration database acceptance: PASS (43/43 rollback-only assertions under transaction-scoped founder/AAL2 claims). Signed-JWT browser and Edge Function HTTP acceptance: NOT YET VERIFIED. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
+**Manual execution architecture: BUILT. Historical pre-redesign acceptance: PASS (28/28). Current founder-only plan-orchestration database acceptance: PASS (43/43 rollback-only assertions under transaction-scoped founder/AAL2 claims). Founder-authenticated JWT-protected Edge Function invocation: HTTP 200 observed; handler returned success only after the protected database RPC reported `ok=true`. Exact assertion payload and browser rendering are not independently established by the edge log. Public UI: deployed. Live manual switches: CLOSED. General production release: HOLD.**
 
 This is a continuation of the existing EHOS control plane. It does not replace the task FSM, founder review, audit chain, approval rules, RLS model or existing kill switches.
 
@@ -95,7 +95,7 @@ The original pre-founder-only manual lane returned `ok=true` with **28/28 rollba
 
 The founder-only redesign expanded the protected acceptance function. The current database suite returned `ok=true` with **43/43 assertions true**. The run exercised founder-only lane activation, role-15 Chief of Staff intake, manual run start, zero-cost completion, founder review, task/evidence completion, idempotent replay, continuous integration-pause guards, delegated-operator auto-pause and audit-chain integrity.
 
-**Authentication boundary:** the suite was invoked through the protected database acceptance wrapper using transaction-scoped synthetic settings for the actual founder Auth UUID and AAL2 claims. This proves the database function paths under those claims and that the suite's synthetic fixtures roll back. It does not prove signed JWT validation, PostgREST request authentication, the Supabase Edge Function HTTP wrapper, or the live browser's authenticated RPC path. A genuine Founder Gateway AAL2 invocation remains an outstanding end-to-end check. Do not report the SQL claims-based run as a signed-browser integration test.
+**Authentication boundary (updated 7 December 2026):** the 43/43 result above is the database rollback-only suite executed under transaction-scoped synthetic founder/AAL2 claims; it is separate from the live HTTP observation. Production logs at `2026-12-07T05:21:24Z` record the deployed `ehos-acceptance-tests` Edge Function v2 receiving an Android Chrome browser `POST` with HTTP 200. The request metadata records the authenticated founder subject, `role=authenticated` and TOTP in `amr_methods`. Auth logs also show a successful refresh-token exchange at `05:20:50Z` and a subsequent `/user` verification with HTTP 200. The deployed handler calls `auth.getUser()` and returns HTTP 200 only when `ehos_run_acceptance_tests()` returns `data.ok === true`. This verifies the live signed-session → Auth verification → protected database RPC → success-response path for that run. The Edge log does not retain the response JSON or individual assertion results, so the 43/43 count remains attributable to the separate rollback-only suite; browser rendering and other dashboard RPC interactions remain unverified. Do not attribute the 7 December refresh to the branch-only refresh helper: that change is not deployed on `main`.
 
 The acceptance harness runs inside a rollback-only subtransaction. After the latest run, persistent business counts were rechecked: zero tasks, approval requests, evidence items, manual runs and artifacts; two persistent audit events; ten release gates still PENDING. The audit chain was valid with 80 records checked inside the acceptance transaction. The live control switches remained CLOSED after rollback.
 The earlier 28-assertion version included:
@@ -152,7 +152,7 @@ The current database suite exercised a two-stage AION plan (operations root foll
 - Invoke the founder activation card in the real browser AAL2 session.
 - A second Auth account is optional and only needed for delegated maker-checker operations.
 - Complete the signed-JWT Edge Function and browser acceptance request from the real founder AAL2 session; then complete one non-sensitive founder-only manual task and review the output.
-- Replay all 48 migrations on a disposable isolated database.
+- Replay all 58 recorded production migrations on a clean disposable isolated database, then compare the resulting schema, grants, functions, policies, triggers and indexes with the live production state. Do not replay recovered archival files against production.
 - Execute an encrypted backup and isolated restore drill.
 - Complete expanded tenant/RPC security review and independent application/penetration testing.
 - Resolve the outstanding private audit-chain head RLS/API exposure advisory with a reviewed policy/function model.

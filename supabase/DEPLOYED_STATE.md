@@ -6,7 +6,7 @@
 
 ## Applied migration archive
 
-All 53 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
+All 58 applied migrations are committed under `supabase/migrations/`. Each source was reconciled against the exact `statements[1]` SQL payload in `supabase_migrations.schema_migrations`; the migration filenames use the database's exact version identifiers.
 
 | # | Version | Migration | SQL characters |
 |---:|---|---|---:|
@@ -63,9 +63,14 @@ All 53 applied migrations are committed under `supabase/migrations/`. Each sourc
 | 51 | 20261206153959 | `ehos_acceptance_chief_of_staff_plan_dependency_release_v1` | 36,923 |
 | 52 | 20261206154032 | `ehos_fix_chief_of_staff_plan_replay_jsonb_count_v1` | 14,387 |
 | 53 | 20261206154227 | `ehos_consistent_chief_of_staff_plan_replay_assurance_marker_v1` | 14,437 |
-| **Total** | **53 migrations** | **53/53 exact** | **617,540** |
+| 54 | 20261206162236 | `ehos_harden_audit_chain_head_rls_and_index_plan_foreign_keys_v1` | 888 |
+| 55 | 20261206162313 | `ehos_refresh_foundation_quickcheck_seed_expectations_v1` | 11,117 |
+| 56 | 20261206174805 | `ehos_require_aal2_for_task_transitions_v1` | 2,338 |
+| 57 | 20261206175610 | `ehos_require_reason_for_task_transitions_v1` | 2,362 |
+| 58 | 20261206180707 | `ehos_protect_specialist_operating_standard_v1` | 51,619 |
+| **Total** | **58 migrations** | **58/58 exact** | **685,864** |
 
-No recovered migration was replayed against production. An isolated clean-database rebuild remains outstanding.
+The five final payloads were recovered directly from `supabase_migrations.schema_migrations.statements[1]`; their UTF-8 character lengths and SHA-256 digests are recorded in `supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md`. The files are archival source recovery only: none of these already-applied statements was replayed against production. An isolated clean-database rebuild remains outstanding.
 
 ## Live Edge Functions
 
@@ -232,9 +237,39 @@ The protected database acceptance suite was run after the founder-only and plan/
 - Release-time checks for global pause, task intake, manual execution, integration pause and AI/provider/customer/finance restrictions;
 - Manual run zero-cost attestation, founder approval, idempotency, delegated-operator auto-pause and audit-chain integrity.
 
-**Test boundary:** the run used transaction-scoped synthetic founder/AAL2 claim settings to invoke the protected database acceptance wrapper. It validates database function branches, task/dependency transitions and rollback behaviour. It does not verify a signed JWT, Supabase PostgREST authentication, the Edge Function HTTP path or the browser's authenticated session. A real Founder Gateway AAL2 acceptance request remains a separate commissioning test.
+**Test boundary:** the 43/43 assertion count is from the rollback-only database suite using transaction-scoped synthetic founder/AAL2 claims. Separately, at `2026-12-07T05:21:24Z`, the deployed JWT-protected Edge Function received a browser request carrying the authenticated founder identity and TOTP authentication method and returned HTTP 200. The deployed handler verifies the JWT with `auth.getUser()` and only returns 200 when the protected database RPC reports `data.ok === true`, so the signed-session and database-wrapper integration path has now been observed successfully. The Edge log does not retain the response body or individual assertions; it cannot independently establish 43/43 for that HTTP run or prove the browser rendered the response and every dashboard interaction correctly.
 
 After the test, persistent business counts remained zero: Chief of Staff plans, tasks, runs, artifacts, approvals and evidence. Five company records and 60 assignment rows remain seeded. Two persistent audit events remain; the audit chain was valid and the acceptance transaction checked 120 audit records. Ten release gates remain PENDING. All live execution controls remain fail-closed: global pause ON, task intake OFF, manual execution OFF, integration pause ON, AI execution OFF, AI-provider execution OFF, customer messaging OFF, finance mutations OFF, governance MFA required and test mode ON.
 
 The Founder Gateway now contains a role-15 plan review form and an approved-plan register with a dependency-ready release action. The task plan is human-prepared through a genuinely free manual interface, then founder-approved. EHOS creates the specialist task graph and synthesis task; it does not invoke a model API, run unattended agents or perform external actions. Specialist tasks and synthesis still use the human-bridged R0 workflow.
 
+
+
+## Security advisor findings and disposition — 6 December 2026
+
+- **Leaked-password protection is disabled.** Supabase Auth reports this as a security warning. Supabase's current password-security documentation states that leaked-password protection is available on the Pro Plan and above. It is therefore a paid-gated residual risk under the R0 constraint: no upgrade or paid add-on is authorized. Retain the strongest password-strength controls available on the existing plan and verified TOTP/AAL2; reconsider only if this control becomes available at no additional cost or the founder explicitly changes the budget. No Auth or billing configuration was changed.
+- **Founder-only SECURITY DEFINER RPC:** `public.ehos_get_specialist_operating_standard()` is owned by `postgres`, uses an empty `search_path`, revokes execution from `PUBLIC` and `anon`, and grants `authenticated` execution. Its body explicitly requires a non-null `auth.uid()`, active group-founder authority and a satisfied AAL2 check before reading the private operating-standard row. It remains a Supabase advisor warning because SECURITY DEFINER bypasses caller RLS; treat it as an intentional but security-sensitive founder endpoint, retain negative authorization tests, and do not blanket-revoke the grant without proving the founder UI still works.
+- **Founder-identity negative test:** in a rollback-only transaction, an authenticated synthetic non-founder carrying an AAL2 claim invoked the specialist-standard RPC and was denied with exactly `GROUP_FOUNDER_REQUIRED`. This positively tests the function's founder-identity guard; it does not test the real founder browser response or every authorization branch.
+- **Private-table RLS informational findings:** `private.ehos_audit_chain_head` and `private.ehos_specialist_operating_standards` have RLS and FORCE RLS enabled with no policies. A direct privilege check found `anon` and `authenticated` have no SELECT/INSERT/UPDATE/DELETE privileges on either table. Private schema USAGE is present, but table access is not granted. The intended read path is through tightly scoped database functions.
+- **Repository release governance:** the `main` branch is currently unprotected, the latest commit is unsigned, and no required status checks are configured. Render auto-deploys from `main`. Source-recovery changes must therefore remain on a review branch until explicitly approved; avoid a direct push to `main`.
+
+## Authenticated acceptance HTTP observation — 6 December 2026
+
+The deployed JWT-protected `ehos-acceptance-tests` Edge Function v2 recorded a founder-authenticated POST with HTTP 200 at `2026-12-06T12:59:55Z`. The checked-in handler calls `auth.getUser()` and only returns HTTP 200 when the protected database RPC returns `data.ok === true`. This verifies the authenticated Edge Function path and an `ok=true` response. The edge log does not retain the assertion payload, so it does not independently prove the exact 43/43 assertion count or browser rendering. The 43/43 count remains the database acceptance-suite result reported above.
+
+## Fresh authenticated acceptance HTTP observation — 7 December 2026
+
+At `2026-12-07T05:21:24Z`, production `ehos-acceptance-tests` Edge Function v2 recorded an Android Chrome `POST | 200`. The request metadata records `role=authenticated`, the founder Auth subject and `amr_methods` containing `totp`; the preceding Auth telemetry includes a successful refresh-token exchange at `05:20:50Z` and `/user` verification with HTTP 200. The deployed handler verifies the bearer token through `auth.getUser()` and selects HTTP 200 only when the protected `ehos_run_acceptance_tests()` RPC returns `data.ok === true` (otherwise it returns 409). This is evidence that the signed-session → Auth verification → founder/AAL2 database wrapper → successful HTTP response path completed. The edge log does not retain the response JSON or assertion array, so this observation does not independently prove the 43/43 count for this specific request or the browser's visual rendering. The branch-only expired-token helper remains undeployed; the successful refresh is not attributed to that change. Live execution switches remained closed in the subsequent database snapshot.
+
+
+## Expired access-token recovery — 6 December 2026
+
+### Observed condition
+- Auth log at `2026-12-06T20:55:34Z`: GET `/auth/v1/user` returned HTTP 403 with code `bad_jwt` and message `token has invalid claims: token is expired`.
+- The same 24-hour review contained a subsequent founder-authenticated POST to `ehos-acceptance-tests` at `2026-12-06T20:56:48Z`, HTTP 200. This confirms a later authenticated request succeeded; it does not prove the exact same access token was refreshed.
+- No PostgreSQL `ERROR:`, `FATAL:` or `PANIC:` records were returned in the checked 24-hour window. No HTTP 5xx responses were found in the source-level log aggregation.
+
+### Source change on the review branch
+The Founder Gateway now reads the current SDK session, verifies the access token with `auth.getUser(jwt)`, and only when Auth returns the explicit `bad_jwt` expired-token condition, attempts one `auth.refreshSession({ refresh_token })` and re-verifies the returned access token with `auth.getUser(jwt)`. Other 4xx responses remain fail-closed. A refresh failure is surfaced; no new login, role elevation or MFA bypass is attempted.
+
+**Deployment status:** this is a source change on PR #2's draft branch only. The live Render deployment still serves the existing `main` commit. The native static verifier has not yet been run from a clean checkout, and a live browser test of the expiry-recovery path remains outstanding.

@@ -112,7 +112,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08111f;padding:12px;
 <h2>Secure founder sign-in</h2>
 <p class="muted">A one-time sign-in link is available only to an Auth user who has already been provisioned and granted an active EHOS company membership. This gateway does not create users or offer self-signup.</p>
 <label for="email">Authorised member email</label>
-<input id="email" type="email" autocomplete="email" value="khumzi101@gmail.com" maxlength="254" required>
+<input id="email" type="email" autocomplete="email" maxlength="254" required>
 <button id="sendLink">Send secure sign-in link</button>
 <div id="message" role="status" aria-live="polite">Checking saved founder session…</div>
 </section>
@@ -1943,6 +1943,32 @@ function explainAuthError(error) {
   return msg;
 }
 
+function isExpiredAccessTokenError(error) {
+  const code=String(error?.code||error?.error_code||"").toLowerCase();
+  const message=String(error?.message||error?.error_description||"").toLowerCase();
+  return (code==="bad_jwt"&&message.includes("expired"))||message.includes("token is expired");
+}
+
+async function verifySessionIdentityWithRefresh(session) {
+  let activeSession=session;
+  const {data:currentData,error:currentError}=await supabase.auth.getSession();
+  if(currentError)throw currentError;
+  if(currentData?.session?.access_token)activeSession=currentData.session;
+
+  let {data:userData,error:userError}=await supabase.auth.getUser(activeSession.access_token);
+  if(userError&&isExpiredAccessTokenError(userError)) {
+    const refreshToken=activeSession.refresh_token||session.refresh_token;
+    if(!refreshToken)throw userError;
+    const {data:refreshData,error:refreshError}=await supabase.auth.refreshSession({refresh_token:refreshToken});
+    if(refreshError)throw refreshError;
+    if(!refreshData?.session?.access_token)throw new Error("Session refresh did not return a usable access token.");
+    activeSession=refreshData.session;
+    ({data:userData,error:userError}=await supabase.auth.getUser(activeSession.access_token));
+  }
+  if(userError)throw userError;
+  return {session:activeSession,user:userData?.user||null};
+}
+
 async function migrateLegacySession() {
   // Earlier gateway builds used two standalone localStorage keys.
   // Convert them once into the SDK's managed session store, then erase the legacy copies.
@@ -2088,9 +2114,9 @@ async function renderSession(session) {
       show("authPanel", true);
       return;
     }
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
-    const user = userData && userData.user;
+    const verifiedSession=await verifySessionIdentityWithRefresh(session);
+    session=verifiedSession.session;
+    const user=verifiedSession.user;
     founderUserId = user?.id || null;
     if (!user || !user.email) {
       await supabase.auth.signOut({ scope: "local" });
