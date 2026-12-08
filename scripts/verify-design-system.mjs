@@ -24,14 +24,14 @@ function attributeValue(tag, name) {
 }
 
 const staticMarkup = html.slice(0, html.indexOf("<script") === -1 ? html.length : html.indexOf("<script"));
-const labelMatches = [...staticMarkup.matchAll(/<label\\b([^>]*)>([\\s\\S]*?)<\\/label>/gi)];
-const fieldTags = [...staticMarkup.matchAll(/<(input|select|textarea)\\b[^>]*>/gi)].map((match) => match[0]);
+const labelMatches = [...staticMarkup.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label>/gi)];
+const fieldTags = [...staticMarkup.matchAll(/<(input|select|textarea)\b[^>]*>/gi)].map((match) => match[0]);
 const explicitLabelIds = new Set(labelMatches
   .map((match) => attributeValue(match[0], "for"))
   .filter(Boolean));
 const wrappedControlIds = new Set();
 for (const match of labelMatches) {
-  for (const field of match[2].matchAll(/<(?:input|select|textarea)\\b[^>]*\\bid=["']([^"']+)["'][^>]*>/gi)) {
+  for (const field of match[2].matchAll(/<(?:input|select|textarea)\b[^>]*\bid=["']([^"']+)["'][^>]*>/gi)) {
     wrappedControlIds.add(field[1]);
   }
 }
@@ -50,7 +50,7 @@ const orphanLabelTargets = [...explicitLabelIds].filter((id) =>
 );
 assert.deepEqual(orphanLabelTargets, [], "Every explicit label-for target must identify an existing form control.");
 
-const staticIds = [...staticMarkup.matchAll(/<[a-z][^>]*\\bid=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
+const staticIds = [...staticMarkup.matchAll(/<[a-z][^>]*\bid=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
 assert.equal(new Set(staticIds).size, staticIds.length, "Static application markup must not contain duplicate element IDs.");
 
 const expectedViews = [
