@@ -4,7 +4,7 @@ import { Script } from "node:vm";
 import assert from "node:assert/strict";
 
 const read = (relative) => readFile(new URL(relative, import.meta.url), "utf8");
-const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest] = await Promise.all([
+const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backupScript, deployedState, manualLaneDoc, quickcheckEdge, consoleEdge, publicHealthMigration, diagnosticRestrictionMigration, healthIsolationMigration, authenticatedDiagnosticRestrictionMigration, auditVerificationMigration, manualExecutionMigration, manualAcceptanceMigration, manualClaimFixMigration, membershipManagementMigration, manualIntakeHardeningMigration, manualRetryMigration, manualIdempotencyAcceptanceMigration, manualLaneActivationMigration, manualLaneActivationAcceptanceMigration, manualRunIndexMigration, independentOperatorMigration, independentOperatorAcceptanceMigration, independentOperatorRefreshMigration, correctedAutoPauseAcceptanceMigration, founderHierarchyMigration, chiefOfStaffVentureAssignmentsMigration, founderOnlyActivationMigration, founderReviewMigration, sharedSpecialistsMigration, founderCosAcceptanceMigration, founderReviewReferencesMigration, cosPlanMigration, cosReleaseSafetyMigration, cosPlanAcceptanceMigration, cosPlanReplayFixMigration, cosPlanReplayMarkerMigration, auditChainHardeningMigration, quickcheckSeedMigration, taskAal2TransitionMigration, taskReasonMigration, specialistStandardMigration, recoveredMigrationManifest, specialistRpcRevocationMigration, specialistRpcRemediationDoc, specialistRpcRevocationVerificationSql, applicationEdge, acceptanceEdge, founderInviteEdge, productionLedgerHashManifest] = await Promise.all([
   read("../web/index.html"),
   read("../src/types/database.types.ts"),
   read("../supabase/functions/ehos-tenant-isolation-tests/index.ts"),
@@ -51,18 +51,38 @@ const [html, databaseTypes, retiredProbe, retirementMigration, backupDoc, backup
   read("../supabase/migrations/20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"),
   read("../supabase/migrations/20261206175610_ehos_require_reason_for_task_transitions_v1.sql"),
   read("../supabase/migrations/20261206180707_ehos_protect_specialist_operating_standard_v1.sql"),
-  read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md")
+  read("../supabase/migrations/RECOVERED_FROM_PRODUCTION_LEDGER_2026-12-06.md"),
+  read("../supabase/migrations/20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1.sql"),
+  read("../docs/SECURITY_REMEDIATION_UNUSED_SPECIALIST_RPC_2026-12-07.md"),
+  read("./verify-specialist-rpc-revocation.sql"),
+  read("../supabase/functions/ehos-app/index.ts"),
+  read("../supabase/functions/ehos-acceptance-tests/index.ts"),
+  read("../supabase/functions/ehos-founder-invite-once/index.ts"),
+  read("../supabase/migrations/PRODUCTION_LEDGER_SHA256_2026-12-07.md")
 ]);
 
 const migrationNames = (await readdir(new URL("../supabase/migrations/", import.meta.url)))
   .filter((name) => /^\d{14}_.+\.sql$/.test(name))
   .sort();
 
+const deployedMigrationRows = [...deployedState.matchAll(
+  /^\|\s*(\d+)\s*\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|$/gm
+)];
+
+const productionLedgerHashRows = [...productionLedgerHashManifest.matchAll(
+  /^\|\s*(\d+)\s*\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|\s*([\d,]+)\s*\|\s*`([a-f0-9]{64})`\s*\|$/gm
+)];
+
 const migrationSources = await Promise.all(
   migrationNames.map((name) => read("../supabase/migrations/" + name))
 );
 const migrationCharacterTotal = migrationSources.reduce(
   (total, source) => total + [...source].length,
+  0
+);
+const proposedRpcMigrationName = "20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1.sql";
+const productionMigrationCharacterTotal = migrationNames.reduce(
+  (total, name, index) => total + (name === proposedRpcMigrationName ? 0 : [...migrationSources[index]].length),
   0
 );
 
@@ -285,6 +305,8 @@ check("Public health RPC uses an invoker wrapper and private helper", () => {
   assert.match(healthIsolationMigration, /security definer/i);
   assert.match(healthIsolationMigration, /set search_path = ''/);
   assert.match(healthIsolationMigration, /revoke all on function public\.ehos_public_health\(\) from public/i);
+  assert.match(healthIsolationMigration, /jsonb_build_object\([\s\S]*?'ok'[\s\S]*?'status'/i);
+  assert.doesNotMatch(healthIsolationMigration, /auth_users|companies_seeded|agents_seeded|global_pause|integration_pause|ai_execution_enabled|audit_chain|workflow_rpc_count/i);
 });
 
 check("Detailed diagnostic RPC is unavailable to API roles", () => {
@@ -571,7 +593,9 @@ check("Manual-run owner foreign key is indexed", () => {
 });
 
 check("All applied production migration sources are present", () => {
-  assert.equal(migrationNames.length, 58, "Expected exactly 58 applied production migration files");
+  assert.equal(migrationNames.length, 59, "Expected 58 applied production migrations plus one proposed security migration");
+  assert.ok(migrationNames.includes(proposedRpcMigrationName), "Proposed RPC revocation migration must be present");
+  assert.doesNotMatch(deployedState, /20261207074200_ehos_revoke_unused_specialist_operating_standard_rpc_v1/, "Proposed security migration must not be represented as applied production state");
   assert.ok(migrationNames.includes("20261206084030_ehos_idempotent_founder_review_submission_v1.sql"));
   assert.ok(migrationNames.includes("20261206085245_ehos_idempotent_task_dependency_audit_v1.sql"));
   assert.ok(migrationNames.includes("20261206092524_ehos_add_minimal_public_health_status_v1.sql"));
@@ -610,7 +634,8 @@ check("All applied production migration sources are present", () => {
   assert.ok(migrationNames.includes("20261206174805_ehos_require_aal2_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206175610_ehos_require_reason_for_task_transitions_v1.sql"));
   assert.ok(migrationNames.includes("20261206180707_ehos_protect_specialist_operating_standard_v1.sql"));
-  assert.equal(migrationCharacterTotal, 685864, "Expected exactly 685,864 SQL characters across the 58-file archive");
+  assert.equal(productionMigrationCharacterTotal, 685864, "Expected exactly 685,864 SQL characters across the 58 applied production migrations");
+  assert.ok(migrationCharacterTotal > productionMigrationCharacterTotal, "Proposed migration must be excluded from the applied-production archive total");
   assert.match(deployedState, /58\/58 exact/);
   assert.match(deployedState, /685,864/);
   assert.match(manualLaneDoc, /Replay all 58 recorded production migrations on a clean disposable isolated database/);
@@ -624,6 +649,60 @@ check("All applied production migration sources are present", () => {
 const recoveredMigrationRows = [...recoveredMigrationManifest.matchAll(
   /^\|\s*(\d{14})\s*\|\s*`([^`]+)`\s*\|\s*([\d,]+)\s*\|\s*`([a-f0-9]{64})`\s*\|$/gm
 )];
+
+check("All 58 applied migrations match the deployed-state filename and per-file character manifest", () => {
+  assert.equal(deployedMigrationRows.length, 58, "Expected exactly 58 deployed-state migration manifest rows");
+  const expectedFiles = new Set();
+  const seenVersions = new Set();
+  for (let index = 0; index < deployedMigrationRows.length; index += 1) {
+    const [, sequenceText, version, migrationName, characterText] = deployedMigrationRows[index];
+    assert.equal(Number(sequenceText), index + 1, "Migration manifest sequence must be contiguous and ordered");
+    assert.ok(!seenVersions.has(version), "Duplicate deployed migration version: " + version);
+    seenVersions.add(version);
+    const filename = version + "_" + migrationName + ".sql";
+    expectedFiles.add(filename);
+    const sourceIndex = migrationNames.indexOf(filename);
+    assert.notEqual(sourceIndex, -1, "Applied migration file is missing: " + filename);
+    const expectedCharacters = Number(characterText.replaceAll(",", ""));
+    assert.equal([...migrationSources[sourceIndex]].length, expectedCharacters, "Per-file character count differs: " + filename);
+  }
+  expectedFiles.add(proposedRpcMigrationName);
+  assert.deepEqual(migrationNames, [...expectedFiles].sort(), "Migration directory must contain exactly the 58 applied files and the one explicitly proposed security migration");
+  assert.equal(seenVersions.size, 58, "All deployed migration versions must be unique");
+});
+
+check("All 58 applied production SQL payloads match the live-ledger SHA-256 manifest", () => {
+  assert.equal(productionLedgerHashRows.length, 58, "Expected exactly 58 production-ledger SHA-256 rows");
+  assert.equal(deployedMigrationRows.length, 58, "Expected 58 deployed-state migration rows for hash-manifest alignment");
+  assert.doesNotMatch(productionLedgerHashManifest, /20261207074200/, "Proposed RPC migration must not appear in the applied-production hash manifest");
+  const seenVersions = new Set();
+  let totalCharacters = 0;
+  let totalUtf8Bytes = 0;
+  for (let index = 0; index < productionLedgerHashRows.length; index += 1) {
+    const [, sequenceText, version, migrationName, charactersText, bytesText, expectedSha256] = productionLedgerHashRows[index];
+    assert.equal(Number(sequenceText), index + 1, "Hash-manifest sequence must be contiguous and ordered");
+    assert.ok(!seenVersions.has(version), "Duplicate production migration version in hash manifest: " + version);
+    seenVersions.add(version);
+    const deployedRow = deployedMigrationRows[index];
+    assert.equal(deployedRow[2], version, "Hash manifest version differs from deployed-state sequence at row " + (index + 1));
+    assert.equal(deployedRow[3], migrationName, "Hash manifest name differs from deployed-state sequence at row " + (index + 1));
+    const filename = version + "_" + migrationName + ".sql";
+    const sourceIndex = migrationNames.indexOf(filename);
+    assert.notEqual(sourceIndex, -1, "SHA-256 manifest migration source is missing: " + filename);
+    const source = migrationSources[sourceIndex];
+    const expectedCharacters = Number(charactersText.replaceAll(",", ""));
+    const expectedUtf8Bytes = Number(bytesText.replaceAll(",", ""));
+    assert.equal([...source].length, expectedCharacters, "SHA-256 manifest character count differs: " + filename);
+    assert.equal(Buffer.byteLength(source, "utf8"), expectedUtf8Bytes, "SHA-256 manifest UTF-8 byte count differs: " + filename);
+    const actualSha256 = createHash("sha256").update(source, "utf8").digest("hex");
+    assert.equal(actualSha256, expectedSha256, "Production-ledger SHA-256 differs: " + filename);
+    totalCharacters += expectedCharacters;
+    totalUtf8Bytes += expectedUtf8Bytes;
+  }
+  assert.equal(seenVersions.size, 58, "All applied production migration versions must be unique");
+  assert.equal(totalCharacters, 685864, "Applied production migration character total differs from the live ledger snapshot");
+  assert.equal(totalUtf8Bytes, 685870, "Applied production migration UTF-8 byte total differs from the live ledger snapshot");
+});
 
 check("Recovered production migration payloads match the SHA-256 provenance manifest", () => {
   assert.equal(recoveredMigrationRows.length, 5, "Expected exactly five recovered migration provenance rows");
@@ -646,6 +725,99 @@ check("Recovered production migration payloads match the SHA-256 provenance mani
     "20261206175610",
     "20261206180707"
   ]);
+});
+
+check("Every deployed Edge Function source stays outside the retired specialist-standard RPC", () => {
+  const deployedFunctionSources = [
+    quickcheckEdge,
+    consoleEdge,
+    retiredProbe,
+    applicationEdge,
+    acceptanceEdge,
+    founderInviteEdge
+  ];
+  for (const [index, source] of deployedFunctionSources.entries()) {
+    assert.doesNotMatch(source, /ehos_get_specialist_operating_standard|ehos_specialist_operating_standards/i,
+      "A deployed Edge Function source regained the retired specialist-standard API dependency: index " + index);
+    assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]{12,}/i,
+      "A deployed Edge Function source contains a privileged Supabase key reference: index " + index);
+  }
+});
+
+check("Public health probe remains bounded, read-only and fail-closed", () => {
+  assert.match(quickcheckEdge, /GET, HEAD, OPTIONS/);
+  assert.match(quickcheckEdge, /ehos_public_health/);
+  assert.match(quickcheckEdge, /AbortSignal\.timeout\(5000\)/);
+  assert.match(quickcheckEdge, /PUBLIC_HEALTH_UNAVAILABLE/);
+  assert.match(quickcheckEdge, /Detailed diagnostics, entity and user counts, audit details and operating controls are withheld/i);
+  assert.doesNotMatch(quickcheckEdge, /SUPABASE_SERVICE_ROLE_KEY|service_role/i);
+  assert.match(consoleEdge, /default-src 'none'/);
+  assert.match(consoleEdge, /\/functions\/v1\/ehos-quickcheck/);
+  assert.doesNotMatch(consoleEdge, /SUPABASE_SERVICE_ROLE_KEY|ehos_run_acceptance_tests|ehos_system_controls/i);
+});
+
+check("Authenticated acceptance endpoint validates identity before rollback-only tests", () => {
+  assert.match(acceptanceEdge, /client\.auth\.getUser\(\)/);
+  assert.match(acceptanceEdge, /userError\s*\|\|\s*!user/);
+  assert.match(acceptanceEdge, /client\.rpc\("ehos_run_acceptance_tests"\)/);
+  assert.match(acceptanceEdge, /execution:\s*"ROLLBACK_ONLY"/);
+  assert.match(acceptanceEdge, /MFA_AAL2_REQUIRED/);
+  assert.match(acceptanceEdge, /GROUP_FOUNDER_REQUIRED/);
+  assert.match(acceptanceEdge, /ORIGIN_NOT_ALLOWED/);
+  assert.doesNotMatch(acceptanceEdge, /SUPABASE_SERVICE_ROLE_KEY|sb_secret_[A-Za-z0-9_-]{12,}/i);
+});
+
+check("Retired bootstrap and legacy endpoints remain inert HTTP 410", () => {
+  assert.match(applicationEdge, /LEGACY_ENDPOINT_RETIRED/);
+  assert.match(applicationEdge, /status:\s*410/);
+  assert.match(founderInviteEdge, /BOOTSTRAP_INVITATION_DISABLED/);
+  assert.match(founderInviteEdge, /status:\s*410/);
+  assert.match(retiredProbe, /TEST_RETIRED/);
+  assert.match(retiredProbe, /status:\s*410/);
+});
+
+check("Public sign-in does not embed a founder email address", () => {
+  assert.match(html, /<input id="email" type="email" autocomplete="email" maxlength="254" required>/i);
+  assert.doesNotMatch(html, /const FOUNDER_EMAIL/i);
+});
+
+check("Private-schema exposure assurance remains time-bounded pending dashboard verification", () => {
+  assert.match(html, /Historical PostgREST probe [(]5 December 2026[)]/i);
+  assert.match(html, /current Data API.*has not been independently re-verified/i);
+  assert.match(html, /Project Settings.*Data API/i);
+});
+
+check("Unused specialist-standard SECURITY DEFINER RPC is retired from API roles", () => {
+  assert.match(specialistRpcRevocationMigration, /REVOKE EXECUTE ON FUNCTION public\.ehos_get_specialist_operating_standard\(\)\s+FROM PUBLIC, anon, authenticated/i);
+  assert.doesNotMatch(specialistRpcRevocationMigration, /GRANT\s+EXECUTE/i);
+  assert.doesNotMatch(html, /ehos_get_specialist_operating_standard/);
+  assert.match(specialistRpcRemediationDoc, /All six Supabase Edge Function deployments marked `ACTIVE` were enumerated/i);
+  for (const functionSlug of ["ehos-founder-invite-once", "ehos-tenant-isolation-tests", "ehos-quickcheck", "ehos-app", "ehos-acceptance-tests", "ehos-console"]) {
+    assert.ok(specialistRpcRemediationDoc.includes("`" + functionSlug + "`"), "Missing deployed Edge Function inventory entry: " + functionSlug);
+  }
+  assert.match(specialistRpcRemediationDoc, /public minimal health diagnostic only/i);
+  assert.match(specialistRpcRemediationDoc, /inert HTTP 410/i);
+  assert.match(specialistRpcRemediationDoc, /Database routine definitions, views and RLS policy expressions were searched/i);
+  assert.match(specialistRpcRemediationDoc, /returned false for all 32 role\/privilege pairs/i);
+  assert.match(specialistRpcRemediationDoc, /PostgreSQL 17.s MAINTAIN privilege/i);
+  assert.match(specialistRpcRevocationVerificationSql, /\x27MAINTAIN\x27/i);
+  assert.match(specialistRpcRemediationDoc, /58\/58 exact matches, zero mismatches/i);
+  assert.match(specialistRpcRemediationDoc, /authenticator.*SET ROLE enabled and INHERIT disabled/i);
+  assert.match(specialistRpcRemediationDoc, /they do not prove that no external undocumented consumer exists/i);
+  assert.match(specialistRpcRemediationDoc, /scripts\/verify-specialist-rpc-revocation\.sql/);
+  assert.match(specialistRpcRemediationDoc, /does \*\*not\*\* certify whether/);
+  assert.match(specialistRpcRemediationDoc, /db-schemas/);
+  assert.match(specialistRpcRemediationDoc, /direct private-helper REST reachability remains an explicit configuration-verification item/);
+  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\(v_role, v_function_oid, 'EXECUTE'\)/i);
+  assert.match(specialistRpcRevocationVerificationSql, /authenticator-to-authenticated SET ROLE path changed/i);
+  assert.match(specialistRpcRevocationVerificationSql, /granted_role\.rolname = 'authenticated'/i);
+  assert.match(specialistRpcRevocationVerificationSql, /m\.set_option/i);
+  assert.match(specialistRpcRevocationVerificationSql, /NOT m\.inherit_option/i);
+  assert.match(specialistRpcRevocationVerificationSql, /ARRAY\['anon', 'authenticated', 'service_role', 'authenticator'\]/i);
+  assert.match(specialistRpcRevocationVerificationSql, /relforcerowsecurity/i);
+  assert.match(specialistRpcRevocationVerificationSql, /has_table_privilege/i);
+  assert.match(specialistRpcRevocationVerificationSql, /has_function_privilege\('postgres', v_function_oid, 'EXECUTE'\)/i);
+  assert.match(specialistRpcRemediationDoc, /no migration was applied/i);
 });
 
 check("Recovered production migrations retain their security invariants", () => {
