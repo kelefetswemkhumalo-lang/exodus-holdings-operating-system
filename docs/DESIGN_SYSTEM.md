@@ -96,3 +96,13 @@ The 44 CSS-pixel minimum button height in this stylesheet is an EHOS interaction
 ## References
 
 World Wide Web Consortium (W3C) (2023) *Web Content Accessibility Guidelines (WCAG) 2.2*. W3C Recommendation, 5 October. Available at: https://www.w3.org/TR/2023/REC-WCAG22-20231005/ (Accessed: 7 December 2026).
+
+## Continuation source verification — 8 December 2026
+
+The design verifier now includes a focused dashboard-navigation regression contract. It requires all five operational views to remain present in the established order, Overview to be the only initially visible view, all five navigation controls to remain wired, and the existing view-switch handler and important hidden-state rule to remain intact. This specifically protects the existing `.dash-view.hidden { display: none !important; }` behaviour against the new shell rule that gives direct dashboard views a default `display: block`.
+
+A fresh read-only source comparison fetched the PR branch and `main` independently. After removing the one same-origin design stylesheet link and its inserted line break, the branch `web/index.html` matched `main` byte-for-byte. Every JavaScript block also matched exactly. The PR branch CSS was rechecked for balanced rules/strings/comments, no remote assets, responsive breakpoints, focus and reduced-motion provisions, 16 required tokens, dashboard ordering, 19 selected text contrast pairs and the default control boundary.
+
+An independent source-level harness executed 20 assertions against the exact GitHub-returned HTML, CSS and verifier content: **20 passed, 0 failed**. The lowest selected text contrast was 4.69:1; the default control boundary was 3.12:1. These figures concern only the selected authored pairs.
+
+**Verification boundary:** this harness ran in the available JavaScript tool runtime; it did not run `node scripts/verify-design-system.mjs` natively from a clean checkout. It is not a browser rendering test, authenticated dashboard test, visual screenshot inspection, keyboard test, screen-reader test or WCAG conformance assessment. The PR remains unmerged and undeployed. No application JavaScript, authentication, RPC, role, database, execution-control or production setting was changed.
