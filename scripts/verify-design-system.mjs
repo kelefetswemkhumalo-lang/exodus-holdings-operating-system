@@ -18,6 +18,37 @@ for (const id of requiredIds) {
   assert.ok(html.includes(`id="${id}"`), `Existing application element #${id} must remain present.`);
 }
 
+const expectedViews = [
+  "dash-overview", "dash-portfolio", "dash-workforce", "dash-governance", "dash-operations"
+];
+const dashboardViews = [...html.matchAll(
+  /<div id="(dash-(?:overview|portfolio|workforce|governance|operations))" class="dash-view( hidden)?">/g
+)];
+assert.deepEqual(
+  dashboardViews.map((match) => match[1]),
+  expectedViews,
+  "All five existing dashboard views must remain present and ordered."
+);
+dashboardViews.forEach((match, index) => {
+  assert.equal(Boolean(match[2]), index !== 0,
+    "Only Overview should be visible by default; the other four views must start hidden.");
+});
+for (const view of ["overview", "portfolio", "workforce", "governance", "operations"]) {
+  assert.ok(html.includes(`data-dash-view="${view}"`), `Navigation entry for ${view} must remain present.`);
+}
+assert.ok(
+  /document\\.querySelectorAll\\("\\.dash-view"\\)\\.forEach\\(view=>view\\.classList\\.toggle\\("hidden",view\\.id!=="dash-"\\+name\\)\\)/.test(html),
+  "Existing view navigation must continue to toggle the hidden state on the selected view."
+);
+assert.ok(
+  /\\.dash-view\\.hidden\\s*\\{\\s*display\\s*:\\s*none\\s*!important\\s*;\\s*\\}/.test(html),
+  "Dashboard hidden-state CSS must outrank the design shell's default display rule."
+);
+assert.ok(
+  /#workspacePanel\\s*>\\s*\\.dash-view\\s*\\{[^}]*display:\\s*block;/s.test(css),
+  "Design shell's dashboard view layout rule must remain explicit and covered by the hidden-state guard."
+);
+
 const requiredCss = [
   "--ehos-canvas:", "--ehos-surface:", "--ehos-ink:", "--ehos-muted:",
   "--ehos-navy:", "--ehos-gold:", "--ehos-green:", "--ehos-amber:",
