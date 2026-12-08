@@ -838,6 +838,17 @@ check("Browser HTML contains no privileged Supabase keys", () => {
   assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY|service_role|sb_secret_[A-Za-z0-9_-]{12,}/i);
 });
 
+check("Public sign-in form does not prefill founder identity", () => {
+  const emailInput = html.match(/<input\b(?=[^>]*\bid="email")[^>]*>/i)?.[0];
+  assert.ok(emailInput, "Public sign-in email input must remain present.");
+  assert.match(emailInput, /\btype="email"/i);
+  assert.match(emailInput, /\brequired(?:\s|>)/i);
+  assert.doesNotMatch(emailInput, /\bvalue\s*=/i,
+    "Public sign-in must not disclose a pre-populated founder identity.");
+  assert.match(html, /String\(\$\("email"\)\.value\s*\|\|\s*""\)\.trim\(\)\.toLowerCase\(\)/,
+    "Sign-in must continue reading and normalising the email entered by the user.");
+});
+
 check("Backup is accurately marked unexecuted", () => {
   assert.match(backupScript, /has NOT been executed/i);
   assert.match(backupScript, /umask 077/);
