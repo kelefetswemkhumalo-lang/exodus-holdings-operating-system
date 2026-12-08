@@ -37,15 +37,15 @@ for (const view of ["overview", "portfolio", "workforce", "governance", "operati
   assert.ok(html.includes(`data-dash-view="${view}"`), `Navigation entry for ${view} must remain present.`);
 }
 assert.ok(
-  /document\\.querySelectorAll\\("\\.dash-view"\\)\\.forEach\\(view=>view\\.classList\\.toggle\\("hidden",view\\.id!=="dash-"\\+name\\)\\)/.test(html),
+  html.includes('document.querySelectorAll(".dash-view").forEach(view=>view.classList.toggle("hidden",view.id!=="dash-"+name))'),
   "Existing view navigation must continue to toggle the hidden state on the selected view."
 );
 assert.ok(
-  /\\.dash-view\\.hidden\\s*\\{\\s*display\\s*:\\s*none\\s*!important\\s*;\\s*\\}/.test(html),
+  html.includes(".dash-view.hidden{display:none!important}"),
   "Dashboard hidden-state CSS must outrank the design shell's default display rule."
 );
 assert.ok(
-  /#workspacePanel\\s*>\\s*\\.dash-view\\s*\\{[^}]*display:\\s*block;/s.test(css),
+  css.includes("#workspacePanel > .dash-view {\n  display: block;"),
   "Design shell's dashboard view layout rule must remain explicit and covered by the hidden-state guard."
 );
 
