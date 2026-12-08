@@ -18,6 +18,41 @@ for (const id of requiredIds) {
   assert.ok(html.includes(`id="${id}"`), `Existing application element #${id} must remain present.`);
 }
 
+function attributeValue(tag, name) {
+  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
+  return match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
+}
+
+const staticMarkup = html.slice(0, html.indexOf("<script") === -1 ? html.length : html.indexOf("<script"));
+const labelMatches = [...staticMarkup.matchAll(/<label\\b([^>]*)>([\\s\\S]*?)<\\/label>/gi)];
+const fieldTags = [...staticMarkup.matchAll(/<(input|select|textarea)\\b[^>]*>/gi)].map((match) => match[0]);
+const explicitLabelIds = new Set(labelMatches
+  .map((match) => attributeValue(match[0], "for"))
+  .filter(Boolean));
+const wrappedControlIds = new Set();
+for (const match of labelMatches) {
+  for (const field of match[2].matchAll(/<(?:input|select|textarea)\\b[^>]*\\bid=["']([^"']+)["'][^>]*>/gi)) {
+    wrappedControlIds.add(field[1]);
+  }
+}
+const unlabelledControls = fieldTags.filter((tag) => {
+  const type = attributeValue(tag, "type").toLowerCase();
+  if (["hidden", "submit", "button", "reset", "image"].includes(type)) return false;
+  const id = attributeValue(tag, "id");
+  return !(id && (explicitLabelIds.has(id) || wrappedControlIds.has(id)))
+    && !attributeValue(tag, "aria-label")
+    && !attributeValue(tag, "aria-labelledby");
+});
+assert.deepEqual(unlabelledControls, [],
+  "Every statically rendered input, select and textarea must have an explicit or wrapping label, or an ARIA name.");
+const orphanLabelTargets = [...explicitLabelIds].filter((id) =>
+  !fieldTags.some((tag) => attributeValue(tag, "id") === id)
+);
+assert.deepEqual(orphanLabelTargets, [], "Every explicit label-for target must identify an existing form control.");
+
+const staticIds = [...staticMarkup.matchAll(/<[a-z][^>]*\\bid=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
+assert.equal(new Set(staticIds).size, staticIds.length, "Static application markup must not contain duplicate element IDs.");
+
 const expectedViews = [
   "dash-overview", "dash-portfolio", "dash-workforce", "dash-governance", "dash-operations"
 ];
