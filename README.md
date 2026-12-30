@@ -6,7 +6,7 @@ Founder-controlled governance, coordination and management-information control p
 
 The Founder-directed target-state product and experience is specified in [EHOS Institutional Product & Experience Blueprint v1.0.0](docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md). It defines the 16 intended user environments, the distinct 15-department functional model, the Founder-to-THANOS-to-specialist execution lifecycle, the venture operating workflows, the Exodus visual direction, Android-first interaction standards and the acceptance criteria for each workspace.
 
-This blueprint is a product specification, not a claim that all 16 environments or workflows are implemented. The current application and every pending pull request must be inspected and reconciled before work is planned. Start repository engineering sessions with [CLAUDE.md](../CLAUDE.md) and the linked MISUM v3 handoff; preserve the existing application and do not build disconnected placeholder screens.
+This blueprint is a product specification, not a claim that all 16 environments or workflows are implemented. The current application and every pending pull request must be inspected and reconciled before work is planned. Start repository engineering sessions with [CLAUDE.md](CLAUDE.md) and the linked MISUM v3 handoff; preserve the existing application and do not build disconnected placeholder screens.
 
 **Live application:** https://exodus-holdings-operating-system.onrender.com  
 **Backend:** Supabase project `hcbavldplxzeetmvtymh`  
