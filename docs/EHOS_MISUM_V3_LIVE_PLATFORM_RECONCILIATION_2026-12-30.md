@@ -161,4 +161,11 @@ The connected GitHub identity is the PR author, so a formal GitHub review action
 
 The public health functions' inspected source is narrowly read-only; their downstream database catalogue and response remain not independently verified.
 
+
+## 12. Public frontend privacy and CI status — 30 December 2026
+
+A read-only source check of `main` `web/index.html` (blob `ff96e11b34e7ba0392aee6bf0a12fdad9268fa70`) confirms the unauthenticated sign-in form still contains a pre-populated Founder email value. The exact address is deliberately not reproduced here. This is exposure of a contact identifier, not evidence of credential compromise. PR #2 removes the pre-populated value and adds a guarded session-refresh helper; PR #1's static verifier also checks that the public frontend does not hard-code an email value. A priority privacy-hardening note was posted to PR #2. Do not merge PR #2 wholesale until its five recovered migrations are reconciled with PRs #1/#4 and the hosted migration ledger.
+
+GitHub combined commit-status reads returned no status entries for main and the inspected PR #1, #2, #4, #6 and #8 head commits. **No CI status checks were evidenced by these reads.** This is not a test pass and does not prove Actions were never run; inspect workflow runs separately before any release decision.
+
 **Conclusion:** Repository and Render deployment metadata are verified within the scope above. Supabase management metadata and Edge Function inventory are visible, but the database catalogue is blocked. The source repository is public and main is unprotected. EHOS remains under commissioning HOLD; no disaster-recovery capability is claimed as proven.
