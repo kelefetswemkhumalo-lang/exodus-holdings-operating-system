@@ -2,6 +2,10 @@
 
 Founder-controlled governance, coordination and management-information control plane for Exodus Holdings Group.
 
+## Governing Founder mandate
+
+The Founder-issued EHOS-MISUM v3.0 mandate is translated into a controlled requirement-to-evidence register in the [Founder Mandate Traceability & Institutional Delivery Register](docs/EHOS_MISUM_V3_FOUNDER_MANDATE_TRACEABILITY_AND_DELIVERY_REGISTER_2026-12-30.md). The mandate governs the product destination, authority model, sixteen environments, treasury, venture operations, workforce, autonomy, security, recovery, assurance and staged delivery. The register is a traceability aid, not proof that listed capabilities are implemented or permission to change production.
+
 ## Institutional product destination
 
 The Founder-directed target-state product and experience is specified in [EHOS Institutional Product & Experience Blueprint v1.0.0](docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md). It defines the 16 intended user environments, the distinct 15-department functional model, the Founder-to-THANOS-to-specialist execution lifecycle, the venture operating workflows, the Exodus visual direction, Android-first interaction standards and the acceptance criteria for each workspace.
