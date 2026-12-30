@@ -122,7 +122,7 @@ The AAL2 evidence/dependency pending migration `20261207110000` has the same blo
 - Default branch: `main`, HEAD `b228c7a3f9916f882b82ddc7430bc926177d4665`.
 - GitHub API reports `main` branch protection **disabled**. No branch-protection change was made; the setting is a priority governance gap for Founder review.
 - `main` tree contains 53 SQL migration files and 89 total tree entries.
-- PR #9 is open and draft, base `main`. At the read immediately before the live-platform snapshot and final documentation corrections, its head was `f2f098a94754527d42c142c8a2f4aeccce469425`, 20 commits ahead and 0 behind; 8 changed files, 1,761 additions and 0 deletions. The current head advances with each documentation commit; fetch the live PR metadata rather than treating this recorded SHA/count as current.
+- PR #9 is open and draft, base `main`. At the read before the final reconciliation notes, its head was `4b1cac7ba9594847184829a976fab6b4aadaf76e`, 23 commits ahead and 0 behind; 8 changed files, 1,797 additions and 0 deletions. The current head advances with each documentation commit; fetch the live PR metadata rather than treating this recorded SHA/count as current.
 - PR #9 changed files at that read: `CLAUDE.md`, `README.md`, product blueprint, execution handoff, forensic baseline, Founder mandate traceability register, existing UI/PR dependency matrix and live platform reconciliation snapshot.
 - Repository metadata and PR state are GitHub facts. They do not prove Render deployment source, live Supabase state or backup completeness.
 
@@ -143,7 +143,16 @@ The repository tree confirms 53 SQL migration files on current main. It does **n
 
 The backup runbook says its manual logical export requires Supabase CLI/Docker and that no backup artifact or isolated restore drill had been completed. No new backup or restore was executed during this assessment. PostgreSQL export, Supabase Storage object export, Auth/config recovery and independent encrypted storage remain separate recovery requirements.
 
-## 8. Next controlled actions
+## 8. Independent PR review notes — 30 December 2026
+
+- **PR #2:** the exact diff removes a pre-populated Founder email from the public sign-in form and adds a session refresh helper. Preserve this correction; PR #1's static verifier also asserts that the public frontend contains no hard-coded Founder email. Do not duplicate or discard the PR #2 change when reconciling frontend overlaps.
+- **PR #6:** the proposed A02/A03/A04 SQL remains pending and has not been replayed in an isolated PostgreSQL 17 environment. A technical review note was posted to the PR author: its service-role default-ACL migration checks current CRUD on existing EHOS tables and checks four elevated privilege types in defaults, but does not itself assert absence of SELECT/INSERT/UPDATE/DELETE defaults for global and public-schema defaults. The future-table regression tests all eight privileges; strengthen migration preflight/postflight or narrow the guarantee. Docker is required by the committed local runner; no no-Docker execution evidence was available. No production migration is authorised.
+- **PR #8:** a technical alignment note was posted to the PR author. Preserve the useful contrast, responsive and existing-shell work, but refactor the warm-neutral/navy/bronze token set to the canonical Obsidian/Ivory/Champagne palette and keep authenticated dashboard keyboard, screen-reader, component-state contrast, zoom and WCAG acceptance open. Its static checks are regression guards, not proof of WCAG conformance.
+- **PR #1:** the role profiles and research-first standard are a useful human-bridged operating proposal. They do not establish EIES competency, external qualifications or autonomous workers. Its five recovered migration blobs overlap byte-identically with PRs #2 and #4; do not merge independently of that migration reconciliation.
+
+These are static diff-review findings and comments, not test results or hosted verification.
+
+## 9. Next controlled actions
 
 1. Refresh Render service/deployment and verify exact source commit; no configuration changes.
 2. Attempt authorised read-only Supabase inspection; if blocked, preserve BLOCKED status and do not mutate credentials.
