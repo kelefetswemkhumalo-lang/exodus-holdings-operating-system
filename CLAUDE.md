@@ -8,6 +8,7 @@
 2. `docs/EHOS_MISUM_V3_CLAUDE_EXECUTION_HANDOFF_2026-12-30.md` — primary engineering execution procedure, authority boundaries, evidence protocol and Assignment 001.
 3. `docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md` — governing target-state product definition, 16 environments, 15 functional departments, visual direction, workflows and workspace acceptance standard.
 4. `docs/EHOS_MISUM_V3_FOUNDER_MANDATE_TRACEABILITY_AND_DELIVERY_REGISTER_2026-12-30.md` — section-by-section Founder mandate traceability, authority, acceptance evidence, staged delivery and 20-artefact register.
+5. `docs/EHOS_MISUM_V3_EXISTING_UI_COVERAGE_AND_PR_DEPENDENCY_MATRIX_2026-12-30.md` — source-backed 16-environment coverage, current UI/RPC boundary, open PR ancestry and exact migration blob overlaps.
 4. `docs/EHOS_MISUM_V3_FORENSIC_BASELINE_2026-12-30.md` — point-in-time baseline and findings; refresh every observation before relying on it.
 5. `README.md`, `docs/RELEASE_GATES.md`, `docs/BACKUP_AND_RESTORE.md`, migration archive, tests and relevant source files.
 6. Current open PRs and their exact diffs, branches and commit ancestry.
