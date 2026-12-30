@@ -177,4 +177,11 @@ Exact-diff inspection established a direct conflict between two open proposals:
 
 The no-caller assertion is true for the main/PR #2 UI but becomes false on PR #1. Merging both branches unchanged would break the PR #1 workforce packet loader or require restoring the RPC exposure. Review notes were posted to both PRs. Reconcile the data-access design and security boundary in one integrated change/test plan before either branch is promoted.
 
+
+## 14. Frontend stack discrepancy — 30 December 2026
+
+The Founder mandate's historical reference lists React 18, Vite and TypeScript. The currently connected production repository's complete Git tree contains 89 entries and only these root entries: `README.md`, `docs/`, `scripts/`, `src/`, `supabase/` and `web/`. It contains `web/index.html` and `scripts/verify-static.mjs`, but no root `package.json`, no Vite configuration and no `tsconfig.json`. The `src/` tree currently contains generated database types rather than an evidenced React application. Render independently identifies the deployed service as a `static_site` publishing the `web` directory, with no build command.
+
+**Disposition:** for the connected repository and Render service, the evidenced frontend is a static HTML/JavaScript Founder Gateway backed by Supabase, not a React/Vite frontend. Treat React 18/Vite/TypeScript as a historical or possibly different-project reference until another production repository is identified. Do not introduce a framework, rebuild the frontend or change the deployment model to make the old description appear true. Preserve and incrementally advance the actual static application.
+
 **Conclusion:** Repository and Render deployment metadata are verified within the scope above. Supabase management metadata and Edge Function inventory are visible, but the database catalogue is blocked. The source repository is public and main is unprotected. EHOS remains under commissioning HOLD; no disaster-recovery capability is claimed as proven.
