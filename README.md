@@ -2,6 +2,16 @@
 
 Founder-controlled governance, coordination and management-information control plane for Exodus Holdings Group.
 
+## Governing Founder mandate
+
+The Founder-issued EHOS-MISUM v3.0 mandate is translated into a controlled requirement-to-evidence register in the [Founder Mandate Traceability & Institutional Delivery Register](docs/EHOS_MISUM_V3_FOUNDER_MANDATE_TRACEABILITY_AND_DELIVERY_REGISTER_2026-12-30.md). The [Existing UI Coverage & Open PR Dependency Matrix](docs/EHOS_MISUM_V3_EXISTING_UI_COVERAGE_AND_PR_DEPENDENCY_MATRIX_2026-12-30.md) records source-backed environment coverage, PR ancestry/overlaps and documentary conflicts. The mandate governs the product destination, authority model, sixteen environments, treasury, venture operations, workforce, autonomy, security, recovery, assurance and staged delivery. The register is a traceability aid, not proof that listed capabilities are implemented or permission to change production. The [Live Platform Reconciliation Snapshot](docs/EHOS_MISUM_V3_LIVE_PLATFORM_RECONCILIATION_2026-12-30.md) records the 30 December read-only GitHub, Render and Supabase inspection, including the database authentication blocker and unproven recovery state.
+
+## Institutional product destination
+
+The Founder-directed target-state product and experience is specified in [EHOS Institutional Product & Experience Blueprint v1.0.0](docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md). It defines the 16 intended user environments, the distinct 15-department functional model, the Founder-to-THANOS-to-specialist execution lifecycle, the venture operating workflows, the Exodus visual direction, Android-first interaction standards and the acceptance criteria for each workspace.
+
+This blueprint is a product specification, not a claim that all 16 environments or workflows are implemented. The current application and every pending pull request must be inspected and reconciled before work is planned. Start repository engineering sessions with [CLAUDE.md](CLAUDE.md) and the linked MISUM v3 handoff; preserve the existing application and do not build disconnected placeholder screens.
+
 **Live application:** https://exodus-holdings-operating-system.onrender.com  
 **Backend:** Supabase project `hcbavldplxzeetmvtymh`  
 **Incremental operating budget:** R0.
