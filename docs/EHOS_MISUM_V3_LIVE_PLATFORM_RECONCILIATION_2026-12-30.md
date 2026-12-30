@@ -184,4 +184,14 @@ The Founder mandate's historical reference lists React 18, Vite and TypeScript. 
 
 **Disposition:** for the connected repository and Render service, the evidenced frontend is a static HTML/JavaScript Founder Gateway backed by Supabase, not a React/Vite frontend. Treat React 18/Vite/TypeScript as a historical or possibly different-project reference until another production repository is identified. Do not introduce a framework, rebuild the frontend or change the deployment model to make the old description appear true. Preserve and incrementally advance the actual static application.
 
+
+## 14. Final branch and deployment verification before this snapshot update
+
+A final read immediately before this documentation update observed:
+- `main` still at `b228c7a3f9916f882b82ddc7430bc926177d4665`.
+- PR #9 open, draft, unmerged, base `main`, head `0d7d01f28e60f80ed2d5ce74ab46ac026eac4114`; 34 commits ahead, 0 behind; 8 changed files; 1,854 additions; 0 deletions; GitHub reported mergeable=false.
+- Latest Render deployment still `dep-dcaoib3tqb8s738abg70`, live on commit `b228c7a3f9916f882b82ddc7430bc926177d4665`.
+
+This snapshot update itself advances the PR #9 documentation branch. Fetch the live PR ref again after the commit. No test suite was run in this review session; all code-level tests remain NOT EXECUTED unless separately evidenced by the historical, explicitly dated records.
+
 **Conclusion:** Repository and Render deployment metadata are verified within the scope above. Supabase management metadata and Edge Function inventory are visible, but the database catalogue is blocked. The source repository is public and main is unprotected. EHOS remains under commissioning HOLD; no disaster-recovery capability is claimed as proven.
