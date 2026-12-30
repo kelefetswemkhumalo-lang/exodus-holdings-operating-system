@@ -139,7 +139,17 @@ A GitHub PR and branch are source-history preservation, not a database or Storag
 7. Keep production commissioning on HOLD until required security, backup/restore, rollback and acceptance gates are independently evidenced.
 
 
-## 9. Subsequent review activity on 30 December 2026
+
+## 10. Public Edge Function route review — 30 December 2026
+
+The live Edge Function source for the two functions with `verify_jwt=false` was read without changing either function:
+
+- `ehos-quickcheck` v4 accepts only GET, HEAD and OPTIONS. It calls the public `ehos_public_health` RPC using the publishable/anon key and returns a minimal status, system/check label and latency. Its error responses are generic. It does not return entity/user counts, audit-chain details, internal diagnostics or operating-control values.
+- `ehos-console` v6 serves a static public health page only. It accepts GET, HEAD and OPTIONS, has a restrictive Content Security Policy and frame-denial headers, and the page calls only the minimal quickcheck endpoint. No operational controls or authenticated data actions were found in the inspected source.
+
+**Assessment:** the JWT-disabled setting is consistent with the inspected read-only public health purpose; it is not, by itself, evidence of a vulnerability. This is a source-level review of the deployed function versions, not a live HTTP penetration test or proof that the downstream database RPC is correctly restricted. The public health RPC and actual response should still be rechecked after database access is restored.
+
+## 11. Subsequent review activity on 30 December 2026
 
 A subsequent GitHub read after the matrix review update observed PR #9 still open and draft, base `main`, with head `8d452099224fed482062840744eb2a6b0ff00700`, 24 commits ahead and 0 behind, 8 changed files, 1,806 additions and 0 deletions. The comparison reported mergeable=false at that read. This snapshot correction itself advances the documentation branch; fetch the live PR ref and mergeability again before any decision.
 
@@ -148,5 +158,7 @@ Independent technical comments were posted to:
 - PR #8: require alignment with canonical Exodus palette tokens and retain authenticated accessibility acceptance as outstanding.
 
 The connected GitHub identity is the PR author, so a formal GitHub review action requesting changes was rejected by GitHub; the findings were therefore recorded as ordinary PR conversation comments. No source branch, PR state, production setting or deployment was changed by those comments.
+
+The public health functions' inspected source is narrowly read-only; their downstream database catalogue and response remain not independently verified.
 
 **Conclusion:** Repository and Render deployment metadata are verified within the scope above. Supabase management metadata and Edge Function inventory are visible, but the database catalogue is blocked. The source repository is public and main is unprotected. EHOS remains under commissioning HOLD; no disaster-recovery capability is claimed as proven.
