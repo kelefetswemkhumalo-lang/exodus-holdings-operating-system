@@ -211,7 +211,7 @@ All security changes require:
 
 ### Workstream 4 — Operational architecture and institutional data
 
-Do not implement all sixteen environments as disconnected screens. Establish canonical data definitions and complete vertical workflows.
+Do not implement all sixteen environments as disconnected screens. The governing target-state product definition is `docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md`. Treat it as the required product destination and acceptance reference, not as proof of implemented capability.
 
 First produce:
 - System-of-record register.
@@ -221,8 +221,11 @@ First produce:
 - Evidence and audit model.
 - Integration register.
 - Institutional risk/finding register.
-- UI coverage matrix.
+- Sixteen-environment UI coverage matrix, with current routes, source of record, role/permission, workflow status, evidence, gaps and dependencies.
+- Department-to-workspace and specialist-role crosswalk, reconciling PR #1's 15-department registry against live entity-role assignments.
 - Dependency map.
+
+Keep the 16 user environments distinct from the 15 functional departments, specialist roles and legal entities. Do not create a database department, permission or task-schema field merely to make the navigation look complete.
 
 Then select the highest-value existing workflow and complete it end-to-end. A workflow is not complete until data ownership, server-side permission, user interface, audit event, failure handling, evidence, test and recovery are connected.
 
@@ -260,19 +263,22 @@ Before enabling runtime execution, implement and test:
 
 A prompt or agent definition does not create a running worker. Do not enable autonomous execution merely to demonstrate progress. The global pause, integration pause, governance MFA, test mode and R0 cost ceiling must remain as currently authorised until each proposed change has passed its own approval and verification gates.
 
-### Workstream 6 — User experience and design
+### Workstream 6 — User experience and institutional product destination
 
-Preserve the existing live application and its routes. Reconcile PR #8 and the actual main UI before implementing visual changes.
+Read and apply `docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md` before changing the UI. It defines the 16 target environments, the separate 15-department functional model, the founder-to-THANOS-to-specialist execution lifecycle, venture workflows, visual direction, Android-first interaction rules and workspace acceptance standard.
 
-Apply the approved Exodus palette:
-- Obsidian `#0B0D10`
-- Ivory `#F4F1EA`
-- Champagne `#C8A96E`
-- Emerald for verified positive states
-- Amber for attention/pending states
-- Red for material failure/restriction
+Preserve the existing live application, authentication, routes, database contracts and workflow semantics. Reconcile the current main UI and all pending design/product PRs before implementation:
+- PR #8 is a draft visual design-system candidate. Its own acceptance record says authenticated dashboard, keyboard, screen-reader, full contrast and complete WCAG acceptance remain outstanding. Compare its actual CSS and documentation against the blueprint's canonical Obsidian `#0B0D10`, Ivory `#F4F1EA` and Champagne `#C8A96E` direction. Preserve its useful accessibility, responsive and local-asset work; do not silently treat its current warm-neutral/navy/bronze token set as final or overwrite the branch without review.
+- PR #1 is a draft specialist operating-standard candidate with 15 roles and 15 functional departments. Reconcile its exact registry, mandates, interfaces, outcomes and role mapping against the blueprint and live entity-role assignments. Do not duplicate it or infer that its branch-only content is merged/production truth.
+- The existing Founder Gateway documents a five-view governed first release. It is not the completed 16-environment target. Preserve its working routes and controls while building connected vertical slices.
 
-Target WCAG 2.2 AA with actual evidence. Prioritise Android responsiveness, low bandwidth, predictable navigation, accessible forms, explicit stale/offline/degraded/error states and efficient data loading. Do not replace connected data with static mockups or decorative agent cards.
+Canonical visual character: composed, premium, restrained institutional command environment. Obsidian canvas, ivory text/surfaces, champagne accent, semantic emerald/amber/red states, clear typography and tabular numerals. Avoid childish illustrations, decorative agent cards, neon/glow, gratuitous gradients, glassmorphism, oversized hero banners and fake dashboard metrics. All semantic colours must pass actual contrast checks.
+
+Desktop should use a stable shell, persistent navigation, contextual page title, concise control-status strip and disciplined information grid. Android should use a single-column-first layout, thumb-reachable actions, compact primary navigation plus an accessible More list, safe-area support and no page-level horizontal overflow. Do not compress all 16 environment labels into unreadable tabs.
+
+Each workspace requires a defined mission, owner, authoritative data sources, entity scope, role permissions, primary queue/decision, governed actions, linked evidence/audit, freshness, and explicit loading/empty/stale/degraded/blocked/error states. A navigation item or mockup does not make an environment implemented. Apply the blueprint's full acceptance standard and target WCAG 2.2 AA with actual keyboard, screen-reader, zoom, contrast and Android evidence.
+
+Do not replace connected data with static mockups, create sixteen empty routes, add external fonts/assets, introduce paid dependencies, or alter database/financial/security authority to make the interface appear complete.
 
 ## 6. GitHub and Claude workspace access
 
@@ -355,7 +361,7 @@ Maintain the Founder-mandated 20 artefacts as versioned, owned and evidence-link
 
 1. Master Requirements Baseline.
 2. Existing Architecture and Dependency Map.
-3. Sixteen-Environment UI Coverage Matrix.
+3. Sixteen-Environment UI Coverage Matrix, governed by the Product & Experience Blueprint.
 4. Data and System-of-Record Register.
 5. THANOS Authority and Autonomy Matrix.
 6. Specialist Workforce Capability Register.
@@ -425,10 +431,11 @@ Do not start by building missing dashboards or autonomous agents.
 
 Complete these actions in order:
 
-1. Read this handoff, the MISUM v3 master mandate, the forensic baseline, README, release gates, backup/restore runbook, current migrations and all open PR descriptions/diffs.
+1. Read this handoff, the MISUM v3 master mandate, the Product & Experience Blueprint, the forensic baseline, README, release gates, backup/restore runbook, current migrations and all open PR descriptions/diffs. Inspect PR #1's department/workforce standard and PR #8's design system as pending proposals; do not duplicate or presume acceptance.
 2. Refresh the live repository, Render and Supabase state; capture exact timestamps and identifiers.
 3. Identify and correct factual errors or stale claims in the MISUM forensic baseline through a new reviewable commit. Preserve the original evidence and record corrections; do not silently rewrite historical results.
-4. Build a PR dependency and migration-overlap matrix for PRs #1, #2, #3, #4, #5, #6, #8 and #9.
+4. Produce the 16-environment UI coverage matrix and a 15-department-to-workspace crosswalk from the blueprint, marking every current capability by evidence-backed status. Reconcile PR #1 and PR #8 before recommending a UI or workforce implementation sequence.
+5. Build a PR dependency and migration-overlap matrix for PRs #1, #2, #3, #4, #5, #6, #8 and #9.
 5. Identify the smallest safe, reversible, non-production change that materially reduces risk. Prefer removing unnecessary public founder identity exposure if the existing PR #2 change is correct and still needed; do not duplicate it.
 6. Design the R0/no-Docker recovery route and prove what can actually be exported with current authorised tooling. If database or Storage export is blocked, state the exact blocker and leave the gate BLOCKED.
 7. Produce the first MISUM artefact index and a prioritised remediation register with evidence links.
