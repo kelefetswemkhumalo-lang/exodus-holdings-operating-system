@@ -258,3 +258,18 @@ Repository identity, main commit, source tree, Render service/deployment metadat
 **Production release:** HOLD.
 
 A subsequent record must supersede this snapshot only when the underlying evidence changes. Historical claims must remain versioned and must not be silently rewritten as current verification.
+
+
+## 12. Subsequent documentary consistency check
+
+A subsequent read of the complete main-branch `README.md` and `docs/RELEASE_GATES.md` identified a material internal documentation conflict that must be retained in the reconciliation record:
+
+- README reports 53/53 migration SQL files exact-matching the Supabase migration ledger, 33 EHOS public tables with RLS and FORCE RLS, and related 33-policy claims.
+- RELEASE_GATES reports an older 19/19 source archive, 31 EHOS tables and 31 policies in its gate table, while also describing a later ten-row formal database gate register.
+- BACKUP_AND_RESTORE contains older migration-count and character-count statements and says the backup script was not executed and no restore drill was performed.
+
+The README claims are statements in the source repository, not fresh live database observations. The earlier gate rows are historical/documentary evidence and must not be treated as the current catalogue. The latest connected live database introspection attempt remained blocked by authentication errors.
+
+**Correction to interpretation:** the 53-file main archive is verified as a Git tree fact. Exact equality with the current hosted migration ledger, the live count of tables/policies, and current privilege/function state remain **NOT VERIFIED in this assessment**. Reconcile them through an authorised read-only hosted inventory and an immutable evidence manifest. Preserve the older 19/19 and 31-table figures as dated historical records; do not silently overwrite them.
+
+The Claude execution handoff is recorded separately at `docs/EHOS_MISUM_V3_CLAUDE_EXECUTION_HANDOFF_2026-12-30.md`. It defines the evidence hierarchy, access boundaries, session-start checklist, PR/migration reconciliation method, security workstreams, R0 recovery requirements, test protocol, stop conditions and Assignment 001.
