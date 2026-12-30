@@ -140,7 +140,7 @@ A GitHub PR and branch are source-history preservation, not a database or Storag
 
 
 
-## 10. Public Edge Function route review — 30 December 2026
+## 9. Public Edge Function route review — 30 December 2026
 
 The live Edge Function source for the two functions with `verify_jwt=false` was read without changing either function:
 
@@ -149,7 +149,7 @@ The live Edge Function source for the two functions with `verify_jwt=false` was 
 
 **Assessment:** the JWT-disabled setting is consistent with the inspected read-only public health purpose; it is not, by itself, evidence of a vulnerability. This is a source-level review of the deployed function versions, not a live HTTP penetration test or proof that the downstream database RPC is correctly restricted. The public health RPC and actual response should still be rechecked after database access is restored.
 
-## 11. Subsequent review activity on 30 December 2026
+## 10. Subsequent review activity on 30 December 2026
 
 A subsequent GitHub read after the matrix review update observed PR #9 still open and draft, base `main`, with head `8d452099224fed482062840744eb2a6b0ff00700`, 24 commits ahead and 0 behind, 8 changed files, 1,806 additions and 0 deletions. The comparison reported mergeable=false at that read. This snapshot correction itself advances the documentation branch; fetch the live PR ref and mergeability again before any decision.
 
@@ -162,14 +162,14 @@ The connected GitHub identity is the PR author, so a formal GitHub review action
 The public health functions' inspected source is narrowly read-only; their downstream database catalogue and response remain not independently verified.
 
 
-## 12. Public frontend privacy and CI status — 30 December 2026
+## 11. Public frontend privacy and CI status — 30 December 2026
 
 A read-only source check of `main` `web/index.html` (blob `ff96e11b34e7ba0392aee6bf0a12fdad9268fa70`) confirms the unauthenticated sign-in form still contains a pre-populated Founder email value. The exact address is deliberately not reproduced here. This is exposure of a contact identifier, not evidence of credential compromise. PR #2 removes the pre-populated value and adds a guarded session-refresh helper; PR #1's static verifier also checks that the public frontend does not hard-code an email value. A priority privacy-hardening note was posted to PR #2. Do not merge PR #2 wholesale until its five recovered migrations are reconciled with PRs #1/#4 and the hosted migration ledger.
 
 GitHub combined commit-status reads returned no status entries for main and the inspected PR #1, #2, #4, #6 and #8 head commits. **No CI status checks were evidenced by these reads.** This is not a test pass and does not prove Actions were never run; inspect workflow runs separately before any release decision.
 
 
-## 13. Specialist-standard RPC dependency conflict — 30 December 2026
+## 12. Specialist-standard RPC dependency conflict — 30 December 2026
 
 Exact-diff inspection established a direct conflict between two open proposals:
 - PR #1 adds a Founder Gateway call to `public.ehos_get_specialist_operating_standard()` to load the versioned role/department playbook.
@@ -178,7 +178,7 @@ Exact-diff inspection established a direct conflict between two open proposals:
 The no-caller assertion is true for the main/PR #2 UI but becomes false on PR #1. Merging both branches unchanged would break the PR #1 workforce packet loader or require restoring the RPC exposure. Review notes were posted to both PRs. Reconcile the data-access design and security boundary in one integrated change/test plan before either branch is promoted.
 
 
-## 14. Frontend stack discrepancy — 30 December 2026
+## 13. Frontend stack discrepancy — 30 December 2026
 
 The Founder mandate's historical reference lists React 18, Vite and TypeScript. The currently connected production repository's complete Git tree contains 89 entries and only these root entries: `README.md`, `docs/`, `scripts/`, `src/`, `supabase/` and `web/`. It contains `web/index.html` and `scripts/verify-static.mjs`, but no root `package.json`, no Vite configuration and no `tsconfig.json`. The `src/` tree currently contains generated database types rather than an evidenced React application. Render independently identifies the deployed service as a `static_site` publishing the `web` directory, with no build command.
 
