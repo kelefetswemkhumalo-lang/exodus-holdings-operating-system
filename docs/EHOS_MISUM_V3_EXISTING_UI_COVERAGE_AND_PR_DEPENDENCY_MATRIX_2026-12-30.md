@@ -88,7 +88,7 @@ All PRs below were observed open and draft on 30 December 2026. A mergeable flag
 | #5 | Require governance AAL2 for evidence/dependency writes | `main` → `hardening/evidence-dependency-aal2-2026-12-07` | Adds pending migration `20261207110000` and 399-line regression; #6 contains the same migration blob in its pending archive | Security finding requires live-state confirmation; do not apply production migration as part of documentary alignment |
 | #6 | Governance MFA, Chief of Staff helper EXECUTE and service-role ACL hardening | #4 branch → `hardening/restore-cos-wrapper-execute-2026-12-07` | Depends on #4; incorporates #5 pending migration byte-identically plus pending migrations `20261207113000` and `20261207120000`; includes local PostgreSQL 17 validation and web changes | Treat as a combined security candidate; reconcile exact grants, signatures, hosted catalogue, A07 and test results before any production decision |
 | #8 | Founder Gateway product design system | `main` → `design/founder-gateway-product-system-main-2026-12-07` | Adds CSS/design docs/static verifier and modifies `web/index.html`; conflicts at the same frontend integration point as #1/#2/#3/#6 | Compare actual CSS and acceptance evidence with canonical Obsidian/Ivory/Champagne blueprint; preserve useful work, do not blindly merge |
-| #9 | MISUM v3 forensic baseline, product blueprint and Claude handoff | `main` → `misum-v3-forensic-baseline-2026-12-30` | Documentation-only; adds the product blueprint, handoff, forensic baseline, repository instructions and mandate traceability | Keep draft for independent review; does not authorise production implementation |
+| #9 | MISUM v3 mandate alignment, forensic baseline and controlled execution handoff | `main` → `misum-v3-forensic-baseline-2026-12-30` | Documentation-only; adds product blueprint, handoff, forensic baseline, repository instructions, mandate traceability, 16-environment/PR matrix and live platform reconciliation snapshot | Keep draft for independent review; no application or SQL change and no production authority |
 
 ### Confirmed migration blob overlap
 
@@ -122,11 +122,15 @@ The AAL2 evidence/dependency pending migration `20261207110000` has the same blo
 - Default branch: `main`, HEAD `b228c7a3f9916f882b82ddc7430bc926177d4665`.
 - GitHub API reports `main` branch protection **disabled**. No branch-protection change was made; the setting is a priority governance gap for Founder review.
 - `main` tree contains 53 SQL migration files and 89 total tree entries.
-- PR #9 branch head after mandate register updates: `5147e86008271bf7f3380e5a6e9b5e3fb16d34c8`; PR #9 is open, draft, base `main`, 13 commits ahead and 0 behind at the time of comparison.
-- PR #9 comparison lists six changed files: `CLAUDE.md`, `README.md`, product blueprint, execution handoff, forensic baseline and Founder mandate traceability register.
+- PR #9 is open and draft, base `main`. At the read immediately before the live-platform snapshot and final documentation corrections, its head was `f2f098a94754527d42c142c8a2f4aeccce469425`, 20 commits ahead and 0 behind; 8 changed files, 1,761 additions and 0 deletions. The current head advances with each documentation commit; fetch the live PR metadata rather than treating this recorded SHA/count as current.
+- PR #9 changed files at that read: `CLAUDE.md`, `README.md`, product blueprint, execution handoff, forensic baseline, Founder mandate traceability register, existing UI/PR dependency matrix and live platform reconciliation snapshot.
 - Repository metadata and PR state are GitHub facts. They do not prove Render deployment source, live Supabase state or backup completeness.
 
-## 6. Documentary conflicts requiring reconciliation
+## 6. Live platform reconciliation — 30 December 2026
+
+A subsequent read-only inspection is recorded in `docs/EHOS_MISUM_V3_LIVE_PLATFORM_RECONCILIATION_2026-12-30.md`. Render confirms the static site is configured to auto-deploy commits to `main`, and the latest observed live deployment still serves `b228c7a3f9916f882b82ddc7430bc926177d4665`. Supabase management metadata reports ACTIVE_HEALTHY/PostgreSQL 17.12 and six active Edge Functions, but database migration inventory fails with PostgreSQL `28P01`; security/performance/health checks return unavailable with an inconsistent hibernation indication. The hosted database catalogue therefore remains BLOCKED / NOT VERIFIED. No database write, deploy, settings change, backup export or restore was performed.
+
+## 7. Documentary conflicts requiring reconciliation
 
 The inspected `main` documents contain inconsistent migration counts and backup status snapshots:
 - `supabase/DEPLOYED_STATE.md` states 53 applied migrations.
@@ -139,7 +143,7 @@ The repository tree confirms 53 SQL migration files on current main. It does **n
 
 The backup runbook says its manual logical export requires Supabase CLI/Docker and that no backup artifact or isolated restore drill had been completed. No new backup or restore was executed during this assessment. PostgreSQL export, Supabase Storage object export, Auth/config recovery and independent encrypted storage remain separate recovery requirements.
 
-## 7. Next controlled actions
+## 8. Next controlled actions
 
 1. Refresh Render service/deployment and verify exact source commit; no configuration changes.
 2. Attempt authorised read-only Supabase inspection; if blocked, preserve BLOCKED status and do not mutate credentials.
