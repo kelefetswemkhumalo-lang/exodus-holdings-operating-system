@@ -168,4 +168,13 @@ A read-only source check of `main` `web/index.html` (blob `ff96e11b34e7ba0392aee
 
 GitHub combined commit-status reads returned no status entries for main and the inspected PR #1, #2, #4, #6 and #8 head commits. **No CI status checks were evidenced by these reads.** This is not a test pass and does not prove Actions were never run; inspect workflow runs separately before any release decision.
 
+
+## 13. Specialist-standard RPC dependency conflict — 30 December 2026
+
+Exact-diff inspection established a direct conflict between two open proposals:
+- PR #1 adds a Founder Gateway call to `public.ehos_get_specialist_operating_standard()` to load the versioned role/department playbook.
+- PR #3 is based on PR #2 and proposes revoking API-role EXECUTE on that function because the current main/PR #2 application has no caller. PR #3 head at inspection: `e6a81a9c29351c53dbbd2423801ead2a65a950c5`.
+
+The no-caller assertion is true for the main/PR #2 UI but becomes false on PR #1. Merging both branches unchanged would break the PR #1 workforce packet loader or require restoring the RPC exposure. Review notes were posted to both PRs. Reconcile the data-access design and security boundary in one integrated change/test plan before either branch is promoted.
+
 **Conclusion:** Repository and Render deployment metadata are verified within the scope above. Supabase management metadata and Edge Function inventory are visible, but the database catalogue is blocked. The source repository is public and main is unprotected. EHOS remains under commissioning HOLD; no disaster-recovery capability is claimed as proven.
