@@ -115,10 +115,12 @@ The AAL2 evidence/dependency pending migration `20261207110000` has the same blo
 
 ## 5. Repository facts observed on 30 December 2026
 
-- Canonical repository: `kelefetswemkhumalo-lang/exodus-holdings-operating-system`.
-- GitHub API reports repository visibility **public**.
+- Connected repository inspected: `kelefetswemkhumalo-lang/exodus-holdings-operating-system`.
+- **Canonical-name discrepancy:** the Founder mandate names Repository One `ehos-live`, but the connected repository's actual GitHub name is `exodus-holdings-operating-system`. Do not rename, transfer or create a replacement repository without explicit approval. First establish whether `ehos-live` is an intended future name, a Render service label, or a separate repository identity.
+- Independent repositories `ehos-live-mirror` and `ehos-recovery` were not identified in the connected repository search results available for this assessment. Their non-existence is not conclusively established across every possible GitHub account/installation; treat them as **NOT VERIFIED / NOT ESTABLISHED**.
+- GitHub API reports repository visibility **public**. This is a material confidentiality/governance exposure to assess; no visibility change was made.
 - Default branch: `main`, HEAD `b228c7a3f9916f882b82ddc7430bc926177d4665`.
-- GitHub API reports `main` branch protection **disabled**.
+- GitHub API reports `main` branch protection **disabled**. No branch-protection change was made; the setting is a priority governance gap for Founder review.
 - `main` tree contains 53 SQL migration files and 89 total tree entries.
 - PR #9 branch head after mandate register updates: `5147e86008271bf7f3380e5a6e9b5e3fb16d34c8`; PR #9 is open, draft, base `main`, 13 commits ahead and 0 behind at the time of comparison.
 - PR #9 comparison lists six changed files: `CLAUDE.md`, `README.md`, product blueprint, execution handoff, forensic baseline and Founder mandate traceability register.
