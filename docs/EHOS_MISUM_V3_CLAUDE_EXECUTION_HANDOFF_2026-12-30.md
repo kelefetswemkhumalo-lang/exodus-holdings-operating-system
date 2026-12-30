@@ -21,6 +21,7 @@ This document converts the Founder’s EHOS-MISUM v3.0 mandate into an executabl
 - `docs/EHOS_MISUM_V3_FORENSIC_BASELINE_2026-12-30.md`
 - `docs/EHOS_MISUM_V3_FOUNDER_MANDATE_TRACEABILITY_AND_DELIVERY_REGISTER_2026-12-30.md`
 - `docs/EHOS_MISUM_V3_EXISTING_UI_COVERAGE_AND_PR_DEPENDENCY_MATRIX_2026-12-30.md`
+- `docs/EHOS_MISUM_V3_LIVE_PLATFORM_RECONCILIATION_2026-12-30.md`
 - `docs/RELEASE_GATES.md`
 - `docs/BACKUP_AND_RESTORE.md`
 - `README.md`
@@ -47,7 +48,7 @@ The following is a point-in-time connected-tool observation, not a permanent tru
 | Observed main HEAD | `b228c7a3f9916f882b82ddc7430bc926177d4665` | Re-fetch current HEAD before work |
 | MISUM forensic branch | `misum-v3-forensic-baseline-2026-12-30` | Documentation baseline only |
 | MISUM baseline PR | #9, draft, open | Review; do not merge automatically |
-| PR #9 observed head | `561bb3e456b03a14f91031a3cd95f67e5bf35061` | Refresh before relying on it |
+| PR #9 observed head | Dynamic; fetch the live PR ref at every session start | Do not pin a SHA in this handoff; see the dated live reconciliation snapshot for the previous observation |
 | Render service | `exodus-holdings-operating-system` | Existing static site; inspect, do not reconfigure |
 | Render publish directory | `web` | Existing production configuration |
 | Render latest observed live deploy | `dep-dcaoib3tqb8s738abg70` | Reconfirm live deploy and source commit |
@@ -172,7 +173,7 @@ Last observed PR portfolio:
 | #5 | Require governance AAL2 for evidence/dependency writes | Reconcile against PR #6 and actual hosted function signatures |
 | #6 | Governance MFA, Chief of Staff permissions and service-role ACLs | Review SQL, exact routine signatures, ACL postflight and regression coverage |
 | #8 | Product Design System | Assess against Exodus tokens, existing UI behaviour, accessibility and performance |
-| #9 | MISUM v3 forensic baseline | Documentation baseline; keep draft until reviewed and corrected |
+| #9 | MISUM v3 mandate alignment, forensic baseline, UI/PR matrix and live platform snapshot | Documentation-only review package; keep draft until independently reviewed; no implementation or production approval |
 
 Refresh all PR numbers and metadata before relying on this table; it is a historical snapshot.
 
@@ -427,23 +428,54 @@ Never report activity as value. Report verified outcomes.
 
 ## 11. Immediate assignment to Claude
 
-**Assignment 001 — Reconcile the forensic baseline and prepare the first safe engineering work package.**
+**Assignment 001 — Complete the forensic reconciliation and prepare the first safe engineering work package.**
 
-Do not start by building missing dashboards or autonomous agents.
+### 11.1 Progress already recorded — 30 December 2026
 
-Complete these actions in order:
+The current MISUM documentation branch now contains:
+- The Founder-directed Product & Experience Blueprint.
+- The Founder Mandate Traceability & Institutional Delivery Register.
+- The source-backed 16-environment UI coverage and open-PR/migration dependency matrix.
+- A dated read-only GitHub/Render/Supabase platform reconciliation snapshot.
+- Repository instructions and this engineering handoff.
 
-1. Read this handoff, the MISUM v3 master mandate, the Product & Experience Blueprint, the forensic baseline, README, release gates, backup/restore runbook, current migrations and all open PR descriptions/diffs. Inspect PR #1's department/workforce standard and PR #8's design system as pending proposals; do not duplicate or presume acceptance.
-2. Refresh the live repository, Render and Supabase state; capture exact timestamps and identifiers.
-3. Identify and correct factual errors or stale claims in the MISUM forensic baseline through a new reviewable commit. Preserve the original evidence and record corrections; do not silently rewrite historical results.
-4. Produce the 16-environment UI coverage matrix and a 15-department-to-workspace crosswalk from the blueprint, marking every current capability by evidence-backed status. Reconcile PR #1 and PR #8 before recommending a UI or workforce implementation sequence.
-5. Build a PR dependency and migration-overlap matrix for PRs #1, #2, #3, #4, #5, #6, #8 and #9.
-5. Identify the smallest safe, reversible, non-production change that materially reduces risk. Prefer removing unnecessary public founder identity exposure if the existing PR #2 change is correct and still needed; do not duplicate it.
-6. Design the R0/no-Docker recovery route and prove what can actually be exported with current authorised tooling. If database or Storage export is blocked, state the exact blocker and leave the gate BLOCKED.
-7. Produce the first MISUM artefact index and a prioritised remediation register with evidence links.
-8. Submit a focused feature-branch PR for independent review. Do not merge, deploy, apply migrations, change production settings or modify credentials.
+The static source review records five existing dashboard views, 0 of 16 target environments fully evidenced, 12 partial and 4 not present as dedicated connected environments. It identifies the existing workflow as human-bridged rather than an unattended autonomous runtime.
 
-**Assignment 001 is complete only when** the current baseline is refreshed, documentary conflicts are classified, existing PR dependencies are mapped, a tested safe improvement or a precise blocker is presented, recovery feasibility is evidenced, and a reviewable PR plus evidence manifest are ready.
+The live platform snapshot records Render's `main` auto-deploy configuration and the current observed production source commit. Supabase management metadata is visible, but migration inventory fails with PostgreSQL `28P01`; the database catalogue and hosted security findings remain BLOCKED / NOT VERIFIED. No database export, Storage export, isolated restore, Git bundle, production write, merge or deployment was performed.
+
+**Assignment 001 is therefore PARTIAL, not complete.** Documentation and metadata reconciliation are materially advanced; engineering, database verification and recovery proof remain outstanding.
+
+### 11.2 Remaining actions — execute in order
+
+1. Read the complete Founder mandate, blueprint, traceability register, UI/PR matrix, live platform snapshot, forensic baseline, this handoff, README, release gates, backup runbook, source and tests.
+2. Refresh GitHub, Render and Supabase state. Record exact current refs and deployment IDs. Preserve the Supabase database inspection blocker unless authorised read-only access succeeds; do not rotate or invent credentials.
+3. Finish exact-diff review of PRs #1, #2, #3, #4, #5, #6 and #8. In particular:
+   - Reconcile PR #1's 15-role/15-department model with the blueprint and actual role/assignment contracts.
+   - Review PR #2's founder-identity correction and recovered migrations before proposing duplicate work.
+   - Confirm PR #3's dependency on PR #2 and every caller of the retired RPC.
+   - Reconcile the five duplicate migration blobs in PRs #1/#2/#4.
+   - Reconcile PR #5's AAL2 migration with the byte-identical pending migration in PR #6.
+   - Review PR #6's exact A02/A03/A04 SQL, privilege matrix, regression assertions and dependency on PR #4; hosted state remains blocked.
+   - Reconcile PR #8's warm-neutral/navy/bronze tokens with canonical Obsidian `#0B0D10`, Ivory `#F4F1EA`, Champagne `#C8A96E`; preserve useful contrast/responsive work and explicitly retain its outstanding authenticated accessibility acceptance.
+4. Reconcile the 15-department-to-environment crosswalk, workforce capability passports and system-of-record boundaries. A role registry is not proof of competence or autonomous workers.
+5. Prove an R0/no-Docker Git source recovery path with a full Git bundle and `git bundle verify`, or record the exact access/tooling blocker. Do not claim the GitHub branch is a backup bundle.
+6. Establish separate authorised PostgreSQL logical export and Supabase Storage object export procedures. If credentials, CLI access, object access or encryption/key custody are unavailable, record each as BLOCKED / NOT EXECUTED. Never store secrets or raw exports in Git.
+7. Perform no production database changes. Prepare a focused, reversible feature-branch improvement only after the source/PR conflicts and rollback dependencies are resolved; attach actual test evidence and an evidence manifest. If no safe implementation can be proven, submit the exact blocker rather than a speculative change.
+8. Update the 20-artefact register with owners, versions, evidence references, status and next review dates. Keep the executive completion report NOT EXECUTED until acceptance evidence exists.
+9. Submit the next focused reviewable PR. Do not merge, deploy, apply migrations, alter production settings, change credentials, visibility, ownership or branch protection.
+
+### 11.3 Completion criteria
+
+Assignment 001 is complete only when:
+- The current source/deployment/database baseline has been refreshed to the extent authorised, with all blockers explicit.
+- Open PR diffs, migration overlaps and ancestry are reconciled.
+- PR #1 workforce and PR #8 design proposals have a defensible integration disposition.
+- The sixteen-environment coverage and department crosswalk are source-backed.
+- The R0 recovery route is demonstrated or exact blockers are evidenced.
+- A focused tested change or a precise no-safe-change decision is submitted for independent review.
+- No unsupported PASS, backup, restore, autonomous runtime or production readiness claim is made.
+
+No merge, production deployment, database migration, credential rotation, repository governance change or paid dependency is authorised by this assignment.
 
 ## 12. Stop conditions and escalation
 
