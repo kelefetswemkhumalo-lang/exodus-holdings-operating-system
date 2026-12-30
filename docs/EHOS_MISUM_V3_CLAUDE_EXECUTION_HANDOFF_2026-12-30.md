@@ -19,6 +19,7 @@
 This document converts the Founder’s EHOS-MISUM v3.0 mandate into an executable engineering instruction set for Claude. It is the working handoff companion to:
 
 - `docs/EHOS_MISUM_V3_FORENSIC_BASELINE_2026-12-30.md`
+- `docs/EHOS_MISUM_V3_FOUNDER_MANDATE_TRACEABILITY_AND_DELIVERY_REGISTER_2026-12-30.md`
 - `docs/RELEASE_GATES.md`
 - `docs/BACKUP_AND_RESTORE.md`
 - `README.md`
