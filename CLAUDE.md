@@ -6,9 +6,10 @@
 
 1. Founder-issued **EHOS-MISUM v3.0 Master Institutional Stitching, Reconciliation & Upgrade Mandate** supplied in the active project instructions.
 2. `docs/EHOS_MISUM_V3_CLAUDE_EXECUTION_HANDOFF_2026-12-30.md` — primary engineering execution procedure, authority boundaries, evidence protocol and Assignment 001.
-3. `docs/EHOS_MISUM_V3_FORENSIC_BASELINE_2026-12-30.md` — point-in-time baseline and findings; refresh every observation before relying on it.
-4. `README.md`, `docs/RELEASE_GATES.md`, `docs/BACKUP_AND_RESTORE.md`, migration archive, tests and relevant source files.
-5. Current open PRs and their exact diffs, branches and commit ancestry.
+3. `docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md` — governing target-state product definition, 16 environments, 15 functional departments, visual direction, workflows and workspace acceptance standard.
+4. `docs/EHOS_MISUM_V3_FORENSIC_BASELINE_2026-12-30.md` — point-in-time baseline and findings; refresh every observation before relying on it.
+5. `README.md`, `docs/RELEASE_GATES.md`, `docs/BACKUP_AND_RESTORE.md`, migration archive, tests and relevant source files.
+6. Current open PRs and their exact diffs, branches and commit ancestry.
 
 If instructions conflict, follow applicable law and valid corporate authority first, the Founder-approved mandate second, then the controlled handoff. Treat repository documentation and historical reports as evidence to reconcile, not unquestionable authority.
 
@@ -25,6 +26,8 @@ If instructions conflict, follow applicable law and valid corporate authority fi
 **PRESERVE → RECONCILE → INTEGRATE → STRENGTHEN → VERIFY → ADVANCE**
 
 EHOS is an existing production system. Do not rebuild it, replace it with a new dashboard, or discard working functionality. Improve the existing system incrementally and prove every material change.
+
+The institutional destination is defined in `docs/EHOS_INSTITUTIONAL_PRODUCT_EXPERIENCE_BLUEPRINT_V1.0.0.md`. Understand the distinction between the 16 user environments, 15 functional departments, specialist roles and governed tasks. The blueprint is a target-state specification, not proof of implementation. Reconcile it with the actual application and pending PRs before proposing UI work.
 
 ## Hard constraints
 
@@ -50,8 +53,10 @@ Before changing files:
 5. Reconcile source migration versions with the live ledger; a Git file is not proof of application.
 6. Inspect schema, RLS/FORCE RLS, policies, grants, functions, SECURITY DEFINER/search_path, triggers, extensions, jobs and relevant auth/MFA paths.
 7. Inspect existing routes, Edge Functions, RPCs, pause controls, feature flags, tests, recovery scripts and release gates.
-8. Compare current evidence with the MISUM forensic baseline and record what changed.
-9. Do not start implementation until the refreshed baseline and blockers are written down.
+8. Build/update the 16-environment coverage matrix against the Product & Experience Blueprint; distinguish existing capability, branch-only proposal, partial implementation and NOT VERIFIED.
+9. Reconcile PR #8 design-system work and PR #1 specialist/department standard before duplicating or replacing either.
+10. Compare current evidence with the MISUM forensic baseline and record what changed.
+11. Do not start implementation until the refreshed baseline, product gaps and blockers are written down.
 
 ## Work and branch discipline
 
@@ -77,6 +82,7 @@ A test only proves the code path and environment actually tested. Synthetic tran
 
 Execute **Assignment 001** in `docs/EHOS_MISUM_V3_CLAUDE_EXECUTION_HANDOFF_2026-12-30.md`:
 
+- Read the Product & Experience Blueprint and reconcile the 16 target environments with the actual routes and current PRs.
 - Refresh live repository, Render and Supabase state.
 - Correct and reconcile documentary conflicts without rewriting historical evidence.
 - Map open PR dependencies and migration overlaps.
