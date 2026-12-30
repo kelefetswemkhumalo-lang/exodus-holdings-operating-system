@@ -43,6 +43,8 @@ The 16 target environments remain distinct from the 15 functional departments an
 
 ## 3. Existing frontend workflow and data boundary
 
+**Frontend stack reconciliation:** the Founder mandate's historical React 18/Vite/TypeScript reference does not match the connected production candidate. The complete `main` tree has 89 entries, no `package.json`, Vite configuration or `tsconfig.json`; `src/` contains generated database types, while Render is a static site publishing `web/`. The evidenced application is static HTML/JavaScript plus Supabase. Treat the React/Vite reference as historical or another-project context until independently established; do not introduce a framework or rebuild.
+
 Source inspection confirms five navigation views:
 
 - Overview
