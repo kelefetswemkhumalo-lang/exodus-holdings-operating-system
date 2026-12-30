@@ -33,7 +33,7 @@ Statuses mean:
 | PR #9 comparison | 18 commits ahead, 0 behind; 7 files; 1,619 additions, 0 deletions | PASS — compare metadata |
 | PR #9 scope | Documentation only: repository instructions, README, product blueprint, handoff, forensic baseline, UI/PR matrix and Founder mandate traceability register | PASS — changed-file list |
 
-The connected repository name differs from the Founder mandate's proposed canonical label `ehos-live`. Do not rename or create a replacement repository without explicit Founder approval. Establish whether `ehos-live` is a desired future name, a Render service label or a separate repository.
+The connected repository name differs from the Founder mandate's proposed canonical label `ehos-live`. Do not rename or create a replacement repository without explicit Founder approval. Establish whether `ehos-live` is a desired future name, a Render service label or a separate repository. A connected-account repository listing filtered to the authenticated owner returned only `exodus-holdings-operating-system`; it did not return a repository named `ehos-live`, `ehos-live-mirror` or `ehos-recovery`. This is scoped to the connected account's visible repositories and does not prove that no similarly named repository exists elsewhere.
 
 The independent `ehos-live-mirror` and `ehos-recovery` repositories were not established by this inspection. Their absence across all possible accounts/installations is **NOT VERIFIED**.
 
